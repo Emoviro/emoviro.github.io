@@ -1250,10 +1250,6 @@ main {
     white-space: nowrap;
 }
 
-.spine-mark {
-    color: var(--accent);
-    font-size: 0.875rem;
-}
 
 @media (max-width: 44rem) {
 
@@ -1916,9 +1912,6 @@ main {
     color: rgb(240 225 210 / 0.55);
 }
 
-.spine-mark {
-    color: #ff9a5c;
-}
 
 /* Küçük dolap (genel görünüm): üç raf */
 .cabinet-mini {
@@ -2410,4 +2403,29 @@ main {
         opacity: 0;
         transform: rotate(0deg) translateY(-36px) scale(1.05);
     }
+}
+
+/* Eşit raf aralığı: kitaplı raf ile boş raflar aynı yükseklikte. */
+.case-view .cabinet {
+    --shelf-h: clamp(12rem, 20vw, 15rem);
+}
+
+.case-view .cabinet .shelf,
+.case-view .cabinet .shelf-empty {
+    height: var(--shelf-h);
+}
+
+.cabinet-mini .mini-row,
+.cabinet-mini .mini-empty {
+    height: 3.2rem;
+}
+
+/* Raflar alçaldı: sırtta yalnızca kitabın adı kalır, tür okuyucuda yazıyor. */
+.spine-kind {
+    display: none;
+}
+
+.book {
+    overflow: hidden;
+    justify-content: flex-start;
 }
