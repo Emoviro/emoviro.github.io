@@ -2,49 +2,46 @@
   Emir Canbaz — portfolyo
 
   Renk sistemi (renk teorisi):
-  - Ana ton: zümrüt, HSL ~158°. Tüm koyu yüzeyler bu tonun çok düşük açıklıklı
-    halleri (orman 950 → 700), böylece siyah yerine "renkli koyu" elde edilir.
-  - Uyum: analog. Vurgu rengi aynı tonun yakın komşusu (~150°), doygun ve açık.
-    Analog uyum sakin ve profesyonel durur; tamamlayıcı renk kullanılmadı.
-  - Nötrler ana tona doğru hafifçe boyandı (gri yerine yeşilimsi gri), böylece
-    açık ve koyu bölümler aynı aileden görünür.
-  - Oran 60-30-10: %60 nötr zemin, %30 koyu orman (açılış ve iletişim),
-    %10 vurgu (yıldız işareti, noktalar, düğme ikonları).
-  - Vurgu açık zeminde yazı olarak kullanılmaz (kontrast yetmez); orada aynı
-    tonun koyu hali (--accent-ink) kullanılır.
+  - Zemin: grafit. Neredeyse renksiz, hafif soğuk koyu griler (950 → 700);
+    saf siyah yerine katmanlı bir koyuluk verir.
+  - Vurgu: tek bir elektrik turuncusu (#ff6a2b). Nötr + tek vurgu düzeni:
+    renk yalnızca düğmelerde, işaretlerde ve etkileşimde görünür, böylece
+    göz doğrudan oraya gider.
+  - Açık tema: sıcak açık gri; turuncu orada yazı olarak koyu tonuyla
+    (--accent-ink) kullanılır, kontrast 4,5:1'in üzerinde kalır.
+  - Oran 60-30-10: %60 nötr zemin, %30 grafit yüzeyler, %10 turuncu.
 */
 
 :root {
     color-scheme: light;
 
-    /* Orman (ana ton, 158°) */
-    --forest-950: #06120e;
-    --forest-900: #0a1f18;
-    --forest-800: #0e2b21;
-    --forest-700: #12392c;
+    /* Grafit yüzeyler (değişken adları eski "forest" adını korur) */
+    --forest-950: #0d0e10;
+    --forest-900: #141518;
+    --forest-800: #1a1b1f;
+    --forest-700: #26282d;
 
     /* Vurgu (150°) */
-    --accent: #3ee58f;
-    --accent-ink: #0a6040;
-    --accent-glow: rgb(62 229 143 / 0.35);
+    --accent: #ff6a2b;
+    --accent-ink: #a83a0a;
+    --accent-glow: rgb(255 106 43 / 0.35);
 
     /* Kod yağmuru renkleri (r, g, b) */
-    --rain-head: 10, 96, 64;
-    --rain-tail: 70, 72, 66;
+    --rain-head: 168, 58, 10;
+    --rain-tail: 80, 80, 82;
 
     /* Nötrler, ana tona boyalı */
-    /* Açık tema da yeşil: zemin nane, kartlar açık yeşil, yazı koyu orman. */
-    /* Açık tema: sıcak taş grisi nötrler; yeşil yalnızca vurgu. */
-    --bg: #d9d6cf;
-    --surface: #e4e1da;
-    --card: #dedbd4;
-    --ink: #1c1f1d;
-    --ink-soft: #4a4d48;
-    --line: #bfbbb2;
+    /* Açık tema: sıcak açık gri nötrler; turuncu yalnızca vurgu. */
+    --bg: #dcdad6;
+    --surface: #e6e4e0;
+    --card: #e1dfdb;
+    --ink: #151618;
+    --ink-soft: #4a4a4d;
+    --line: #c2bfb9;
 
-    --on-dark: #eef5f1;
-    --on-dark-soft: #9fb3a9;
-    --line-dark: rgb(238 245 241 / 0.14);
+    --on-dark: #f2f1ef;
+    --on-dark-soft: #a7a6a2;
+    --line-dark: rgb(242 241 239 / 0.14);
 
     --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
     --font: "Mona Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
@@ -67,15 +64,15 @@
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #071a13;
-    --surface: #0c271d;
-    --card: #0f2e22;
-    --ink: #e6f4ec;
-    --ink-soft: #9cc0ad;
-    --line: #1d4535;
-    --accent-ink: #3ee58f;
-    --rain-head: 190, 255, 220;
-    --rain-tail: 62, 229, 143;
+    --bg: #0f1012;
+    --surface: #17181b;
+    --card: #1b1c20;
+    --ink: #ecebe9;
+    --ink-soft: #a7a6a2;
+    --line: #2a2b30;
+    --accent-ink: #ff6a2b;
+    --rain-head: 255, 214, 196;
+    --rain-tail: 255, 106, 43;
 }
 
 *,
@@ -159,7 +156,7 @@ a {
     pointer-events: none;
 }
 
-/* Ara durak yeşil bir ton: koyu ile açık zemin arasında grileşme olmasın. */
+/* Koyu bölümden sayfa zeminine ara tonlu yumuşak geçiş. */
 .hero::after {
     bottom: 0;
     background: linear-gradient(in oklab to bottom, transparent, color-mix(in oklab, var(--forest-700) 55%, var(--bg)) 55%, var(--bg));
@@ -172,7 +169,7 @@ a {
 
 /* ============ Ortak parçalar ============ */
 
-/* Küçük bölüm etiketi: yeşil nokta + kısa ad */
+/* Küçük bölüm etiketi: turuncu nokta + kısa ad */
 .tag {
     font-family: var(--mono);
     letter-spacing: -0.01em;
@@ -190,7 +187,7 @@ a {
     height: 0.5rem;
     border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 0 0 4px rgb(62 229 143 / 0.18);
+    box-shadow: 0 0 0 4px rgb(255 106 43 / 0.18);
 }
 
 .tag-light {
@@ -266,7 +263,7 @@ a {
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(62 229 143 / 0.16), transparent 45%);
+    background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(255 106 43 / 0.16), transparent 45%);
     opacity: 0;
     transition: opacity 0.3s ease;
 }
@@ -453,8 +450,8 @@ a {
     letter-spacing: -0.05em;
     text-align: center;
     text-shadow:
-        0 0 24px rgb(62 229 143 / 0.28),
-        0 0 80px rgb(62 229 143 / 0.18);
+        0 0 24px rgb(255 106 43 / 0.28),
+        0 0 80px rgb(255 106 43 / 0.18);
     transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
     transition: transform 0.6s var(--ease-out);
 }
@@ -901,7 +898,7 @@ main {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: radial-gradient(500px circle at var(--x, 70%) var(--y, 80%), rgb(62 229 143 / 0.28), transparent 55%);
+    background: radial-gradient(500px circle at var(--x, 70%) var(--y, 80%), rgb(255 106 43 / 0.28), transparent 55%);
     transition: opacity 0.4s ease;
 }
 
@@ -917,7 +914,7 @@ main {
     font-weight: 600;
     letter-spacing: -0.04em;
     line-height: 1;
-    color: rgb(238 245 241 / 0.92);
+    color: rgb(242 241 239 / 0.92);
 }
 
 .view {
@@ -968,7 +965,7 @@ main {
 }
 
 .cover-code i {
-    color: #9be8c4;
+    color: #ffb08a;
     font-style: normal;
 }
 
@@ -986,15 +983,15 @@ main {
 
 .cover-rings i {
     position: absolute;
-    border: 1px solid rgb(62 229 143 / 0.45);
+    border: 1px solid rgb(255 106 43 / 0.45);
     border-radius: 50%;
     transform: translate(-50%, -50%);
     animation: pulse 4.5s ease-in-out infinite;
 }
 
 .cover-rings i:nth-child(1) { width: 6rem; height: 6rem; }
-.cover-rings i:nth-child(2) { width: 11rem; height: 11rem; animation-delay: 0.4s; border-color: rgb(62 229 143 / 0.28); }
-.cover-rings i:nth-child(3) { width: 16rem; height: 16rem; animation-delay: 0.8s; border-color: rgb(62 229 143 / 0.14); }
+.cover-rings i:nth-child(2) { width: 11rem; height: 11rem; animation-delay: 0.4s; border-color: rgb(255 106 43 / 0.28); }
+.cover-rings i:nth-child(3) { width: 16rem; height: 16rem; animation-delay: 0.8s; border-color: rgb(255 106 43 / 0.14); }
 
 @keyframes pulse {
     50% {
@@ -1020,7 +1017,7 @@ main {
 .cover-bars i {
     width: 1.5rem;
     border-radius: 6px 6px 2px 2px;
-    background: linear-gradient(to top, rgb(62 229 143 / 0.15), rgb(62 229 143 / 0.75));
+    background: linear-gradient(to top, rgb(255 106 43 / 0.15), rgb(255 106 43 / 0.75));
     transform-origin: bottom;
     animation: grow 3.2s var(--ease-out) infinite alternate;
 }
@@ -1045,8 +1042,8 @@ main {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(rgb(62 229 143 / 0.12) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(62 229 143 / 0.12) 1px, transparent 1px);
+        linear-gradient(rgb(255 106 43 / 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(255 106 43 / 0.12) 1px, transparent 1px);
     background-size: 2.5rem 2.5rem;
     mask-image: radial-gradient(80% 80% at 70% 30%, #000, transparent 75%);
 }
@@ -1063,9 +1060,9 @@ main {
 
 .cover-rows i {
     height: 2.25rem;
-    border: 1px solid rgb(62 229 143 / 0.25);
+    border: 1px solid rgb(255 106 43 / 0.25);
     border-radius: 10px;
-    background: linear-gradient(90deg, rgb(62 229 143 / 0.22) 0 18%, rgb(238 245 241 / 0.04) 18%);
+    background: linear-gradient(90deg, rgb(255 106 43 / 0.22) 0 18%, rgb(242 241 239 / 0.04) 18%);
     backdrop-filter: blur(3px);
 }
 
@@ -1084,9 +1081,9 @@ main {
     width: 62%;
     height: 58%;
     translate: -50% -50%;
-    border: 1px solid rgb(62 229 143 / 0.35);
+    border: 1px solid rgb(255 106 43 / 0.35);
     border-radius: var(--r-inner);
-    background: rgb(238 245 241 / 0.04);
+    background: rgb(242 241 239 / 0.04);
     backdrop-filter: blur(4px);
 }
 
@@ -1096,7 +1093,7 @@ main {
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: rgb(62 229 143 / 0.6);
+    background: rgb(255 106 43 / 0.6);
 }
 
 .cover-window b {
@@ -1104,12 +1101,12 @@ main {
     left: 0.9rem;
     height: 0.5rem;
     border-radius: 4px;
-    background: rgb(238 245 241 / 0.16);
+    background: rgb(242 241 239 / 0.16);
 }
 
-.cover-window b:nth-of-type(1) { top: 2.2rem; width: 55%; height: 0.9rem; background: rgb(238 245 241 / 0.3); }
+.cover-window b:nth-of-type(1) { top: 2.2rem; width: 55%; height: 0.9rem; background: rgb(242 241 239 / 0.3); }
 .cover-window b:nth-of-type(2) { top: 3.8rem; width: 70%; }
-.cover-window b:nth-of-type(3) { top: 4.8rem; width: 40%; background: rgb(62 229 143 / 0.55); }
+.cover-window b:nth-of-type(3) { top: 4.8rem; width: 40%; background: rgb(255 106 43 / 0.55); }
 
 .cover-window i:nth-child(1) { left: 0.8rem; }
 .cover-window i:nth-child(2) { left: 1.6rem; opacity: 0.6; }
@@ -1367,8 +1364,8 @@ main {
 }
 
 /* ============ Kitaplık (Projeler) ============
-   Her proje raftaki bir kitap. Sırt rengi orman yeşilinin bir tonu, yazılar
-   vurgu yeşiliyle "yaldız". Tıklanınca kitap okuyucuda açılır: ön kapak
+   Her proje raftaki bir kitap. Sırt rengi grafitin bir tonu, yazılar
+   turuncu vurguyla "yaldız". Tıklanınca kitap okuyucuda açılır: ön kapak
    (.flap) sağdan sola döner ve sol sayfaya dönüşür. */
 
 .library {
@@ -1377,7 +1374,7 @@ main {
     border: 1px solid var(--line);
     border-radius: var(--r-card);
     background:
-        radial-gradient(70% 90% at 50% 0%, rgb(62 229 143 / 0.12), transparent 70%),
+        radial-gradient(70% 90% at 50% 0%, rgb(255 106 43 / 0.12), transparent 70%),
         linear-gradient(var(--forest-900), var(--forest-950));
     overflow: hidden;
 }
@@ -1423,7 +1420,7 @@ main {
         linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 18%, rgb(255 255 255 / 0.06) 50%, transparent 82%, rgb(0 0 0 / 0.4)),
         var(--spine);
     box-shadow:
-        inset 0 0 0 1px rgb(62 229 143 / 0.12),
+        inset 0 0 0 1px rgb(255 106 43 / 0.12),
         4px 0 10px -4px rgb(0 0 0 / 0.6);
     color: var(--accent);
     cursor: pointer;
@@ -1439,7 +1436,7 @@ main {
     left: 12%;
     right: 12%;
     height: 2px;
-    border-block: 1px solid rgb(62 229 143 / 0.5);
+    border-block: 1px solid rgb(255 106 43 / 0.5);
 }
 
 .book::before {
@@ -1454,8 +1451,8 @@ main {
 .book:focus-visible {
     transform: translateY(-14px);
     box-shadow:
-        inset 0 0 0 1px rgb(62 229 143 / 0.35),
-        0 18px 30px -12px rgb(62 229 143 / 0.35);
+        inset 0 0 0 1px rgb(255 106 43 / 0.35),
+        0 18px 30px -12px rgb(255 106 43 / 0.35);
 }
 
 .book:focus-visible {
@@ -1469,14 +1466,14 @@ main {
     font-size: clamp(1rem, 1.6vw, 1.35rem);
     font-weight: 600;
     letter-spacing: 0.02em;
-    text-shadow: 0 0 14px rgb(62 229 143 / 0.35);
+    text-shadow: 0 0 14px rgb(255 106 43 / 0.35);
     white-space: nowrap;
 }
 
 .spine-kind {
     writing-mode: vertical-rl;
     transform: rotate(180deg);
-    color: rgb(238 245 241 / 0.55);
+    color: rgb(242 241 239 / 0.55);
     font-family: var(--mono);
     font-size: 0.6875rem;
     white-space: nowrap;
@@ -1496,7 +1493,7 @@ main {
     background:
         linear-gradient(90deg, rgb(0 0 0 / 0.4), transparent 20%, rgb(255 255 255 / 0.04) 50%, transparent 80%, rgb(0 0 0 / 0.45)),
         var(--spine);
-    box-shadow: inset 0 0 0 1px rgb(62 229 143 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(255 106 43 / 0.06);
     opacity: 0.75;
 }
 
@@ -1524,14 +1521,14 @@ main {
     margin-left: 0.5rem;
     border-radius: 3px 3px 0 0;
     background: linear-gradient(90deg, var(--forest-700), var(--forest-800));
-    box-shadow: inset 0 0 0 1px rgb(62 229 143 / 0.15);
+    box-shadow: inset 0 0 0 1px rgb(255 106 43 / 0.15);
 }
 
 .plank {
     height: 1.1rem;
     margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem));
     background: linear-gradient(var(--forest-700), var(--forest-900));
-    box-shadow: 0 -1px 0 rgb(62 229 143 / 0.25), 0 10px 20px rgb(0 0 0 / 0.35);
+    box-shadow: 0 -1px 0 rgb(255 106 43 / 0.25), 0 10px 20px rgb(0 0 0 / 0.35);
 }
 
 /* Açılışta kitaplar sırayla rafa dizilir */
@@ -1565,7 +1562,7 @@ main {
 }
 
 .reader::backdrop {
-    background: rgb(4 14 10 / 0.72);
+    background: rgb(6 6 8 / 0.72);
     backdrop-filter: blur(6px);
 }
 
@@ -1605,27 +1602,27 @@ main {
     display: flex;
     flex-direction: column;
     padding: clamp(1.5rem, 3vw, 2.5rem);
-    background: #eeebe4;
-    color: #1c1f1d;
+    background: #f1efec;
+    color: #151618;
 }
 
-/* Sayfa kâğıdı: hafif sıcak yeşilimsi krem, ortada cilt gölgesi */
+/* Sayfa kâğıdı: sıcak açık gri, ortada cilt gölgesi */
 .page-left {
     border-radius: 6px 0 0 6px;
-    background: linear-gradient(90deg, #ebe7df 85%, #d3cec4);
+    background: linear-gradient(90deg, #eeece8 85%, #d4d1cb);
 }
 
 .page-right {
     border-radius: 0 6px 6px 0;
-    background: linear-gradient(90deg, #d0cbc1, #eeebe4 12%);
+    background: linear-gradient(90deg, #cfccc6, #f1efec 12%);
 }
 
 :root[data-theme="dark"] .page-left {
-    background: linear-gradient(90deg, #13261e 85%, #0c1a14);
+    background: linear-gradient(90deg, #1e1f23 85%, #131417);
 }
 
 :root[data-theme="dark"] .page-right {
-    background: linear-gradient(90deg, #0b1913, #13261e 12%);
+    background: linear-gradient(90deg, #111214, #1e1f23 12%);
 }
 
 :root[data-theme="dark"] .page {
@@ -1714,10 +1711,10 @@ main {
     justify-content: center;
     gap: 1.25rem;
     background:
-        radial-gradient(80% 60% at 50% 40%, rgb(62 229 143 / 0.14), transparent 70%),
+        radial-gradient(80% 60% at 50% 40%, rgb(255 106 43 / 0.14), transparent 70%),
         linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 10%),
         var(--spine);
-    box-shadow: inset 0 0 0 1px rgb(62 229 143 / 0.25), inset 0 0 0 10px var(--spine), inset 0 0 0 11px rgb(62 229 143 / 0.3);
+    box-shadow: inset 0 0 0 1px rgb(255 106 43 / 0.25), inset 0 0 0 10px var(--spine), inset 0 0 0 11px rgb(255 106 43 / 0.3);
     color: var(--accent);
 }
 
@@ -1732,7 +1729,7 @@ main {
     font-size: clamp(2rem, 4vw, 3.25rem);
     font-weight: 600;
     letter-spacing: -0.02em;
-    text-shadow: 0 0 24px rgb(62 229 143 / 0.4);
+    text-shadow: 0 0 24px rgb(255 106 43 / 0.4);
 }
 
 .flap-rule {
@@ -1744,7 +1741,7 @@ main {
 .flap-author {
     font-family: var(--mono);
     font-size: var(--t-xs);
-    color: rgb(238 245 241 / 0.7);
+    color: rgb(242 241 239 / 0.7);
 }
 
 /* Açılma: kapak kapalı (0°) başlar, sola dönerek sol sayfanın arkasına gider */
@@ -1809,9 +1806,9 @@ main {
 .reader-close {
     appearance: none;
     padding: 0.55rem 1rem;
-    border: 1px solid rgb(238 245 241 / 0.25);
+    border: 1px solid rgb(242 241 239 / 0.25);
     border-radius: var(--r-pill);
-    background: rgb(6 18 14 / 0.6);
+    background: rgb(10 10 12 / 0.6);
     color: var(--on-dark);
     font-size: var(--t-sm);
     font-weight: 600;
@@ -1848,12 +1845,12 @@ main {
 
     .page-left {
         border-radius: 6px 6px 0 0;
-        background: #ebe7df;
+        background: #eeece8;
     }
 
     .page-right {
         border-radius: 0 0 6px 6px;
-        background: #eeebe4;
+        background: #f1efec;
     }
 
     .page-art {
@@ -1910,30 +1907,30 @@ main {
     color: var(--accent);
 }
 
-/* ============ Açık tema: açılış ve iletişim de açık yeşil ============
-   Koyu bölümlerde kullanılan "on-dark" değişkenleri burada koyu orman
+/* ============ Açık tema: açılış ve iletişim de açık ============
+   Koyu bölümlerde kullanılan "on-dark" değişkenleri burada koyu grafit
    tonlarına çevrilir; böylece aynı bileşenler açık zeminde de çalışır. */
 
 :root:not([data-theme="dark"]) .hero,
 :root:not([data-theme="dark"]) .contact {
     --on-dark: var(--ink);
     --on-dark-soft: var(--ink-soft);
-    --line-dark: rgb(28 31 29 / 0.14);
-    --accent-glow: rgb(62 229 143 / 0.45);
+    --line-dark: rgb(21 22 24 / 0.14);
+    --accent-glow: rgb(255 106 43 / 0.45);
     color: var(--ink);
 }
 
 :root:not([data-theme="dark"]) .hero {
     background:
-        radial-gradient(120% 90% at 80% 110%, rgb(62 229 143 / 0.22) 0%, transparent 55%),
-        radial-gradient(80% 60% at 0% 0%, #e6e3dc 0%, transparent 60%),
-        #d4d1c9;
+        radial-gradient(120% 90% at 80% 110%, rgb(255 106 43 / 0.22) 0%, transparent 55%),
+        radial-gradient(80% 60% at 0% 0%, #e8e6e2 0%, transparent 60%),
+        #d5d3ce;
 }
 
 :root:not([data-theme="dark"]) .contact {
     background:
-        radial-gradient(100% 80% at 15% 30%, rgb(62 229 143 / 0.2), transparent 60%),
-        #d4d1c9;
+        radial-gradient(100% 80% at 15% 30%, rgb(255 106 43 / 0.2), transparent 60%),
+        #d5d3ce;
 }
 
 /* Açık zeminde düz geçiş yeterli */
@@ -1945,7 +1942,7 @@ main {
     background: linear-gradient(to top, transparent, var(--bg));
 }
 
-/* Parlak vurgu açık zeminde okunmaz: koyu yeşil tonu kullanılır */
+/* Parlak vurgu açık zeminde okunmaz: koyu turuncu tonu kullanılır */
 :root:not([data-theme="dark"]) .hero .spark,
 :root:not([data-theme="dark"]) .hero .stats .plus,
 :root:not([data-theme="dark"]) .hero .fl-accent {
@@ -1953,17 +1950,17 @@ main {
 }
 
 :root:not([data-theme="dark"]) .hero-name {
-    text-shadow: 0 0 40px rgb(62 229 143 / 0.35);
+    text-shadow: 0 0 40px rgb(255 106 43 / 0.35);
 }
 
 :root:not([data-theme="dark"]) .hero .pill {
     background: var(--forest-900);
-    color: #eef5f1;
+    color: #f2f1ef;
 }
 
 :root:not([data-theme="dark"]) .hero .lang-btn[aria-pressed="true"] {
     background: var(--forest-900);
-    color: #eef5f1;
+    color: #f2f1ef;
 }
 
 :root:not([data-theme="dark"]) .hero .scroll-cue:hover {
