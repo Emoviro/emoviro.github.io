@@ -31,23 +31,6 @@
         return;
     }
 
-    /* Sayılar sıfırdan sayar */
-    document.querySelectorAll("[data-count]").forEach((el) => {
-        const target = Number(el.dataset.count);
-        const start = performance.now() + 700;
-        const duration = 1200;
-        el.textContent = "0";
-        const tick = (now) => {
-            const t = Math.min(Math.max((now - start) / duration, 0), 1);
-            const eased = 1 - Math.pow(1 - t, 3);
-            el.textContent = String(Math.round(target * eased));
-            if (t < 1) {
-                requestAnimationFrame(tick);
-            }
-        };
-        requestAnimationFrame(tick);
-    });
-
     if (!finePointer) {
         return;
     }
@@ -87,28 +70,6 @@
         });
         panel.addEventListener("pointerleave", () => {
             glow.style.opacity = "";
-        });
-    });
-
-    /* Kartlarda imleç konumunda ışık */
-    document.querySelectorAll(".glow-card, .project-cover").forEach((card) => {
-        card.addEventListener("pointermove", (e) => {
-            const r = card.getBoundingClientRect();
-            card.style.setProperty("--x", e.clientX - r.left + "px");
-            card.style.setProperty("--y", e.clientY - r.top + "px");
-        });
-    });
-
-    /* Mıknatıslı düğmeler */
-    document.querySelectorAll(".magnet").forEach((btn) => {
-        btn.addEventListener("pointermove", (e) => {
-            const r = btn.getBoundingClientRect();
-            const dx = (e.clientX - (r.left + r.width / 2)) * 0.18;
-            const dy = (e.clientY - (r.top + r.height / 2)) * 0.3;
-            btn.style.transform = "translate(" + dx + "px," + dy + "px)";
-        });
-        btn.addEventListener("pointerleave", () => {
-            btn.style.transform = "";
         });
     });
 })();

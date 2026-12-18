@@ -253,27 +253,6 @@ a {
     transform: translate(-50%, -55%);
 }
 
-/* Üzerine gelince imleci izleyen ışık */
-.glow-card {
-    position: relative;
-    isolation: isolate;
-}
-
-.glow-card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: radial-gradient(420px circle at var(--x, 50%) var(--y, 50%), rgb(255 106 43 / 0.16), transparent 45%);
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.glow-card:hover::after {
-    opacity: 1;
-}
-
 /* ============ Açılış ============ */
 
 .hero {
@@ -605,11 +584,6 @@ a {
     font-size: var(--t-sm);
 }
 
-.hero-intro em {
-    color: var(--on-dark);
-    font-style: normal;
-}
-
 .hero-intro .pill {
     margin-top: 1.25rem;
 }
@@ -787,7 +761,6 @@ main {
 }
 
 .card:hover {
-    transform: translateY(-4px);
     border-color: color-mix(in srgb, var(--accent-ink) 35%, var(--line));
     box-shadow: 0 18px 40px -24px rgb(20 20 18 / 0.28);
 }
@@ -845,99 +818,6 @@ main {
     margin-top: 0.5rem;
     color: var(--ink-soft);
     font-size: var(--t-sm);
-}
-
-/* Projeler */
-
-.projects {
-    display: grid;
-    gap: 1rem;
-}
-
-@media (min-width: 48rem) {
-    .projects {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .project.project-wide {
-        grid-column: 1 / -1;
-        display: grid;
-        grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-        align-items: stretch;
-    }
-
-    .project-wide .project-cover {
-        aspect-ratio: auto;
-        min-height: 24rem;
-    }
-}
-
-.project {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-    padding: 0.5rem;
-}
-
-.project-cover {
-    position: relative;
-    isolation: isolate;
-    display: block;
-    aspect-ratio: 16 / 10;
-    overflow: hidden;
-    border-radius: var(--r-inner);
-    background: var(--forest-950);
-    color: var(--on-dark);
-}
-
-/* Kapak içindeki her şey hafifçe büyür; imleç konumunda ışık */
-.project-cover > * {
-    transition: transform 0.7s var(--ease-out);
-}
-
-.project-cover::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(500px circle at var(--x, 70%) var(--y, 80%), rgb(255 106 43 / 0.28), transparent 55%);
-    transition: opacity 0.4s ease;
-}
-
-.project:hover .project-cover > :not(.view) {
-    transform: scale(1.04);
-}
-
-.cover-word {
-    position: absolute;
-    left: 1.5rem;
-    bottom: 1rem;
-    font-size: clamp(2rem, 5vw, 3.5rem);
-    font-weight: 600;
-    letter-spacing: -0.04em;
-    line-height: 1;
-    color: rgb(242 241 239 / 0.92);
-}
-
-.view {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    display: grid;
-    place-items: center;
-    width: 5.5rem;
-    height: 5.5rem;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--forest-950);
-    font-size: var(--t-xs);
-    font-weight: 700;
-    transform: translate(-50%, -50%) scale(0);
-    transition: transform 0.45s var(--ease-out);
-}
-
-.project:hover .view {
-    transform: translate(-50%, -50%) scale(1);
 }
 
 /* Kapak çizimleri: her proje kendi motifini taşır */
@@ -1114,56 +994,6 @@ main {
 .cover-window i:nth-child(2) { left: 1.6rem; opacity: 0.6; }
 .cover-window i:nth-child(3) { left: 2.4rem; opacity: 0.35; }
 
-.project-info {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1.25rem;
-}
-
-.project-wide .project-info {
-    justify-content: flex-end;
-    padding: 1.75rem;
-}
-
-.project-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-}
-
-.project-name {
-    font-size: var(--t-md);
-    font-weight: 600;
-    letter-spacing: -0.02em;
-}
-
-.project-wide .project-name {
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
-}
-
-.project-name a {
-    background: linear-gradient(var(--accent-ink), var(--accent-ink)) 0 100% / 0 1px no-repeat;
-    transition: background-size 0.4s var(--ease-out);
-}
-
-.project:hover .project-name a,
-.project-name a:focus-visible {
-    background-size: 100% 1px;
-}
-
-.project-kind {
-    color: var(--ink-soft);
-    font-size: var(--t-xs);
-}
-
-.project-text {
-    color: var(--ink-soft);
-    font-size: var(--t-sm);
-}
-
 .chips {
     display: flex;
     flex-wrap: wrap;
@@ -1213,7 +1043,6 @@ main {
     border-color: var(--forest-900);
     background: var(--forest-900);
     color: var(--on-dark);
-    transform: translateY(-2px);
 }
 
 /* ============ İletişim ============ */
@@ -1306,16 +1135,8 @@ main {
 
 /* ============ Kaydırınca belirme ============ */
 
-.js .reveal {
-    opacity: 0;
-    transform: translateY(28px);
-    transition: opacity 0.9s ease, transform 0.9s var(--ease-out);
-}
-
-.js .reveal.in {
-    opacity: 1;
-    transform: none;
-}
+/* Bölümler kaydırmada ayrıca canlandırılmaz; sayfanın tek hareketli anı açılış.
+   .reveal yalnızca kitaplığın rafa dizilme anını tetiklemek için kullanılır. */
 
 /* ============ Dar ekran ============ */
 

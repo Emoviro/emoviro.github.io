@@ -33,7 +33,8 @@
             void spread.offsetWidth;
             spread.classList.add(how === "turn" ? "turning" : "opening");
         }
-        count.textContent = titleOf(spread) + "  ·  " + (current + 1) + " / " + spreads.length;
+        count.textContent = (current + 1) + " / " + spreads.length;
+        reader.setAttribute("aria-label", titleOf(spread));
     }
 
     books.forEach((book) => {
