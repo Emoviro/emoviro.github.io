@@ -2435,3 +2435,41 @@ main {
         radial-gradient(60% 38% at 50% 50%, rgb(0 0 0 / 0.15), #000 75%);
     mask-composite: intersect;
 }
+
+/* Kitaplık bölümü sayfa zeminiyle aynı: ayrı kutu ve kart zeminleri yok. */
+.library {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+}
+
+.case {
+    border-color: transparent;
+    background: none;
+}
+
+.case:hover,
+.case:focus-visible {
+    border-color: var(--line);
+    background: color-mix(in srgb, var(--surface) 60%, transparent);
+    box-shadow: none;
+}
+
+.case-head {
+    color: var(--ink);
+}
+
+.case-back {
+    border-color: var(--line);
+    color: var(--ink);
+}
+
+.case-count {
+    color: var(--ink-soft);
+}
+
+.case {
+    color: var(--ink);
+}
