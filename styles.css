@@ -164,6 +164,8 @@ a {
 
 .contact::before {
     top: 0;
+    z-index: 0;
+    height: clamp(12rem, 26vw, 20rem);
     background: linear-gradient(in oklab to top, transparent, color-mix(in oklab, var(--forest-700) 55%, var(--bg)) 55%, var(--bg));
 }
 
@@ -1222,17 +1224,19 @@ main {
     margin-top: clamp(2rem, 5vw, 4rem);
     overflow: hidden;
     background:
-        radial-gradient(100% 80% at 15% 30%, var(--forest-700), transparent 60%),
+        radial-gradient(90% 70% at 15% 65%, var(--forest-700), transparent 60%),
         var(--forest-950);
     color: var(--on-dark);
 }
 
 .contact-glow {
     --mx: 20%;
-    --my: 10%;
+    --my: 70%;
 }
 
 .contact-inner {
+    position: relative;
+    z-index: 1;
     padding: clamp(8rem, 16vw, 12rem) max(var(--pad), (100% - 80rem) / 2) 1.5rem;
 }
 
@@ -1929,7 +1933,7 @@ main {
 
 :root:not([data-theme="dark"]) .contact {
     background:
-        radial-gradient(100% 80% at 15% 30%, rgb(255 106 43 / 0.2), transparent 60%),
+        radial-gradient(90% 70% at 15% 65%, rgb(255 106 43 / 0.2), transparent 60%),
         #d5d3ce;
 }
 
