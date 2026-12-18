@@ -1901,3 +1901,67 @@ main {
     background: var(--forest-950);
     color: var(--accent);
 }
+
+/* ============ Açık tema: açılış ve iletişim de açık yeşil ============
+   Koyu bölümlerde kullanılan "on-dark" değişkenleri burada koyu orman
+   tonlarına çevrilir; böylece aynı bileşenler açık zeminde de çalışır. */
+
+:root:not([data-theme="dark"]) .hero,
+:root:not([data-theme="dark"]) .contact {
+    --on-dark: var(--ink);
+    --on-dark-soft: var(--ink-soft);
+    --line-dark: rgb(10 34 25 / 0.14);
+    --accent-glow: rgb(62 229 143 / 0.45);
+    color: var(--ink);
+}
+
+:root:not([data-theme="dark"]) .hero {
+    background:
+        radial-gradient(120% 90% at 80% 110%, #a9e2c1 0%, transparent 55%),
+        radial-gradient(80% 60% at 0% 0%, #c9ead6 0%, transparent 60%),
+        #e6f5ec;
+}
+
+:root:not([data-theme="dark"]) .contact {
+    background:
+        radial-gradient(100% 80% at 15% 30%, #a9e2c1, transparent 60%),
+        #e6f5ec;
+}
+
+/* Açık zeminde düz geçiş yeterli */
+:root:not([data-theme="dark"]) .hero::after {
+    background: linear-gradient(to bottom, transparent, var(--bg));
+}
+
+:root:not([data-theme="dark"]) .contact::before {
+    background: linear-gradient(to top, transparent, var(--bg));
+}
+
+/* Parlak vurgu açık zeminde okunmaz: koyu yeşil tonu kullanılır */
+:root:not([data-theme="dark"]) .hero .spark,
+:root:not([data-theme="dark"]) .hero .stats .plus,
+:root:not([data-theme="dark"]) .hero .fl-accent {
+    color: var(--accent-ink);
+}
+
+:root:not([data-theme="dark"]) .hero-name {
+    text-shadow: 0 0 40px rgb(62 229 143 / 0.35);
+}
+
+:root:not([data-theme="dark"]) .hero .pill {
+    background: var(--forest-900);
+    color: #eef5f1;
+}
+
+:root:not([data-theme="dark"]) .hero .lang-btn[aria-pressed="true"] {
+    background: var(--forest-900);
+    color: #eef5f1;
+}
+
+:root:not([data-theme="dark"]) .hero .scroll-cue:hover {
+    color: var(--forest-950);
+}
+
+:root:not([data-theme="dark"]) .grain {
+    opacity: 0.08;
+}

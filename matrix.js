@@ -33,6 +33,16 @@
         let running = false;
         let last = 0;
 
+        // Renkler temaya göre: koyu temada açık yeşil, açık temada koyu yeşil.
+        const colors = { head: "190, 255, 220", tail: "62, 229, 143" };
+        function readColors() {
+            const dark = document.documentElement.getAttribute("data-theme") === "dark";
+            colors.head = dark ? "190, 255, 220" : "6, 70, 42";
+            colors.tail = dark ? "62, 229, 143" : "12, 122, 71";
+        }
+        readColors();
+        new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
         function makeColumn(x) {
             return {
                 x,
@@ -101,7 +111,7 @@
                         continue;
                     }
                     const alpha = (i === 0 ? 0.55 : 0.28 * (1 - i / TRAIL)) * fade;
-                    ctx.fillStyle = i === 0 ? "rgba(190, 255, 220," + alpha + ")" : "rgba(62, 229, 143," + alpha + ")";
+                    ctx.fillStyle = "rgba(" + (i === 0 ? colors.head : colors.tail) + "," + alpha + ")";
                     ctx.fillText(col.chars[i], col.x, row * FONT);
                 }
             });
