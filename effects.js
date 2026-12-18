@@ -55,21 +55,4 @@
             scene.style.setProperty("--py", "0");
         });
     }
-
-    /* İmleci izleyen ışık: açılış ve iletişim */
-    document.querySelectorAll(".hero, .contact").forEach((panel) => {
-        const glow = panel.querySelector(".hero-glow");
-        if (!glow) {
-            return;
-        }
-        panel.addEventListener("pointermove", (e) => {
-            const r = panel.getBoundingClientRect();
-            glow.style.setProperty("--mx", ((e.clientX - r.left) / r.width) * 100 + "%");
-            glow.style.setProperty("--my", ((e.clientY - r.top) / r.height) * 100 + "%");
-            glow.style.opacity = "0.8";
-        });
-        panel.addEventListener("pointerleave", () => {
-            glow.style.opacity = "";
-        });
-    });
 })();

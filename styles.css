@@ -283,27 +283,7 @@ a {
     mask-image: radial-gradient(60% 38% at 50% 50%, rgb(0 0 0 / 0.15), #000 75%);
 }
 
-/* İmleci takip eden yumuşak ışık (JS --mx/--my ayarlar) */
-.hero-glow {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: radial-gradient(220px circle at var(--mx, 75%) var(--my, 80%), var(--accent-glow), transparent 70%);
-    opacity: 0.55;
-    transition: opacity 0.6s ease;
-    pointer-events: none;
-}
 
-/* Film greni: düz renk yerine dokulu yüzey */
-.grain {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    opacity: 0.12;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    mix-blend-mode: overlay;
-    pointer-events: none;
-}
 
 .bar {
     display: flex;
@@ -322,13 +302,6 @@ a {
     letter-spacing: -0.01em;
 }
 
-.brand-dot {
-    width: 0.4rem;
-    height: 0.4rem;
-    margin-left: 0.15rem;
-    border-radius: 50%;
-    background: var(--accent);
-}
 
 .nav {
     display: flex;
@@ -1015,10 +988,6 @@ main {
     color: var(--on-dark);
 }
 
-.contact-glow {
-    --mx: 20%;
-    --my: 70%;
-}
 
 .contact-inner {
     position: relative;
@@ -1701,9 +1670,6 @@ main {
     color: var(--forest-950);
 }
 
-:root:not([data-theme="dark"]) .grain {
-    opacity: 0.08;
-}
 
 /* ============ Temalı kitaplıklar ============
    Genel görünümde üç kitaplık; birine tıklanınca ona yakınlaşılır ve o temanın
@@ -2432,4 +2398,40 @@ main {
 .book {
     overflow: hidden;
     justify-content: flex-start;
+}
+
+/* ============ Tek sayfa ============
+   Açılış ve iletişimin kendi zeminleri, ışık hareleri ve zemine karışan geçiş
+   katmanları kaldırıldı: bütün site aynı zemin üzerinde kesintisiz akar. */
+
+.hero,
+.contact,
+:root:not([data-theme="dark"]) .hero,
+:root:not([data-theme="dark"]) .contact {
+    background: none;
+    box-shadow: none;
+}
+
+.hero::after,
+.contact::before,
+:root:not([data-theme="dark"]) .hero::after,
+:root:not([data-theme="dark"]) .contact::before {
+    content: none;
+}
+
+/* İletişim artık ayrı bir blok değil; üst boşluğu diğer bölümlerle aynı */
+.contact {
+    margin-top: 0;
+}
+
+.contact-inner {
+    padding-top: clamp(2rem, 5vw, 3rem);
+}
+
+/* Kod yağmuru açılışın altında yavaşça kaybolur; kesik bir kenar kalmaz */
+.rain {
+    mask-image:
+        linear-gradient(to bottom, #000 55%, transparent 100%),
+        radial-gradient(60% 38% at 50% 50%, rgb(0 0 0 / 0.15), #000 75%);
+    mask-composite: intersect;
 }
