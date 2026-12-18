@@ -25,17 +25,17 @@
 
     /* Vurgu (150°) */
     --accent: #3ee58f;
-    --accent-ink: #0c7a47;
+    --accent-ink: #08603a;
     --accent-glow: rgb(62 229 143 / 0.35);
 
     /* Nötrler, ana tona boyalı */
     /* Açık tema da yeşil: zemin nane, kartlar açık yeşil, yazı koyu orman. */
-    --bg: #dcefe3;
-    --surface: #eef8f1;
-    --card: #e5f3ea;
+    --bg: #c4d9cc;
+    --surface: #d1e3d7;
+    --card: #cbdfd2;
     --ink: #0a2219;
-    --ink-soft: #3c5d4d;
-    --line: #b6d6c2;
+    --ink-soft: #2f4d3f;
+    --line: #a4c1af;
 
     --on-dark: #eef5f1;
     --on-dark-soft: #9fb3a9;
@@ -1597,19 +1597,19 @@ main {
     display: flex;
     flex-direction: column;
     padding: clamp(1.5rem, 3vw, 2.5rem);
-    background: #f2f7f2;
+    background: #dfeae2;
     color: #0a2219;
 }
 
 /* Sayfa kâğıdı: hafif sıcak yeşilimsi krem, ortada cilt gölgesi */
 .page-left {
     border-radius: 6px 0 0 6px;
-    background: linear-gradient(90deg, #eef5ef 85%, #d6e4d8);
+    background: linear-gradient(90deg, #dce8df 85%, #c3d6c8);
 }
 
 .page-right {
     border-radius: 0 6px 6px 0;
-    background: linear-gradient(90deg, #d2e1d4, #f2f7f2 12%);
+    background: linear-gradient(90deg, #c1d4c5, #dfeae2 12%);
 }
 
 :root[data-theme="dark"] .page-left {
@@ -1840,12 +1840,12 @@ main {
 
     .page-left {
         border-radius: 6px 6px 0 0;
-        background: #eef5ef;
+        background: #dce8df;
     }
 
     .page-right {
         border-radius: 0 0 6px 6px;
-        background: #f2f7f2;
+        background: #dfeae2;
     }
 
     .page-art {
@@ -1917,15 +1917,15 @@ main {
 
 :root:not([data-theme="dark"]) .hero {
     background:
-        radial-gradient(120% 90% at 80% 110%, #a9e2c1 0%, transparent 55%),
-        radial-gradient(80% 60% at 0% 0%, #c9ead6 0%, transparent 60%),
-        #e6f5ec;
+        radial-gradient(120% 90% at 80% 110%, #8fc3a6 0%, transparent 55%),
+        radial-gradient(80% 60% at 0% 0%, #b3d1bf 0%, transparent 60%),
+        #c9ddd0;
 }
 
 :root:not([data-theme="dark"]) .contact {
     background:
-        radial-gradient(100% 80% at 15% 30%, #a9e2c1, transparent 60%),
-        #e6f5ec;
+        radial-gradient(100% 80% at 15% 30%, #8fc3a6, transparent 60%),
+        #c9ddd0;
 }
 
 /* Açık zeminde düz geçiş yeterli */
