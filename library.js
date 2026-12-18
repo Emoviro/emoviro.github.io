@@ -14,6 +14,9 @@
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let current = 0;
     let opener = null;
+    // Gezinme yalnızca açılan kitabın bulunduğu kitaplığın kitapları arasında olur.
+    let list = spreads;
+    const navButtons = Array.from(reader.querySelectorAll(".reader-btn"));
 
     function titleOf(spread) {
         const title = spread.querySelector(".page-title");
@@ -21,19 +24,19 @@
     }
 
     function show(index, how) {
-        current = (index + spreads.length) % spreads.length;
-        spreads.forEach((spread, i) => {
-            spread.hidden = i !== current;
-            spread.classList.remove("opening", "turning");
+        current = (index + list.length) % list.length;
+        const spread = list[current];
+        spreads.forEach((s) => {
+            s.hidden = s !== spread;
+            s.classList.remove("opening", "turning");
         });
 
-        const spread = spreads[current];
         if (!reduce) {
             // Sınıfı yeniden eklemeden önce bir kare beklenir ki animasyon baştan oynasın.
             void spread.offsetWidth;
             spread.classList.add(how === "turn" ? "turning" : "opening");
         }
-        count.textContent = (current + 1) + " / " + spreads.length;
+        count.textContent = list.length > 1 ? (current + 1) + " / " + list.length : "";
         reader.setAttribute("aria-label", titleOf(spread));
     }
 
@@ -43,7 +46,12 @@
                 return;
             }
             opener = book;
-            const index = spreads.findIndex((s) => s.dataset.book === book.dataset.book);
+            const shelfBooks = Array.from(book.closest(".shelf").querySelectorAll(".book"));
+            list = shelfBooks
+                .map((b) => spreads.find((s) => s.dataset.book === b.dataset.book))
+                .filter(Boolean);
+            navButtons.forEach((btn) => (btn.hidden = list.length < 2));
+            const index = list.findIndex((s) => s.dataset.book === book.dataset.book);
             const openReader = () => {
                 reader.showModal();
                 show(index, "open");
@@ -73,6 +81,9 @@
 
     // Ok tuşlarıyla kitaplar arasında gezinme.
     reader.addEventListener("keydown", (e) => {
+        if (list.length < 2) {
+            return;
+        }
         if (e.key === "ArrowRight") {
             show(current + 1, "turn");
         } else if (e.key === "ArrowLeft") {
@@ -166,8 +177,8 @@
         setOrigin(button);
         button.setAttribute("aria-expanded", "true");
         swap(casesBox, view, () => {
-            const first = view.querySelector(".book");
-            (first || view.querySelector(".case-back")).focus({ preventScroll: true });
+            // Odak geri düğmesine gider; kitaplar odakla öne çıkmış görünmesin.
+            view.querySelector(".case-back").focus({ preventScroll: true });
         });
     }
 

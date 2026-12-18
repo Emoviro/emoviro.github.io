@@ -1266,8 +1266,10 @@ main {
 }
 
 /* Açılışta kitaplar sırayla rafa dizilir */
+/* Yalnızca başlangıç durumu tutulur (backwards); animasyon bitince kitap
+   serbest kalır, böylece üzerine gelme geçişi sıçramadan çalışır. */
 .js .library.in .book {
-    animation: shelve 0.8s var(--ease-out) both;
+    animation: shelve 0.8s var(--ease-out) backwards;
 }
 
 .js .library.in [role="listitem"]:nth-child(2) .book { animation-delay: 0.06s; }
@@ -2130,14 +2132,16 @@ main {
 .shelf > [role="listitem"]:has(.book-wip) {
     order: 99;
     margin-left: auto;
-    margin-right: calc(var(--shelf-h, 20rem) * var(--lean-sin, 0.19) * 0.92 - 6px);
+    margin-right: calc(var(--shelf-h, 20rem) * var(--lean-sin, 0.19) * 0.92 - 1px);
 }
 
+/* Kitap sağ alt köşesinin üzerinde döner: o köşe rafta kalır, sol alt köşe
+   hafifçe havaya kalkar, üst köşe duvara yaslanır. Hiçbir köşe rafa gömülmez. */
 .book-wip {
     --lean: 11deg;
     --lean-sin: 0.19;
     transform: rotate(var(--lean));
-    transform-origin: bottom left;
+    transform-origin: bottom right;
 }
 
 .book-wip:hover,
@@ -2185,7 +2189,7 @@ main {
     margin-left: auto;
     margin-right: 0.95rem;
     transform: rotate(11deg);
-    transform-origin: bottom left;
+    transform-origin: bottom right;
 }
 
 @media (max-width: 44rem) {
@@ -2285,9 +2289,9 @@ main {
 
 .book {
     transition:
-        transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1),
-        box-shadow 0.45s var(--ease-out),
-        filter 0.3s ease;
+        transform 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.4s ease;
     will-change: transform;
 }
 
