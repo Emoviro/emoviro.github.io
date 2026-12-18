@@ -75,55 +75,77 @@
     });
 })();
 
-/* Temalı kitaplıklar: genel görünümden bir kitaplığa yakınlaşma ve geri dönüş. */
+/* Temalı kitaplıklar: genel görünümden bir kitaplığa yakınlaşma ve geri dönüş.
+   İki görünüm geçiş sırasında üst üste biner; sahnenin yüksekliği yumuşakça
+   yeni görünümün yüksekliğine geçer, böylece alttaki sayfa zıplamaz. */
 (function () {
     "use strict";
 
     const library = document.querySelector(".library");
-    const casesBox = library && library.querySelector(".cases");
-    if (!library || !casesBox) {
+    const stage = library && library.querySelector(".library-stage");
+    const casesBox = stage && stage.querySelector(".cases");
+    if (!stage || !casesBox) {
         return;
     }
 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const DURATION = 700;
     const cases = Array.from(casesBox.querySelectorAll(".case"));
-    const views = Array.from(library.querySelectorAll(".case-view"));
+    const views = Array.from(stage.querySelectorAll(".case-view"));
     let openCase = null;
+    let busy = false;
 
-    function originOf(button) {
-        const lib = library.getBoundingClientRect();
+    function setOrigin(button) {
+        const st = stage.getBoundingClientRect();
         const r = button.getBoundingClientRect();
-        const x = ((r.left + r.width / 2 - lib.left) / lib.width) * 100;
-        const y = ((r.top + r.height / 2 - lib.top) / lib.height) * 100;
-        library.style.setProperty("--ox", x.toFixed(1) + "%");
-        library.style.setProperty("--oy", y.toFixed(1) + "%");
+        stage.style.setProperty("--ox", (((r.left + r.width / 2 - st.left) / st.width) * 100).toFixed(1) + "%");
+        stage.style.setProperty("--oy", (((r.top + r.height / 2 - st.top) / st.height) * 100).toFixed(1) + "%");
     }
 
-    function after(el, fn) {
+    // from: şu an görünen öğe, to: gelecek öğe.
+    function swap(from, to, done) {
         if (reduce) {
-            fn();
+            from.hidden = true;
+            to.hidden = false;
+            done();
             return;
         }
-        el.addEventListener("animationend", fn, { once: true });
+        busy = true;
+        const startHeight = stage.offsetHeight;
+        stage.style.height = startHeight + "px";
+        stage.classList.add("is-switching");
+
+        to.hidden = false;
+        const endHeight = to.offsetHeight;
+
+        from.classList.add("is-leaving");
+        to.classList.add("is-entering");
+
+        // Yükseklik değişimi bir sonraki karede başlar ki geçiş tetiklensin.
+        requestAnimationFrame(() => {
+            stage.style.height = endHeight + "px";
+        });
+
+        setTimeout(() => {
+            from.hidden = true;
+            from.classList.remove("is-leaving");
+            to.classList.remove("is-entering");
+            stage.classList.remove("is-switching");
+            stage.style.height = "";
+            busy = false;
+            done();
+        }, DURATION);
     }
 
     function open(button) {
         const view = views.find((v) => v.dataset.case === button.dataset.case);
-        if (!view) {
+        if (!view || busy) {
             return;
         }
         openCase = button;
-        originOf(button);
+        setOrigin(button);
         button.setAttribute("aria-expanded", "true");
-        library.classList.add("zoom-in");
-
-        after(casesBox, () => {
-            library.classList.remove("zoom-in");
-            casesBox.hidden = true;
-            view.hidden = false;
-            view.classList.remove("zoom-arrive");
-            void view.offsetWidth;
-            view.classList.add("zoom-arrive");
+        swap(casesBox, view, () => {
             const first = view.querySelector(".book");
             (first || view.querySelector(".case-back")).focus({ preventScroll: true });
         });
@@ -131,24 +153,21 @@
 
     function close() {
         const view = views.find((v) => !v.hidden);
-        if (!view) {
+        if (!view || busy) {
             return;
         }
-        view.hidden = true;
-        view.classList.remove("zoom-arrive");
-        casesBox.hidden = false;
-        casesBox.classList.remove("zoom-return");
-        void casesBox.offsetWidth;
-        casesBox.classList.add("zoom-return");
-        if (openCase) {
-            openCase.setAttribute("aria-expanded", "false");
-            openCase.focus({ preventScroll: true });
-        }
+        const button = openCase;
+        swap(view, casesBox, () => {
+            if (button) {
+                button.setAttribute("aria-expanded", "false");
+                button.focus({ preventScroll: true });
+            }
+        });
         openCase = null;
     }
 
     cases.forEach((button) => button.addEventListener("click", () => open(button)));
-    library.querySelectorAll(".case-back").forEach((btn) => btn.addEventListener("click", close));
+    stage.querySelectorAll(".case-back").forEach((btn) => btn.addEventListener("click", close));
 
     // Yakın görünümdeyken Esc genel görünüme döner (kitap okuyucu açık değilse).
     document.addEventListener("keydown", (e) => {
