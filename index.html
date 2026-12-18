@@ -182,14 +182,42 @@
     </div>
 
     <div class="library reveal">
-      <div class="shelf" role="list">
-        <span class="filler" aria-hidden="true" style="--spine: #18191c; --h: 66%; --w: 2.05rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #2b2c31; --h: 64%; --w: 2.51rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 73%; --w: 2.35rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 78%; --w: 1.68rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #18191c; --h: 75%; --w: 1.65rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 64%; --w: 1.7rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 88%; --w: 2.19rem"></span>
+      <!-- Genel görünüm: üç kitaplık. Tıklanınca o kitaplığa yakınlaşılır. -->
+      <div class="cases">
+        <button type="button" class="case" data-case="low" aria-controls="case-low" aria-expanded="false">
+          <span class="case-shelf" aria-hidden="true"><i style="--h: 83%; --w: 0.75rem"></i><i style="--h: 84%; --w: 0.61rem"></i><i style="--h: 92%; --w: 0.52rem"></i><b class=""></b><b class=""></b><i style="--h: 87%; --w: 0.62rem"></i><i style="--h: 66%; --w: 0.48rem"></i></span>
+          <span class="case-plank" aria-hidden="true"></span>
+          <span class="case-name" data-en="Low-level &amp; systems">Düşük seviye ve sistem</span>
+          <span class="case-count" data-en="2 projects">2 proje</span>
+        </button>
+        <button type="button" class="case" data-case="backend" aria-controls="case-backend" aria-expanded="false">
+          <span class="case-shelf" aria-hidden="true"><i style="--h: 74%; --w: 0.5rem"></i><i style="--h: 89%; --w: 0.73rem"></i><i style="--h: 57%; --w: 0.66rem"></i><b class=""></b><b class=""></b><i style="--h: 80%; --w: 0.79rem"></i><i style="--h: 65%; --w: 0.67rem"></i></span>
+          <span class="case-plank" aria-hidden="true"></span>
+          <span class="case-name" data-en="Backend &amp; applications">Backend ve uygulamalar</span>
+          <span class="case-count" data-en="2 projects">2 proje</span>
+        </button>
+        <button type="button" class="case" data-case="web" aria-controls="case-web" aria-expanded="false">
+          <span class="case-shelf" aria-hidden="true"><i style="--h: 88%; --w: 0.47rem"></i><i style="--h: 57%; --w: 0.52rem"></i><i style="--h: 70%; --w: 0.66rem"></i><b class="mini-wip"></b><i style="--h: 84%; --w: 0.56rem"></i><i style="--h: 92%; --w: 0.74rem"></i></span>
+          <span class="case-plank" aria-hidden="true"></span>
+          <span class="case-name" data-en="Web">Web</span>
+          <span class="case-count" data-en="1 project">1 proje</span>
+        </button>
+      </div>
+
+      <!-- Yakın görünüm: Düşük seviye ve sistem -->
+      <div class="case-view" id="case-low" data-case="low" role="region" aria-label="Düşük seviye ve sistem" data-en-label="Low-level & systems" hidden>
+        <div class="case-head">
+          <button type="button" class="case-back" data-en="← All bookcases">← Tüm kitaplıklar</button>
+          <div>
+            <h3 class="case-title" data-en="Low-level &amp; systems">Düşük seviye ve sistem</h3>
+            <p class="case-desc" data-en="Projects close to the hardware: a programming language and an operating system.">Donanıma yakın çalıştığım projeler: bir programlama dili ve bir işletim sistemi.</p>
+          </div>
+        </div>
+        <div class="shelf" role="list">
+        <span class="filler" aria-hidden="true" style="--spine: #24252a; --h: 67%; --w: 2.43rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 60%; --w: 2.46rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 80%; --w: 1.96rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #24252a; --h: 89%; --w: 2.69rem"></span>
         <div role="listitem">
           <button type="button" class="book" data-book="anadil" style="--spine: #2a2b30; --h: 96%; --w: 4.4rem" aria-haspopup="dialog">
             <span class="spine-title">Anadil</span>
@@ -204,6 +232,29 @@
             <span class="spine-mark" aria-hidden="true">✳</span>
           </button>
         </div>
+        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 68%; --w: 2.01rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #1c1d21; --h: 76%; --w: 1.98rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #18191c; --h: 78%; --w: 2.6rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 63%; --w: 2.7rem"></span>
+          <span class="bookend" aria-hidden="true"></span>
+        </div>
+        <div class="plank" aria-hidden="true"></div>
+      </div>
+
+      <!-- Yakın görünüm: Backend ve uygulamalar -->
+      <div class="case-view" id="case-backend" data-case="backend" role="region" aria-label="Backend ve uygulamalar" data-en-label="Backend & applications" hidden>
+        <div class="case-head">
+          <button type="button" class="case-back" data-en="← All bookcases">← Tüm kitaplıklar</button>
+          <div>
+            <h3 class="case-title" data-en="Backend &amp; applications">Backend ve uygulamalar</h3>
+            <p class="case-desc" data-en="Applications built around databases and services.">Veritabanı ve servis tarafında çalışan uygulamalar.</p>
+          </div>
+        </div>
+        <div class="shelf" role="list">
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 62%; --w: 2.85rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #2b2c31; --h: 81%; --w: 1.6rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #1c1d21; --h: 89%; --w: 2.78rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 72%; --w: 2.87rem"></span>
         <div role="listitem">
           <button type="button" class="book" data-book="smartyshop" style="--spine: #323338; --h: 92%; --w: 3.4rem" aria-haspopup="dialog">
             <span class="spine-title">SmartyShop</span>
@@ -218,22 +269,50 @@
             <span class="spine-mark" aria-hidden="true">✳</span>
           </button>
         </div>
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 73%; --w: 1.69rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 66%; --w: 2.61rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #1e1f23; --h: 70%; --w: 1.71rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #1e1f23; --h: 60%; --w: 2.85rem"></span>
+          <span class="bookend" aria-hidden="true"></span>
+        </div>
+        <div class="plank" aria-hidden="true"></div>
+      </div>
+
+      <!-- Yakın görünüm: Web -->
+      <div class="case-view" id="case-web" data-case="web" role="region" aria-label="Web" data-en-label="Web" hidden>
+        <div class="case-head">
+          <button type="button" class="case-back" data-en="← All bookcases">← Tüm kitaplıklar</button>
+          <div>
+            <h3 class="case-title" data-en="Web">Web</h3>
+            <p class="case-desc" data-en="Work that runs in the browser, including this site.">Tarayıcıda çalışan işler; bu site de burada.</p>
+          </div>
+        </div>
+        <div class="shelf" role="list">
+        <span class="filler" aria-hidden="true" style="--spine: #2b2c31; --h: 89%; --w: 1.75rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #1c1d21; --h: 82%; --w: 1.73rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #18191c; --h: 74%; --w: 2.64rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #1c1d21; --h: 81%; --w: 2.33rem"></span>
         <div role="listitem">
-          <button type="button" class="book" data-book="portfolio" style="--spine: #2d2e33; --h: 90%; --w: 3.0rem" aria-haspopup="dialog">
+          <button type="button" class="book book-wip" data-book="portfolio" style="--spine: #2d2e33; --h: 90%; --w: 3.0rem" aria-haspopup="dialog">
             <span class="spine-title" data-en="Portfolio Website">Portfolyo Sitesi</span>
             <span class="spine-kind" data-en="Personal website">Kişisel web sitesi</span>
             <span class="spine-mark" aria-hidden="true">✳</span>
+            <span class="visually-hidden" data-en="(in progress)">(devam ediyor)</span>
           </button>
         </div>
-        <span class="filler" aria-hidden="true" style="--spine: #1e1f23; --h: 69%; --w: 1.77rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #1c1d21; --h: 92%; --w: 2.48rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #1c1d21; --h: 74%; --w: 2.41rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 63%; --w: 2.97rem"></span>
-        <span class="filler" aria-hidden="true" style="--spine: #18191c; --h: 71%; --w: 2.8rem"></span>
-        <span class="filler filler-lean" aria-hidden="true" style="--spine: #28292e; --h: 65%; --w: 1.8rem"></span>
-        <span class="bookend" aria-hidden="true"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 76%; --w: 1.85rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 84%; --w: 1.77rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #28292e; --h: 72%; --w: 1.75rem"></span>
+        <span class="filler" aria-hidden="true" style="--spine: #202125; --h: 66%; --w: 1.6rem"></span>
+          <span class="bookend" aria-hidden="true"></span>
+        </div>
+        <div class="plank" aria-hidden="true"></div>
       </div>
-      <div class="plank" aria-hidden="true"></div>
+
+      <p class="legend">
+        <span class="legend-item"><span class="legend-book" aria-hidden="true"></span><span data-en="Upright: finished">Dik: tamamlandı</span></span>
+        <span class="legend-item"><span class="legend-book legend-wip" aria-hidden="true"></span><span data-en="Leaning: still in progress">Eğik: üzerinde çalışmaya devam ediyorum</span></span>
+      </p>
     </div>
   </section>
 

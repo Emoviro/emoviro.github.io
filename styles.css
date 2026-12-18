@@ -1275,11 +1275,6 @@ main {
     opacity: 0.75;
 }
 
-.filler-lean {
-    transform: rotate(9deg);
-    transform-origin: bottom left;
-    margin-left: 0.6rem;
-}
 
 @media (max-width: 44rem) {
     .filler {
@@ -1745,4 +1740,269 @@ main {
 
 :root:not([data-theme="dark"]) .grain {
     opacity: 0.08;
+}
+
+
+/* ============ Temalı kitaplıklar ============
+   Genel görünümde üç kitaplık; birine tıklanınca ona yakınlaşılır ve o temanın
+   projeleri kitap olarak görünür. Dik kitap: tamamlandı. Eğik kitap: devam ediyor. */
+
+.cases {
+    display: grid;
+    gap: 1rem;
+    padding-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+@media (min-width: 48rem) {
+    .cases {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.case {
+    appearance: none;
+    display: grid;
+    gap: 0;
+    padding: 1.25rem 1.25rem 1.1rem;
+    border: 1px solid rgb(242 241 239 / 0.1);
+    border-radius: var(--r-inner);
+    background:
+        radial-gradient(80% 60% at 50% 0%, rgb(255 106 43 / 0.08), transparent 70%),
+        linear-gradient(var(--forest-800), var(--forest-950));
+    color: var(--on-dark);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.3s ease, box-shadow 0.4s var(--ease-out);
+}
+
+.case:hover,
+.case:focus-visible {
+    border-color: rgb(255 106 43 / 0.45);
+    box-shadow: 0 20px 40px -24px rgb(255 106 43 / 0.45);
+}
+
+.case-shelf {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    height: 8.5rem;
+    padding-inline: 0.5rem;
+}
+
+.case-shelf i,
+.case-shelf b {
+    flex: none;
+    border-radius: 2px 3px 3px 2px;
+}
+
+.case-shelf i {
+    width: var(--w);
+    height: var(--h);
+    background: linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 30%, rgb(0 0 0 / 0.4)), var(--forest-700);
+    opacity: 0.7;
+}
+
+/* Gerçek projeler: daha uzun ve turuncu şeritli */
+.case-shelf b {
+    width: 1.15rem;
+    height: 96%;
+    background:
+        linear-gradient(transparent 10%, var(--accent) 10%, var(--accent) 13%, transparent 13%, transparent 87%, var(--accent) 87%, var(--accent) 90%, transparent 90%),
+        linear-gradient(90deg, rgb(0 0 0 / 0.3), transparent 30%, rgb(0 0 0 / 0.35)),
+        #2d2e33;
+}
+
+.case-shelf .mini-wip {
+    transform: rotate(12deg);
+    transform-origin: bottom left;
+    margin-right: 1.1rem;
+}
+
+.case-plank {
+    height: 0.45rem;
+    margin-inline: -0.25rem;
+    border-radius: 2px;
+    background: linear-gradient(var(--forest-700), var(--forest-900));
+}
+
+.case-name {
+    margin-top: 1rem;
+    font-size: var(--t-md);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+}
+
+.case-count {
+    margin-top: 0.15rem;
+    color: var(--on-dark-soft);
+    font-size: var(--t-xs);
+}
+
+/* Yakın görünüm */
+.case-view[hidden] {
+    display: none;
+}
+
+.case-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1.5rem;
+    margin-bottom: 1.5rem;
+    color: var(--on-dark);
+}
+
+.case-back {
+    appearance: none;
+    padding: 0.45rem 0.9rem;
+    border: 1px solid rgb(242 241 239 / 0.2);
+    border-radius: var(--r-pill);
+    background: transparent;
+    color: var(--on-dark);
+    font: inherit;
+    font-size: var(--t-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.case-back:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.case-title {
+    font-size: var(--t-lg);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.case-desc {
+    margin-top: 0.35rem;
+    max-width: 34rem;
+    color: var(--on-dark-soft);
+    font-size: var(--t-sm);
+}
+
+/* Devam eden proje: sağa yaslanmış, eğik duran kitap */
+.book-wip {
+    transform: rotate(11deg);
+    transform-origin: bottom left;
+    margin-right: 3.5rem;
+}
+
+.book-wip:hover,
+.book-wip:focus-visible {
+    transform: rotate(11deg) translateY(-12px);
+}
+
+/* Yakınlaşma: genel görünüm tıklanan kitaplığın üzerinden büyüyüp kaybolur,
+   yakın görünüm aynı noktadan büyüyerek gelir. Geri dönüş tersidir. */
+.library.zoom-in .cases {
+    animation: cases-out 0.45s var(--ease-out) forwards;
+}
+
+.case-view.zoom-arrive {
+    animation: view-in 0.6s var(--ease-out) both;
+    transform-origin: var(--ox, 50%) var(--oy, 30%);
+}
+
+.cases.zoom-return {
+    animation: cases-in 0.5s var(--ease-out) both;
+    transform-origin: var(--ox, 50%) var(--oy, 30%);
+}
+
+.library.zoom-in .cases {
+    transform-origin: var(--ox, 50%) var(--oy, 30%);
+}
+
+@keyframes cases-out {
+    to {
+        opacity: 0;
+        transform: scale(1.6);
+        filter: blur(4px);
+    }
+}
+
+@keyframes view-in {
+    from {
+        opacity: 0;
+        transform: scale(0.45);
+    }
+}
+
+@keyframes cases-in {
+    from {
+        opacity: 0;
+        transform: scale(1.4);
+    }
+}
+
+/* Açıklama: dik ve eğik kitap */
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.75rem;
+    padding: 1rem 0 1.25rem;
+    color: var(--on-dark-soft);
+    font-size: var(--t-xs);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 0.6rem;
+}
+
+.legend-book {
+    display: inline-block;
+    width: 0.55rem;
+    height: 1.1rem;
+    border-radius: 2px;
+    background:
+        linear-gradient(transparent 15%, var(--accent) 15%, var(--accent) 25%, transparent 25%),
+        #3a3b40;
+}
+
+.legend-wip {
+    transform: rotate(14deg);
+    transform-origin: bottom left;
+    margin-right: 0.2rem;
+}
+
+/* Okuyucu hâlâ tek; kitaplıklar arası "Sonraki kitap" sırası korunur. */
+
+@media (max-width: 44rem) {
+    .case-shelf {
+        height: 6.5rem;
+    }
+
+    .book-wip {
+        margin-right: 2.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .library.zoom-in .cases,
+    .case-view.zoom-arrive,
+    .cases.zoom-return {
+        animation: none;
+    }
+}
+
+.cases[hidden] {
+    display: none;
+}
+
+/* Yalnızca ekran okuyucular için metin */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
