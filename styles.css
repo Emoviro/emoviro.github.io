@@ -424,7 +424,6 @@ a {
 
 .hero-name .line {
     display: block;
-    overflow: hidden;
     padding: 0.04em 0.7em 0.06em;
 }
 
@@ -459,8 +458,9 @@ a {
     top: var(--y);
     color: var(--on-dark-soft);
     font-family: var(--mono);
-    font-size: calc(0.82rem + var(--d) * 0.6rem);
+    font-size: calc(0.78rem + var(--d) * 0.4rem);
     line-height: 1.35;
+    letter-spacing: 0.01em;
     white-space: nowrap;
     opacity: calc(0.45 + var(--d) * 0.5);
     filter: blur(calc((1 - var(--d)) * 1.1px));
@@ -478,8 +478,6 @@ a {
 
 .fl-accent {
     color: var(--accent);
-    text-shadow: 0 0 18px rgb(62 229 143 / 0.45);
-    font-style: italic;
 }
 
 @keyframes drift {
@@ -618,9 +616,12 @@ a {
 }
 
 /* Açılış animasyonu: isim satırları alttan kayarak gelir, sonra diğerleri belirir. */
+/* Kırpma kutusu yok: isim bulanıklıktan netleşerek yükselir, parıltı kesilmez. */
 .js .hero-name .word {
-    transform: translateY(105%);
-    animation: rise 1.1s var(--ease-out) forwards;
+    opacity: 0;
+    filter: blur(12px);
+    transform: translateY(0.25em);
+    animation: rise 1.2s var(--ease-out) forwards;
 }
 
 .js .hero-name .line + .line .word {
@@ -635,6 +636,8 @@ a {
 
 @keyframes rise {
     to {
+        opacity: 1;
+        filter: blur(0);
         transform: translateY(0);
     }
 }
@@ -1317,6 +1320,7 @@ main {
     .js .reveal {
         transform: none;
         opacity: 1;
+        filter: none;
     }
 
     .js .bar,
