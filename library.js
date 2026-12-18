@@ -39,10 +39,22 @@
 
     books.forEach((book) => {
         book.addEventListener("click", () => {
+            if (book.classList.contains("is-pulling")) {
+                return;
+            }
             opener = book;
             const index = spreads.findIndex((s) => s.dataset.book === book.dataset.book);
-            reader.showModal();
-            show(index, "open");
+            const openReader = () => {
+                reader.showModal();
+                show(index, "open");
+            };
+            if (reduce) {
+                openReader();
+                return;
+            }
+            // Önce kitap raftan çekilir, ardından okuyucu açılır.
+            book.classList.add("is-pulling");
+            setTimeout(openReader, 380);
         });
     });
 
@@ -70,7 +82,15 @@
 
     reader.addEventListener("close", () => {
         if (opener) {
-            opener.focus();
+            // Kitap rafa geri döner: animasyon sınıfı kaldırılır, geçişle yerine oturur.
+            const book = opener;
+            book.classList.remove("is-pulling");
+            if (!reduce) {
+                book.classList.add("is-returning");
+                // animationend gelmezse (ör. sekme arka planda) sınıf yine de temizlenir.
+                setTimeout(() => book.classList.remove("is-returning"), 600);
+            }
+            book.focus({ preventScroll: true });
         }
     });
 })();
