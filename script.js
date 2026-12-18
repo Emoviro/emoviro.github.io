@@ -1,140 +1,125 @@
 (function () {
+    "use strict";
+
     const root = document.documentElement;
-    const themeToggle = document.getElementById("themeToggle");
+
+    // localStorage gizli sekmede ya da kısıtlı ortamlarda hata verebilir; site yine de çalışmalı.
+    const store = {
+        get(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (error) {
+                return null;
+            }
+        },
+        set(key, value) {
+            try {
+                localStorage.setItem(key, value);
+            } catch (error) {
+                /* Tercih kaydedilemedi; oturum boyunca yine de geçerli. */
+            }
+        }
+    };
+
+    /* ---------- Dil ----------
+       Türkçe metin HTML'in kendisinde durur. İngilizcesi data-en (düz metin),
+       data-en-html (içinde bağlantı olan metin) ve data-en-label (aria-label)
+       özniteliklerinde tutulur. Betik çalışmazsa sayfa Türkçe olarak eksiksiz görünür. */
+
+    const texts = Array.from(document.querySelectorAll("[data-en]"), (el) => ({
+        el,
+        tr: el.textContent,
+        en: el.getAttribute("data-en")
+    }));
+
+    const htmls = Array.from(document.querySelectorAll("[data-en-html]"), (el) => ({
+        el,
+        tr: el.innerHTML,
+        en: el.getAttribute("data-en-html")
+    }));
+
+    const labels = Array.from(document.querySelectorAll("[data-en-label]"), (el) => ({
+        el,
+        tr: el.getAttribute("aria-label"),
+        en: el.getAttribute("data-en-label")
+    }));
+
     const langButtons = document.querySelectorAll(".lang-btn");
-    const translatables = document.querySelectorAll("[data-tr][data-en]");
-    const htmlTranslatables = document.querySelectorAll("[data-tr-html][data-en-html]");
-    const pageContent = document.querySelector(".page-content");
-    const reveals = document.querySelectorAll(".reveal");
+    const themeToggle = document.getElementById("themeToggle");
 
-    const savedTheme = localStorage.getItem("theme") || "light";
-    const savedLang = localStorage.getItem("lang") || "tr";
+    // Düğme, tıklanınca ne olacağını söyler.
+    const themeLabels = {
+        tr: { light: "Koyu tema", dark: "Açık tema" },
+        en: { light: "Dark theme", dark: "Light theme" }
+    };
 
-    function triggerThemeAnimation() {
-        root.classList.add("theme-animating");
-        window.clearTimeout(triggerThemeAnimation._timer);
-        triggerThemeAnimation._timer = window.setTimeout(() => {
-            root.classList.remove("theme-animating");
-        }, 320);
+    function currentLang() {
+        return root.lang === "en" ? "en" : "tr";
     }
 
-    function animateLanguageSwitch() {
-        if (pageContent) {
-            pageContent.classList.add("is-switching");
-        }
-
-        translatables.forEach((el) => {
-            el.classList.remove("is-text-switching");
-            void el.offsetWidth;
-            el.classList.add("is-text-switching");
-        });
-
-        htmlTranslatables.forEach((el) => {
-            el.classList.remove("is-text-switching");
-            void el.offsetWidth;
-            el.classList.add("is-text-switching");
-        });
-
-        window.clearTimeout(animateLanguageSwitch._timer);
-        animateLanguageSwitch._timer = window.setTimeout(() => {
-            if (pageContent) {
-                pageContent.classList.remove("is-switching");
-            }
-        }, 220);
+    function currentTheme() {
+        return root.getAttribute("data-theme") === "dark" ? "dark" : "light";
     }
 
-    function applyTheme(theme, withAnimation = false) {
-        if (withAnimation) {
-            triggerThemeAnimation();
-        }
-
-        root.setAttribute("data-theme", theme);
-        localStorage.setItem("theme", theme);
-
-        const themeText = document.querySelector(".theme-toggle-text");
-        const currentLang = localStorage.getItem("lang") || "tr";
-
-        if (themeText) {
-            if (theme === "dark") {
-                themeText.textContent = currentLang === "tr" ? "Açık" : "Light";
-            } else {
-                themeText.textContent = currentLang === "tr" ? "Koyu" : "Dark";
-            }
+    function updateThemeLabel() {
+        if (themeToggle) {
+            themeToggle.textContent = themeLabels[currentLang()][currentTheme()];
         }
     }
 
-    function applyLanguage(lang, withAnimation = false) {
-        document.documentElement.lang = lang;
-        localStorage.setItem("lang", lang);
+    function applyLanguage(lang) {
+        root.lang = lang;
 
-        translatables.forEach((el) => {
-            const value = el.getAttribute(`data-${lang}`);
-            if (value !== null) {
-                el.textContent = value;
-            }
+        texts.forEach((item) => {
+            item.el.textContent = item[lang];
         });
 
-        htmlTranslatables.forEach((el) => {
-            const value = el.getAttribute(`data-${lang}-html`);
-            if (value !== null) {
-                el.innerHTML = value;
-            }
+        htmls.forEach((item) => {
+            item.el.innerHTML = item[lang];
+        });
+
+        labels.forEach((item) => {
+            item.el.setAttribute("aria-label", item[lang]);
         });
 
         langButtons.forEach((btn) => {
-            btn.classList.toggle("active", btn.dataset.lang === lang);
+            btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
         });
 
-        const currentTheme = localStorage.getItem("theme") || "light";
-        applyTheme(currentTheme, false);
-
-        if (withAnimation) {
-            animateLanguageSwitch();
-        }
+        updateThemeLabel();
     }
 
-    function initRevealAnimation() {
-        if (!("IntersectionObserver" in window)) {
-            reveals.forEach((el) => el.classList.add("visible"));
-            return;
+    function initialLang() {
+        const saved = store.get("lang");
+        if (saved === "tr" || saved === "en") {
+            return saved;
         }
 
-        const observer = new IntersectionObserver(
-            (entries, obs) => {
-                entries.forEach((entry) => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add("visible");
-                        obs.unobserve(entry.target);
-                    }
-                });
-            },
-            {
-                threshold: 0.12,
-                rootMargin: "0px 0px -40px 0px"
-            }
-        );
-
-        reveals.forEach((el) => observer.observe(el));
+        // İlk ziyarette tarayıcının diline bakılır: Türkçe değilse İngilizce açılır.
+        const browserLang = (navigator.language || "tr").toLowerCase();
+        return browserLang.startsWith("tr") ? "tr" : "en";
     }
-
-    themeToggle.addEventListener("click", function () {
-        const currentTheme = root.getAttribute("data-theme") || "light";
-        const nextTheme = currentTheme === "light" ? "dark" : "light";
-        applyTheme(nextTheme, true);
-    });
 
     langButtons.forEach((btn) => {
-        btn.addEventListener("click", function () {
-            const selectedLang = btn.dataset.lang;
-            const currentLang = localStorage.getItem("lang") || "tr";
-
-            if (selectedLang !== currentLang) {
-                applyLanguage(selectedLang, true);
+        btn.addEventListener("click", () => {
+            const lang = btn.dataset.lang === "en" ? "en" : "tr";
+            if (lang !== currentLang()) {
+                applyLanguage(lang);
             }
+            store.set("lang", lang);
         });
     });
 
-    applyTheme(savedTheme, false);
-    applyLanguage(savedLang, false);
-    initRevealAnimation();
+    /* ---------- Tema ---------- */
+
+    if (themeToggle) {
+        themeToggle.addEventListener("click", () => {
+            const next = currentTheme() === "dark" ? "light" : "dark";
+            root.setAttribute("data-theme", next);
+            store.set("theme", next);
+            updateThemeLabel();
+        });
+    }
+
+    applyLanguage(initialLang());
 })();
