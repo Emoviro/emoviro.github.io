@@ -1173,20 +1173,13 @@ main {
 
 .library {
     position: relative;
-    padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 4vw, 3rem) 0;
+    padding: clamp(2rem, 5vw, 3.5rem) clamp(1rem, 4vw, 3rem) 0;
     border: 1px solid var(--line);
     border-radius: var(--r-card);
     background:
         radial-gradient(70% 90% at 50% 0%, rgb(255 106 43 / 0.12), transparent 70%),
         linear-gradient(var(--forest-900), var(--forest-950));
     overflow: hidden;
-}
-
-.library-hint {
-    margin-bottom: 1.5rem;
-    color: var(--on-dark-soft);
-    font-family: var(--mono);
-    font-size: var(--t-xs);
 }
 
 .shelf {
