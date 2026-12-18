@@ -70,11 +70,11 @@
     <dl class="stats">
       <div>
         <dt data-en="featured projects">öne çıkan proje</dt>
-        <dd><span data-count="5">5</span></dd>
+        <dd><span data-count="5">5</span><span class="plus">+</span></dd>
       </div>
       <div>
         <dt data-en="core technologies">çekirdek teknoloji</dt>
-        <dd><span data-count="7">7</span></dd>
+        <dd><span data-count="7">7</span><span class="plus">+</span></dd>
       </div>
       <div>
         <dt data-en="focus areas">odak alanı</dt>
@@ -108,15 +108,15 @@
   <!-- ============ Hakkımda ============ -->
   <section class="section" id="about" aria-labelledby="about-title">
     <div class="divider" aria-hidden="true"></div>
-    <div class="split">
-      <div class="side reveal">
+    <div class="section-head">
+      <div class="section-side reveal">
         <h2 class="tag" id="about-title" data-en="About me">Hakkımda</h2>
         <a class="pill pill-dark magnet" href="https://github.com/Emoviro" target="_blank" rel="noopener noreferrer">
           <span>GitHub</span>
           <span class="pill-icon" aria-hidden="true">↗</span>
         </a>
       </div>
-      <div class="reveal">
+      <div class="section-main reveal">
         <p
                 class="lead"
                 data-en="I am a computer engineering student focused on systems programming, backend development, and low-level software. By building projects with Rust, Go, and web technologies, I aim to understand the different layers of software more deeply."
@@ -132,25 +132,32 @@
   <!-- ============ Odak alanları ============ -->
   <section class="section" aria-labelledby="focus-title">
     <div class="divider" aria-hidden="true"></div>
-    <h2 class="tag reveal" id="focus-title" data-en="Focus areas">Odak alanları</h2>
+    <div class="section-head">
+      <div class="section-side reveal">
+        <h2 class="tag" id="focus-title" data-en="Focus areas">Odak alanları</h2>
+      </div>
+      <div class="section-main reveal">
+        <p class="lead" data-en="The three areas my projects are built on.">Projelerimin üzerine kurulduğu üç alan.</p>
+      </div>
+    </div>
 
     <ul class="focus" role="list">
-      <li class="focus-card glow-card reveal">
-        <span class="focus-mark" aria-hidden="true">{ }</span>
+      <li class="card focus-card glow-card reveal">
+        <span class="focus-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg></span>
         <div class="focus-text">
           <h3 data-en="Systems programming">Sistem programlama</h3>
           <p data-en="An operating system and a compiler written in Rust: memory, processes, and code generation.">Rust ile yazdığım işletim sistemi ve derleyici: bellek, süreçler ve kod üretimi.</p>
         </div>
       </li>
-      <li class="focus-card glow-card reveal">
-        <span class="focus-mark" aria-hidden="true">⇄</span>
+      <li class="card focus-card glow-card reveal">
+        <span class="focus-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span>
         <div class="focus-text">
           <h3 data-en="Backend development">Backend geliştirme</h3>
           <p data-en="Services and data layers with Go, C#, and SQL; from APIs to database-driven panels.">Go, C# ve SQL ile servisler ve veri katmanları; API'lerden veritabanı tabanlı panellere.</p>
         </div>
       </li>
-      <li class="focus-card glow-card reveal">
-        <span class="focus-mark" aria-hidden="true">01</span>
+      <li class="card focus-card glow-card reveal">
+        <span class="focus-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="10" y="10" width="4" height="4"/></svg></span>
         <div class="focus-text">
           <h3 data-en="Low-level software">Düşük seviyeli yazılım</h3>
           <p data-en="Working close to the hardware: x86-64, paging, and native Windows executables.">Donanıma yakın çalışma: x86-64, sayfalama ve Windows için native çalıştırılabilir dosyalar.</p>
@@ -162,16 +169,21 @@
   <!-- ============ Projeler ============ -->
   <section class="section" id="work" aria-labelledby="work-title">
     <div class="divider" aria-hidden="true"></div>
-    <div class="section-head reveal">
-      <h2 class="tag" id="work-title" data-en="Selected projects">Seçili projeler</h2>
-      <p
-              class="section-note"
-              data-en-html="A short selection of my highlighted work. You can find all of my projects <a href=&quot;https://github.com/Emoviro&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;>on GitHub</a>."
-      >Öne çıkan çalışmalarımın kısa bir seçkisi. Tüm projelerime <a href="https://github.com/Emoviro" target="_blank" rel="noopener noreferrer">GitHub üzerinden</a> ulaşabilirsiniz.</p>
+    <div class="section-head">
+      <div class="section-side reveal">
+        <h2 class="tag" id="work-title" data-en="Selected projects">Seçili projeler</h2>
+        <a class="pill pill-dark magnet" href="https://github.com/Emoviro" target="_blank" rel="noopener noreferrer">
+          <span data-en="All projects">Tüm projeler</span>
+          <span class="pill-icon" aria-hidden="true">↗</span>
+        </a>
+      </div>
+      <div class="section-main reveal">
+        <p class="lead" data-en="A short selection of my highlighted work.">Öne çıkan çalışmalarımın kısa bir seçkisi.</p>
+      </div>
     </div>
 
     <div class="projects">
-      <article class="project project-wide reveal">
+      <article class="card project project-wide reveal">
         <a class="project-cover cover-anadil" href="https://github.com/Emoviro/anadil" target="_blank" rel="noopener noreferrer" aria-label="Anadil — GitHub" tabindex="-1">
           <pre class="cover-code" aria-hidden="true"><b>Topla</b>(a: <i>sayı</i>, b: <i>sayı</i>) -&gt; <i>sayı</i> {
     <b>dön</b> a + b;
@@ -193,7 +205,7 @@
         </div>
       </article>
 
-      <article class="project reveal">
+      <article class="card project reveal">
         <a class="project-cover cover-os" href="https://github.com/ArsenAlighieri/akemir_os" target="_blank" rel="noopener noreferrer" aria-label="AkemirOS — GitHub" tabindex="-1">
           <span class="cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="view" aria-hidden="true" data-en="View">İncele</span>
@@ -208,7 +220,7 @@
         </div>
       </article>
 
-      <article class="project reveal">
+      <article class="card project reveal">
         <a class="project-cover cover-shop" href="https://github.com/ArsenAlighieri/SmartyShop" target="_blank" rel="noopener noreferrer" aria-label="SmartyShop — GitHub" tabindex="-1">
           <span class="cover-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
           <span class="view" aria-hidden="true" data-en="View">İncele</span>
@@ -223,7 +235,7 @@
         </div>
       </article>
 
-      <article class="project reveal">
+      <article class="card project reveal">
         <a class="project-cover cover-vet" href="https://github.com/ArsenAlighieri/VetPanel" target="_blank" rel="noopener noreferrer" aria-label="VetPanel — GitHub" tabindex="-1">
           <span class="cover-grid" aria-hidden="true"></span>
           <span class="cover-rows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
@@ -239,7 +251,7 @@
         </div>
       </article>
 
-      <article class="project reveal">
+      <article class="card project reveal">
         <a class="project-cover cover-site" href="https://github.com/Emoviro/emoviro.github.io" target="_blank" rel="noopener noreferrer" aria-label="Portfolyo Sitesi — GitHub" tabindex="-1">
           <span class="cover-window" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b><b></b></span>
           <span class="view" aria-hidden="true" data-en="View">İncele</span>
@@ -259,9 +271,13 @@
   <!-- ============ Yetenekler ============ -->
   <section class="section" id="stack" aria-labelledby="stack-title">
     <div class="divider" aria-hidden="true"></div>
-    <div class="split">
-      <h2 class="tag reveal" id="stack-title" data-en="Stack">Yetenekler</h2>
-      <div class="stack reveal">
+    <div class="section-head">
+      <div class="section-side reveal">
+        <h2 class="tag" id="stack-title" data-en="Stack">Yetenekler</h2>
+      </div>
+      <div class="section-main reveal">
+        <p class="lead" data-en="The languages and tools I work with.">Çalıştığım diller ve araçlar.</p>
+        <div class="stack">
         <div class="stack-group">
           <h3 data-en="Languages">Diller</h3>
           <ul class="tech" role="list">
@@ -273,6 +289,7 @@
           <ul class="tech" role="list">
             <li>Git</li><li>Linux</li><li>Docker</li><li>React</li>
           </ul>
+        </div>
         </div>
       </div>
     </div>
