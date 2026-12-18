@@ -21,7 +21,7 @@
       var theme = null;
       try { theme = localStorage.getItem("theme"); } catch (e) {}
       if (theme !== "light" && theme !== "dark") {
-        theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        theme = "dark"; // Varsayılan koyu tema; ziyaretçi seçerse tercihi saklanır.
       }
       root.setAttribute("data-theme", theme);
     })();
