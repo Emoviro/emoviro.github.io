@@ -179,122 +179,146 @@
       </div>
     </div>
 
-    <div class="library reveal">
-      <div class="library-stage">
-      <!-- Genel görünüm: üç kitaplık. Tıklanınca o kitaplığa yakınlaşılır. -->
-      <div class="cases">
-        <button type="button" class="case" data-case="low" aria-controls="case-low" aria-expanded="false">
-          <span class="cabinet cabinet-mini" aria-hidden="true">
-            <span class="mini-row"><b class="" style="--spine: #4a2a1f"><span>Anadil</span></b><b class="" style="--spine: #232733"><span>AkemirOS</span></b></span><span class="mini-row mini-empty"></span><span class="mini-row mini-empty"></span>
-          </span>
-          <span class="case-name" data-en="Low-level &amp; systems">Düşük seviye ve sistem</span>
-          <span class="case-count" data-en="2 projects">2 proje</span>
-        </button>
-        <button type="button" class="case" data-case="backend" aria-controls="case-backend" aria-expanded="false">
-          <span class="cabinet cabinet-mini" aria-hidden="true">
-            <span class="mini-row"><b class="" style="--spine: #3b3324"><span>SmartyShop</span></b><b class="" style="--spine: #30262b"><span>VetPanel</span></b></span><span class="mini-row mini-empty"></span><span class="mini-row mini-empty"></span>
-          </span>
-          <span class="case-name" data-en="Backend &amp; applications">Backend ve uygulamalar</span>
-          <span class="case-count" data-en="2 projects">2 proje</span>
-        </button>
-        <button type="button" class="case" data-case="web" aria-controls="case-web" aria-expanded="false">
-          <span class="cabinet cabinet-mini" aria-hidden="true">
-            <span class="mini-row"><b class="mini-wip" style="--spine: #2b3036"><span data-en="Portfolio">Portfolyo</span></b></span><span class="mini-row mini-empty"></span><span class="mini-row mini-empty"></span>
-          </span>
-          <span class="case-name" data-en="Web">Web</span>
-          <span class="case-count" data-en="1 project">1 proje</span>
-        </button>
-      </div>
+    <div class="index">
+      <h3 class="index-group" data-en="Low-level &amp; systems">Düşük seviye ve sistem</h3>
+      <ul class="index-list" role="list">
+        <li class="row" data-project="anadil">
+          <button type="button" class="row-head" aria-expanded="false" aria-controls="p-anadil">
+            <span class="row-name">Anadil</span>
+            <span class="row-kind" data-en="Programming language">Programlama dili</span>
+            <span class="row-tech">Rust</span>
+            <span class="row-status row-status-done" aria-hidden="true"></span>
+            <span class="row-icon" aria-hidden="true"></span>
+          </button>
+          <div class="row-body" id="p-anadil" hidden>
+            <div class="row-inner">
+              <div class="row-art cover-anadil" aria-hidden="true">
+                <pre class="cover-code" aria-hidden="true"><b>Topla</b>(a: <i>sayı</i>, b: <i>sayı</i>) -&gt; <i>sayı</i> {
+    <b>dön</b> a + b;
+}
 
-      <!-- Yakın görünüm: Düşük seviye ve sistem -->
-      <div class="case-view" id="case-low" data-case="low" role="region" aria-label="Düşük seviye ve sistem" data-en-label="Low-level & systems" hidden>
-        <div class="case-head">
-          <button type="button" class="case-back" data-en="← All bookcases">← Tüm kitaplıklar</button>
-          <div>
-            <h3 class="case-title" data-en="Low-level &amp; systems">Düşük seviye ve sistem</h3>
+<b>Ana</b>() {
+    sonuc: <i>sayı</i> = Topla(10, 20);
+    <b>yazdır</b>(sonuc);
+}</pre>
+              </div>
+              <div class="row-copy">
+                <p class="row-text" data-en="A small Rust-based programming language and compiler MVP built around Turkish keywords. It includes a lexer, parser, semantic analysis, typed AST, and a Windows x64 native executable pipeline.">Türkçe anahtar kelimelerle yazılan, Rust tabanlı küçük bir programlama dili ve compiler MVP'si. Lexer, parser, semantic analiz, typed AST ve Windows x64 native executable üretim hattı içerir.</p>
+                <ul class="chips" role="list"><li>Rust</li><li>Compiler</li><li>IDE</li></ul>
+                <a class="pill pill-dark" href="https://github.com/Emoviro/anadil" target="_blank" rel="noopener noreferrer">
+                  <span data-en="Open on GitHub">GitHub'da aç</span>
+                  <span class="pill-icon" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
           </div>
-        </div>
-        <div class="cabinet">
-          <div class="shelf" role="list">
-        <div role="listitem">
-          <button type="button" class="book" data-book="anadil" style="--spine: #4a2a1f; --h: 96%; --w: 4.4rem" aria-haspopup="dialog">
-            <span class="spine-title">Anadil</span>
-            <span class="spine-kind" data-en="Programming language">Programlama dili</span>
+        </li>
+        <li class="row" data-project="akemiros">
+          <button type="button" class="row-head" aria-expanded="false" aria-controls="p-akemiros">
+            <span class="row-name">AkemirOS</span>
+            <span class="row-kind" data-en="Operating system">İşletim sistemi</span>
+            <span class="row-tech">Rust, x86-64</span>
+            <span class="row-status row-status-done" aria-hidden="true"></span>
+            <span class="row-icon" aria-hidden="true"></span>
           </button>
-        </div>
-        <div role="listitem">
-          <button type="button" class="book" data-book="akemiros" style="--spine: #232733; --h: 88%; --w: 3.8rem" aria-haspopup="dialog">
-            <span class="spine-title">AkemirOS</span>
-            <span class="spine-kind" data-en="Operating system">İşletim sistemi</span>
+          <div class="row-body" id="p-akemiros" hidden>
+            <div class="row-inner">
+              <div class="row-art cover-os" aria-hidden="true">
+                <span class="cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
+              </div>
+              <div class="row-copy">
+                <p class="row-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, a file system, and multitasking.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, dosya sistemi ve multitasking içerir.</p>
+                <ul class="chips" role="list"><li>Rust</li><li>x86-64</li><li>Paging</li></ul>
+                <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/akemir_os" target="_blank" rel="noopener noreferrer">
+                  <span data-en="Open on GitHub">GitHub'da aç</span>
+                  <span class="pill-icon" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <h3 class="index-group" data-en="Backend &amp; applications">Backend ve uygulamalar</h3>
+      <ul class="index-list" role="list">
+        <li class="row" data-project="smartyshop">
+          <button type="button" class="row-head" aria-expanded="false" aria-controls="p-smartyshop">
+            <span class="row-name">SmartyShop</span>
+            <span class="row-kind" data-en="Web application">Web uygulaması</span>
+            <span class="row-tech">Go, React</span>
+            <span class="row-status row-status-done" aria-hidden="true"></span>
+            <span class="row-icon" aria-hidden="true"></span>
           </button>
-        </div>
+          <div class="row-body" id="p-smartyshop" hidden>
+            <div class="row-inner">
+              <div class="row-art cover-shop" aria-hidden="true">
+                <span class="cover-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="row-copy">
+                <p class="row-text" data-en="A shopping assistant built with a Go backend and React frontend, with AI-assisted recommendations for comparing products and price-performance.">Go backend ve React frontend ile geliştirilmiş alışveriş asistanı. Ürün karşılaştırma ve fiyat-performans için yapay zekâ destekli öneriler sunar.</p>
+                <ul class="chips" role="list"><li>Go</li><li>React</li><li>AI</li></ul>
+                <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/SmartyShop" target="_blank" rel="noopener noreferrer">
+                  <span data-en="Open on GitHub">GitHub'da aç</span>
+                  <span class="pill-icon" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
           </div>
-          <div class="plank" aria-hidden="true"></div>
-          <div class="shelf shelf-empty" aria-hidden="true"></div>
-          <div class="plank" aria-hidden="true"></div>
-          <div class="shelf shelf-empty" aria-hidden="true"></div>
-          <div class="plank" aria-hidden="true"></div>
-        </div>
-      </div>
-
-      <!-- Yakın görünüm: Backend ve uygulamalar -->
-      <div class="case-view" id="case-backend" data-case="backend" role="region" aria-label="Backend ve uygulamalar" data-en-label="Backend & applications" hidden>
-        <div class="case-head">
-          <button type="button" class="case-back" data-en="← All bookcases">← Tüm kitaplıklar</button>
-          <div>
-            <h3 class="case-title" data-en="Backend &amp; applications">Backend ve uygulamalar</h3>
-          </div>
-        </div>
-        <div class="cabinet">
-          <div class="shelf" role="list">
-        <div role="listitem">
-          <button type="button" class="book" data-book="smartyshop" style="--spine: #3b3324; --h: 92%; --w: 3.4rem" aria-haspopup="dialog">
-            <span class="spine-title">SmartyShop</span>
-            <span class="spine-kind" data-en="Web application">Web uygulaması</span>
+        </li>
+        <li class="row" data-project="vetpanel">
+          <button type="button" class="row-head" aria-expanded="false" aria-controls="p-vetpanel">
+            <span class="row-name">VetPanel</span>
+            <span class="row-kind" data-en="Desktop application">Masaüstü uygulaması</span>
+            <span class="row-tech">C#, SQL</span>
+            <span class="row-status row-status-done" aria-hidden="true"></span>
+            <span class="row-icon" aria-hidden="true"></span>
           </button>
-        </div>
-        <div role="listitem">
-          <button type="button" class="book" data-book="vetpanel" style="--spine: #30262b; --h: 84%; --w: 3.2rem" aria-haspopup="dialog">
-            <span class="spine-title">VetPanel</span>
-            <span class="spine-kind" data-en="Desktop application">Masaüstü uygulaması</span>
+          <div class="row-body" id="p-vetpanel" hidden>
+            <div class="row-inner">
+              <div class="row-art cover-vet" aria-hidden="true">
+                <span class="cover-grid" aria-hidden="true"></span>
+          <span class="cover-rows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              </div>
+              <div class="row-copy">
+                <p class="row-text" data-en="A database-driven management panel for patient records and treatment processes in veterinary clinics.">Veteriner kliniklerinde hasta kayıtları ve tedavi süreçleri için veritabanı tabanlı yönetim paneli.</p>
+                <ul class="chips" role="list"><li>C#</li><li>SQL</li><li>Desktop</li></ul>
+                <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/VetPanel" target="_blank" rel="noopener noreferrer">
+                  <span data-en="Open on GitHub">GitHub'da aç</span>
+                  <span class="pill-icon" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </li>
+      </ul>
+      <h3 class="index-group" data-en="Web">Web</h3>
+      <ul class="index-list" role="list">
+        <li class="row" data-project="portfolio">
+          <button type="button" class="row-head" aria-expanded="false" aria-controls="p-portfolio">
+            <span class="row-name" data-en="Portfolio Website">Portfolyo Sitesi</span>
+            <span class="row-kind" data-en="Personal website">Kişisel web sitesi</span>
+            <span class="row-tech">HTML, CSS, JS</span>
+            <span class="row-status" data-en="In progress">Devam ediyor</span>
+            <span class="row-icon" aria-hidden="true"></span>
           </button>
-        </div>
+          <div class="row-body" id="p-portfolio" hidden>
+            <div class="row-inner">
+              <div class="row-art cover-site" aria-hidden="true">
+                <span class="cover-window" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b><b></b></span>
+              </div>
+              <div class="row-copy">
+                <p class="row-text" data-en="This site: built with HTML, CSS, and JavaScript, with two languages and a light and dark theme.">Bu site: HTML, CSS ve JavaScript ile yazıldı; iki dil ve açık/koyu tema desteği var.</p>
+                <ul class="chips" role="list"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
+                <a class="pill pill-dark" href="https://github.com/Emoviro/emoviro.github.io" target="_blank" rel="noopener noreferrer">
+                  <span data-en="Open on GitHub">GitHub'da aç</span>
+                  <span class="pill-icon" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
           </div>
-          <div class="plank" aria-hidden="true"></div>
-          <div class="shelf shelf-empty" aria-hidden="true"></div>
-          <div class="plank" aria-hidden="true"></div>
-          <div class="shelf shelf-empty" aria-hidden="true"></div>
-          <div class="plank" aria-hidden="true"></div>
-        </div>
-      </div>
-
-      <!-- Yakın görünüm: Web -->
-      <div class="case-view" id="case-web" data-case="web" role="region" aria-label="Web" data-en-label="Web" hidden>
-        <div class="case-head">
-          <button type="button" class="case-back" data-en="← All bookcases">← Tüm kitaplıklar</button>
-          <div>
-            <h3 class="case-title" data-en="Web">Web</h3>
-          </div>
-        </div>
-        <div class="cabinet">
-          <div class="shelf" role="list">
-        <div role="listitem">
-          <button type="button" class="book book-wip" data-book="portfolio" style="--spine: #2b3036; --h: 90%; --w: 3.0rem" aria-haspopup="dialog">
-            <span class="spine-title" data-en="Portfolio Website">Portfolyo Sitesi</span>
-            <span class="spine-kind" data-en="Personal website">Kişisel web sitesi</span>
-            <span class="visually-hidden" data-en="(in progress)">(devam ediyor)</span>
-          </button>
-        </div>
-          </div>
-          <div class="plank" aria-hidden="true"></div>
-          <div class="shelf shelf-empty" aria-hidden="true"></div>
-          <div class="plank" aria-hidden="true"></div>
-          <div class="shelf shelf-empty" aria-hidden="true"></div>
-          <div class="plank" aria-hidden="true"></div>
-        </div>
-      </div>
-
-      </div>
+        </li>
+      </ul>
+      <!-- Üzerine gelince imlecin yanında beliren kapak önizlemesi (yalnızca fare ile) -->
+      <div class="index-preview" aria-hidden="true"></div>
     </div>
   </section>
 
@@ -324,154 +348,6 @@
       </div>
     </div>
   </section>
-  <dialog class="reader">
-    <div class="reader-stage">
-      <div class="spread" data-book="anadil" style="--spine: #2a2b30" hidden>
-        <div class="page page-left">
-          <div class="page-art cover-anadil" aria-hidden="true">
-            <pre class="cover-code" aria-hidden="true"><b>Topla</b>(a: <i>sayı</i>, b: <i>sayı</i>) -&gt; <i>sayı</i> {
-    <b>dön</b> a + b;
-}
-
-<b>Ana</b>() {
-    sonuc: <i>sayı</i> = Topla(10, 20);
-    <b>yazdır</b>(sonuc);
-}</pre>
-          </div>
-          <p class="page-kind" data-en="Programming language">Programlama dili</p>
-        </div>
-        <div class="page page-right">
-          <h3 class="page-title">Anadil</h3>
-          <p class="page-text" data-en="A small Rust-based programming language and compiler MVP built around Turkish keywords. It includes a lexer, parser, semantic analysis, typed AST, and a Windows x64 native executable pipeline.">Türkçe anahtar kelimelerle yazılan, Rust tabanlı küçük bir programlama dili ve compiler MVP'si. Lexer, parser, semantic analiz, typed AST ve Windows x64 native executable üretim hattı içerir.</p>
-          <ul class="chips" role="list"><li>Rust</li><li>Compiler</li><li>IDE</li></ul>
-          <a class="pill pill-dark" href="https://github.com/Emoviro/anadil" target="_blank" rel="noopener noreferrer">
-            <span data-en="Open on GitHub">GitHub'da aç</span>
-            <span class="pill-icon" aria-hidden="true">↗</span>
-          </a>
-          <span class="folio" aria-hidden="true"></span>
-        </div>
-        <div class="flap" aria-hidden="true">
-          <div class="flap-front">
-            <span class="flap-title">Anadil</span>
-            <span class="flap-rule"></span>
-            <span class="flap-author">Emir Canbaz</span>
-          </div>
-          <div class="flap-back"></div>
-        </div>
-      </div>
-      <div class="spread" data-book="akemiros" style="--spine: #1f2024" hidden>
-        <div class="page page-left">
-          <div class="page-art cover-os" aria-hidden="true">
-            <span class="cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
-          </div>
-          <p class="page-kind" data-en="Operating system">İşletim sistemi</p>
-        </div>
-        <div class="page page-right">
-          <h3 class="page-title">AkemirOS</h3>
-          <p class="page-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, a file system, and multitasking.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, dosya sistemi ve multitasking içerir.</p>
-          <ul class="chips" role="list"><li>Rust</li><li>x86-64</li><li>Paging</li></ul>
-          <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/akemir_os" target="_blank" rel="noopener noreferrer">
-            <span data-en="Open on GitHub">GitHub'da aç</span>
-            <span class="pill-icon" aria-hidden="true">↗</span>
-          </a>
-          <span class="folio" aria-hidden="true"></span>
-        </div>
-        <div class="flap" aria-hidden="true">
-          <div class="flap-front">
-            <span class="flap-title">AkemirOS</span>
-            <span class="flap-rule"></span>
-            <span class="flap-author">Emir Canbaz</span>
-          </div>
-          <div class="flap-back"></div>
-        </div>
-      </div>
-      <div class="spread" data-book="smartyshop" style="--spine: #323338" hidden>
-        <div class="page page-left">
-          <div class="page-art cover-shop" aria-hidden="true">
-            <span class="cover-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-          </div>
-          <p class="page-kind" data-en="Web application">Web uygulaması</p>
-        </div>
-        <div class="page page-right">
-          <h3 class="page-title">SmartyShop</h3>
-          <p class="page-text" data-en="A shopping assistant built with a Go backend and React frontend, with AI-assisted recommendations for comparing products and price-performance.">Go backend ve React frontend ile geliştirilmiş alışveriş asistanı. Ürün karşılaştırma ve fiyat-performans için yapay zekâ destekli öneriler sunar.</p>
-          <ul class="chips" role="list"><li>Go</li><li>React</li><li>AI</li></ul>
-          <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/SmartyShop" target="_blank" rel="noopener noreferrer">
-            <span data-en="Open on GitHub">GitHub'da aç</span>
-            <span class="pill-icon" aria-hidden="true">↗</span>
-          </a>
-          <span class="folio" aria-hidden="true"></span>
-        </div>
-        <div class="flap" aria-hidden="true">
-          <div class="flap-front">
-            <span class="flap-title">SmartyShop</span>
-            <span class="flap-rule"></span>
-            <span class="flap-author">Emir Canbaz</span>
-          </div>
-          <div class="flap-back"></div>
-        </div>
-      </div>
-      <div class="spread" data-book="vetpanel" style="--spine: #26272b" hidden>
-        <div class="page page-left">
-          <div class="page-art cover-vet" aria-hidden="true">
-            <span class="cover-grid" aria-hidden="true"></span>
-          <span class="cover-rows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-          </div>
-          <p class="page-kind" data-en="Desktop application">Masaüstü uygulaması</p>
-        </div>
-        <div class="page page-right">
-          <h3 class="page-title">VetPanel</h3>
-          <p class="page-text" data-en="A database-driven management panel for patient records and treatment processes in veterinary clinics.">Veteriner kliniklerinde hasta kayıtları ve tedavi süreçleri için veritabanı tabanlı yönetim paneli.</p>
-          <ul class="chips" role="list"><li>C#</li><li>SQL</li><li>Desktop</li></ul>
-          <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/VetPanel" target="_blank" rel="noopener noreferrer">
-            <span data-en="Open on GitHub">GitHub'da aç</span>
-            <span class="pill-icon" aria-hidden="true">↗</span>
-          </a>
-          <span class="folio" aria-hidden="true"></span>
-        </div>
-        <div class="flap" aria-hidden="true">
-          <div class="flap-front">
-            <span class="flap-title">VetPanel</span>
-            <span class="flap-rule"></span>
-            <span class="flap-author">Emir Canbaz</span>
-          </div>
-          <div class="flap-back"></div>
-        </div>
-      </div>
-      <div class="spread" data-book="portfolio" style="--spine: #2d2e33" hidden>
-        <div class="page page-left">
-          <div class="page-art cover-site" aria-hidden="true">
-            <span class="cover-window" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b><b></b></span>
-          </div>
-          <p class="page-kind" data-en="Personal website">Kişisel web sitesi</p>
-        </div>
-        <div class="page page-right">
-          <h3 class="page-title" data-en="Portfolio Website">Portfolyo Sitesi</h3>
-          <p class="page-text" data-en="This site: built with HTML, CSS, and JavaScript, with two languages and a light and dark theme.">Bu site: HTML, CSS ve JavaScript ile yazıldı; iki dil ve açık/koyu tema desteği var.</p>
-          <ul class="chips" role="list"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
-          <a class="pill pill-dark" href="https://github.com/Emoviro/emoviro.github.io" target="_blank" rel="noopener noreferrer">
-            <span data-en="Open on GitHub">GitHub'da aç</span>
-            <span class="pill-icon" aria-hidden="true">↗</span>
-          </a>
-          <span class="folio" aria-hidden="true"></span>
-        </div>
-        <div class="flap" aria-hidden="true">
-          <div class="flap-front">
-            <span class="flap-title">Portfolyo Sitesi</span>
-            <span class="flap-rule"></span>
-            <span class="flap-author">Emir Canbaz</span>
-          </div>
-          <div class="flap-back"></div>
-        </div>
-      </div>
-    </div>
-    <div class="reader-bar">
-      <button type="button" class="reader-btn" data-step="-1" data-en="← Previous book">← Önceki kitap</button>
-      <p class="reader-count" id="reader-title" aria-live="polite"></p>
-      <button type="button" class="reader-btn" data-step="1" data-en="Next book →">Sonraki kitap →</button>
-      <button type="button" class="reader-close" data-en-label="Close the book" aria-label="Kitabı kapat">✕</button>
-    </div>
-  </dialog>
 </main>
 
 <!-- ============ İletişim ============ -->
@@ -500,7 +376,7 @@
 
 <script src="script.js"></script>
 <script src="effects.js"></script>
-<script src="library.js"></script>
+<script src="projects.js"></script>
 <script src="matrix.js"></script>
 </body>
 </html>
