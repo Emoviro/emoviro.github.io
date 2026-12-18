@@ -41,6 +41,7 @@
     --on-dark-soft: #9fb3a9;
     --line-dark: rgb(238 245 241 / 0.14);
 
+    --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
     --font: "Mona Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
     /* Köşe ölçeği: panel > kart > iç öğe; düğme ve etiketler hap biçimli. */
     --radius: 28px;
@@ -147,6 +148,8 @@ a {
 
 /* Küçük bölüm etiketi: yeşil nokta + kısa ad */
 .tag {
+    font-family: var(--mono);
+    letter-spacing: -0.01em;
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
@@ -391,28 +394,123 @@ a {
 }
 
 .hero-main {
+    position: relative;
     flex: 1;
-    display: flex;
-    align-items: center;
+    display: grid;
+    place-items: center;
+    min-height: 22rem;
     padding-block: clamp(3rem, 8vw, 5rem);
+    perspective: 900px;
+    /* Fare konumu (-1…1), JS ayarlar */
+    --px: 0;
+    --py: 0;
 }
 
+/* Ortada parlayan isim, fareyle hafifçe karşı yöne kayar */
 .hero-name {
-    font-size: clamp(3.5rem, 14.5vw, 13.5rem);
-    line-height: 0.88;
+    position: relative;
+    z-index: 2;
+    font-size: clamp(3.5rem, 11.5vw, 10.5rem);
+    line-height: 0.9;
     font-weight: 600;
-    letter-spacing: -0.055em;
+    letter-spacing: -0.05em;
+    text-align: center;
+    text-shadow:
+        0 0 24px rgb(62 229 143 / 0.28),
+        0 0 80px rgb(62 229 143 / 0.18);
+    transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
+    transition: transform 0.6s var(--ease-out);
 }
 
 .hero-name .line {
     display: block;
     overflow: hidden;
-    padding: 0.04em 0.7em 0.06em 0;
+    padding: 0.04em 0.7em 0.06em;
+}
+
+@media (min-width: 48rem) {
+    .hero-name .line {
+        display: inline-block;
+        padding-inline: 0.12em;
+    }
+
+    .hero-name .line + .line {
+        padding-right: 0.7em;
+    }
 }
 
 .hero-name .word {
     display: inline-block;
     position: relative;
+}
+
+/* Süzülen ifadeler */
+.floaters {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    transform-style: preserve-3d;
+    pointer-events: none;
+}
+
+.fl {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    color: var(--on-dark-soft);
+    font-family: var(--mono);
+    font-size: calc(0.82rem + var(--d) * 0.6rem);
+    line-height: 1.35;
+    white-space: nowrap;
+    opacity: calc(0.45 + var(--d) * 0.5);
+    filter: blur(calc((1 - var(--d)) * 1.1px));
+    transform:
+        translate3d(calc(var(--px) * var(--d) * 46px), calc(var(--py) * var(--d) * 32px), calc(var(--d) * 120px - 60px))
+        rotateY(calc(var(--px) * 9deg))
+        rotateX(calc(var(--py) * -7deg));
+    transition: transform 0.9s var(--ease-out);
+}
+
+.fl > span {
+    display: block;
+    animation: drift 9s ease-in-out var(--t) infinite;
+}
+
+.fl-accent {
+    color: var(--accent);
+    text-shadow: 0 0 18px rgb(62 229 143 / 0.45);
+    font-style: italic;
+}
+
+@keyframes drift {
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+/* Telefonda yalnızca yakın ifadeler kalır, isim okunaklı olsun */
+@media (max-width: 40rem) {
+    .fl-far {
+        display: none;
+    }
+
+    .fl {
+        left: min(var(--x), 56%);
+        font-size: 0.72rem;
+    }
+}
+
+/* Açılışta ifadeler isimden sonra belirir */
+.js .fl {
+    opacity: 0;
+    animation: fl-in 1.2s ease forwards;
+    animation-delay: calc(0.6s + (1 - var(--d)) * 0.8s);
+}
+
+@keyframes fl-in {
+    to {
+        opacity: calc(0.45 + var(--d) * 0.5);
+    }
 }
 
 .spark {
@@ -1209,6 +1307,10 @@ main {
     *::after {
         animation: none !important;
         transition: none !important;
+    }
+
+    .js .fl {
+        opacity: calc(0.45 + var(--d) * 0.5);
     }
 
     .js .hero-name .word,

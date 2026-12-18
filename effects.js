@@ -52,6 +52,27 @@
         return;
     }
 
+    /* Derinlik: fare konumu açılıştaki isim ve süzülen ifadelere aktarılır. */
+    const scene = document.querySelector("[data-depth-scene]");
+    const hero = document.querySelector(".hero");
+    if (scene && hero) {
+        let frame = 0;
+        hero.addEventListener("pointermove", (e) => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(() => {
+                const r = hero.getBoundingClientRect();
+                const px = ((e.clientX - r.left) / r.width) * 2 - 1;
+                const py = ((e.clientY - r.top) / r.height) * 2 - 1;
+                scene.style.setProperty("--px", px.toFixed(3));
+                scene.style.setProperty("--py", py.toFixed(3));
+            });
+        });
+        hero.addEventListener("pointerleave", () => {
+            scene.style.setProperty("--px", "0");
+            scene.style.setProperty("--py", "0");
+        });
+    }
+
     /* İmleci izleyen ışık: açılış ve iletişim */
     document.querySelectorAll(".hero, .contact").forEach((panel) => {
         const glow = panel.querySelector(".hero-glow");
