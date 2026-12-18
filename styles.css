@@ -28,6 +28,10 @@
     --accent-ink: #0a6040;
     --accent-glow: rgb(62 229 143 / 0.35);
 
+    /* Kod yağmuru renkleri (r, g, b) */
+    --rain-head: 10, 96, 64;
+    --rain-tail: 70, 72, 66;
+
     /* Nötrler, ana tona boyalı */
     /* Açık tema da yeşil: zemin nane, kartlar açık yeşil, yazı koyu orman. */
     /* Açık tema: sıcak taş grisi nötrler; yeşil yalnızca vurgu. */
@@ -70,6 +74,8 @@
     --ink-soft: #9cc0ad;
     --line: #1d4535;
     --accent-ink: #3ee58f;
+    --rain-head: 190, 255, 220;
+    --rain-tail: 62, 229, 143;
 }
 
 *,

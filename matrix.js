@@ -33,12 +33,12 @@
         let running = false;
         let last = 0;
 
-        // Renkler temaya göre: koyu temada açık yeşil, açık temada koyu yeşil.
+        // Renkler CSS'ten okunur (--rain-head / --rain-tail); tema değişince yenilenir.
         const colors = { head: "190, 255, 220", tail: "62, 229, 143" };
         function readColors() {
-            const dark = document.documentElement.getAttribute("data-theme") === "dark";
-            colors.head = dark ? "190, 255, 220" : "10, 96, 64";
-            colors.tail = dark ? "62, 229, 143" : "70, 72, 66";
+            const css = getComputedStyle(document.documentElement);
+            colors.head = css.getPropertyValue("--rain-head").trim() || colors.head;
+            colors.tail = css.getPropertyValue("--rain-tail").trim() || colors.tail;
         }
         readColors();
         new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
