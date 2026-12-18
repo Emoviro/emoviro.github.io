@@ -549,31 +549,9 @@ a {
     align-items: end;
 }
 
-.stats {
-    display: flex;
-    gap: clamp(1.5rem, 4vw, 3.5rem);
-}
 
-.stats > div {
-    display: flex;
-    flex-direction: column-reverse;
-}
 
-.stats dd {
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-    line-height: 1.1;
-}
 
-.stats .plus {
-    color: var(--accent);
-}
-
-.stats dt {
-    color: var(--on-dark-soft);
-    font-size: var(--t-xs);
-}
 
 .hero-intro {
     max-width: 25rem;
@@ -594,7 +572,7 @@ a {
 
 @media (min-width: 60rem) {
     .hero-foot {
-        grid-template-columns: 1fr auto auto;
+        grid-template-columns: 1fr auto;
         gap: 3rem;
     }
 
@@ -1769,7 +1747,6 @@ main {
 
 /* Parlak vurgu açık zeminde okunmaz: koyu turuncu tonu kullanılır */
 :root:not([data-theme="dark"]) .hero .spark,
-:root:not([data-theme="dark"]) .hero .stats .plus,
 :root:not([data-theme="dark"]) .hero .fl-accent {
     color: var(--accent-ink);
 }
