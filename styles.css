@@ -1262,17 +1262,6 @@ main {
     }
 }
 
-/* Rafın sonunda yaslanmış kitap desteği */
-.bookend {
-    flex: none;
-    width: 1.25rem;
-    height: 45%;
-    margin-left: 0.5rem;
-    border-radius: 3px 3px 0 0;
-    background: linear-gradient(90deg, var(--forest-700), var(--forest-800));
-    box-shadow: inset 0 0 0 1px rgb(255 106 43 / 0.15);
-}
-
 .plank {
     height: 1.1rem;
     margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem));
@@ -1817,25 +1806,10 @@ main {
     font-size: var(--t-sm);
 }
 
-/* Devam eden proje: sağa yaslanmış, eğik duran kitap */
-.book-wip {
-    transform: rotate(11deg);
-    transform-origin: bottom left;
-    margin-right: 3.5rem;
-}
-
-.book-wip:hover,
-.book-wip:focus-visible {
-    transform: rotate(11deg) translateY(-12px);
-}
-
 /* Okuyucu hâlâ tek; kitaplıklar arası "Sonraki kitap" sırası korunur. */
 
 @media (max-width: 44rem) {
 
-    .book-wip {
-        margin-right: 2.5rem;
-    }
 }
 
 .cases[hidden] {
@@ -1952,11 +1926,6 @@ main {
     color: #ff9a5c;
 }
 
-.bookend {
-    background: linear-gradient(90deg, #4a4b50, #2a2b30);
-    border-radius: 2px 2px 0 0;
-}
-
 /* Küçük dolap (genel görünüm): üç raf */
 .cabinet-mini {
     display: grid;
@@ -1988,12 +1957,6 @@ main {
         linear-gradient(transparent 9%, #ff9a5c 9%, #ff9a5c 13%, transparent 13%, transparent 87%, #ff9a5c 87%, #ff9a5c 91%, transparent 91%),
         linear-gradient(90deg, rgb(0 0 0 / 0.45), rgb(255 255 255 / 0.07) 35%, rgb(0 0 0 / 0.45)),
         var(--spine);
-}
-
-.mini-row .mini-wip {
-    transform: rotate(12deg);
-    transform-origin: bottom left;
-    margin-right: 0.9rem;
 }
 
 .case {
@@ -2095,19 +2058,7 @@ main {
     }
 }
 
-
 /* Raflarda yalnızca gerçek projeler var: dolap içeriğe göre daralır ve ortalanır. */
-.case-view .cabinet {
-    width: fit-content;
-    min-width: min(100%, 22rem);
-    margin-inline: auto;
-}
-
-.case-view .cabinet .shelf {
-    justify-content: center;
-    gap: 0.5rem;
-    padding-inline: 2.5rem;
-}
 
 .mini-row {
     gap: 4px;
@@ -2116,12 +2067,6 @@ main {
 .mini-row b {
     flex: none;
     border-radius: 1px 2px 1px 1px;
-}
-
-.cabinet-mini {
-    width: fit-content;
-    min-width: 7rem;
-    margin-inline: auto;
 }
 
 .mini-row {
@@ -2136,4 +2081,128 @@ main {
 .case .case-name,
 .case .case-count {
     text-align: center;
+}
+
+
+/* ============ Tam kitaplık görünümü ============
+   Dolabın üstünde taç, altında kaide var. Tamamlanmış projeler solda dik durur;
+   devam eden projeler sağda, dolabın iç duvarına yaslanmış olarak eğik durur. */
+
+.case-view .cabinet,
+.cabinet-mini {
+    margin-inline: auto;
+}
+
+.case-view .cabinet {
+    --shelf-h: clamp(17rem, 34vw, 24rem);
+    width: min(100%, 40rem);
+    margin-top: 1rem;
+}
+
+/* Taç: dolaptan biraz taşan üst kornişi */
+.cabinet::after {
+    content: "";
+    position: absolute;
+    top: -0.7rem;
+    left: -0.6rem;
+    right: -0.6rem;
+    height: 0.85rem;
+    border-radius: 3px 3px 1px 1px;
+    background: linear-gradient(var(--wood-light), var(--wood) 60%, var(--wood-dark));
+    box-shadow: 0 3px 6px rgb(0 0 0 / 0.5);
+}
+
+/* Kaide: rafın altında, iki yanda ayak boşluğuyla */
+.cabinet .plank::after {
+    content: "";
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    top: 100%;
+    height: 1.4rem;
+    background:
+        linear-gradient(90deg, var(--wood-dark) 0 1.4rem, transparent 1.4rem calc(100% - 1.4rem), var(--wood-dark) calc(100% - 1.4rem)),
+        linear-gradient(var(--wood), var(--wood-dark));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 1.4rem) 100%, calc(100% - 1.4rem) 55%, 1.4rem 55%, 1.4rem 100%, 0 100%);
+}
+
+.case-view .cabinet {
+    margin-bottom: 3rem;
+}
+
+/* Kitaplar soldan dizilir; sağdaki duvara kadar alan boş kalabilir */
+.case-view .cabinet .shelf {
+    justify-content: flex-start;
+    gap: 0.35rem;
+    padding-inline: 1.6rem 0;
+    overflow: visible;
+}
+
+/* Devam eden proje: sağ duvara yaslanır.
+   Alt köşesi duvardan uzakta, üst köşesi duvara değer. */
+.shelf > [role="listitem"]:has(.book-wip) {
+    order: 99;
+    margin-left: auto;
+    margin-right: calc(var(--shelf-h, 20rem) * var(--lean-sin, 0.19) * 0.92 - 6px);
+}
+
+.book-wip {
+    --lean: 11deg;
+    --lean-sin: 0.19;
+    transform: rotate(var(--lean));
+    transform-origin: bottom left;
+}
+
+.book-wip:hover,
+.book-wip:focus-visible {
+    transform: rotate(var(--lean)) translateY(-10px);
+}
+
+/* Küçük dolap: genel görünüm */
+.cabinet-mini {
+    width: 9.5rem;
+    margin-top: 0.7rem;
+}
+
+.cabinet-mini::after {
+    top: -0.45rem;
+    left: -0.35rem;
+    right: -0.35rem;
+    height: 0.55rem;
+}
+
+.mini-row {
+    justify-content: flex-start;
+    height: 5.5rem;
+    padding: 0 0 0 0.9rem;
+    margin-bottom: 0.9rem;
+    position: relative;
+}
+
+/* Küçük kaide */
+.mini-row::after {
+    content: "";
+    position: absolute;
+    left: 0.3rem;
+    right: 0.3rem;
+    top: calc(100% + 0.45rem);
+    height: 0.7rem;
+    background:
+        linear-gradient(90deg, var(--wood-dark) 0 0.7rem, transparent 0.7rem calc(100% - 0.7rem), var(--wood-dark) calc(100% - 0.7rem)),
+        linear-gradient(var(--wood), var(--wood-dark));
+    clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 0.7rem) 100%, calc(100% - 0.7rem) 50%, 0.7rem 50%, 0.7rem 100%, 0 100%);
+}
+
+.mini-row .mini-wip {
+    order: 99;
+    margin-left: auto;
+    margin-right: 0.95rem;
+    transform: rotate(11deg);
+    transform-origin: bottom left;
+}
+
+@media (max-width: 44rem) {
+    .case-view .cabinet .shelf {
+        padding-left: 1rem;
+    }
 }
