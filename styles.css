@@ -268,6 +268,18 @@ a {
     color: var(--on-dark);
 }
 
+/* Kod yağmuru: çok silik, ortası (isim) ve kenarları maskeyle daha da sönük. */
+.rain {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    opacity: 0.55;
+    pointer-events: none;
+    mask-image: radial-gradient(60% 38% at 50% 50%, rgb(0 0 0 / 0.15), #000 75%);
+}
+
 /* İmleci takip eden yumuşak ışık (JS --mx/--my ayarlar) */
 .hero-glow {
     position: absolute;
