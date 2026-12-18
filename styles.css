@@ -29,12 +29,13 @@
     --accent-glow: rgb(62 229 143 / 0.35);
 
     /* Nötrler, ana tona boyalı */
-    --bg: #f3f5f3;
-    --surface: #ffffff;
-    --card: #e9eeeb;
-    --ink: #0b1611;
-    --ink-soft: #4d5c55;
-    --line: #d5ddd8;
+    /* Açık tema da yeşil: zemin nane, kartlar açık yeşil, yazı koyu orman. */
+    --bg: #dcefe3;
+    --surface: #eef8f1;
+    --card: #e5f3ea;
+    --ink: #0a2219;
+    --ink-soft: #3c5d4d;
+    --line: #b6d6c2;
 
     --on-dark: #eef5f1;
     --on-dark-soft: #9fb3a9;
@@ -60,12 +61,12 @@
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #070f0c;
-    --surface: #0c1814;
-    --card: #10201a;
-    --ink: #e8efeb;
-    --ink-soft: #9fb2a8;
-    --line: #1c2e26;
+    --bg: #071a13;
+    --surface: #0c271d;
+    --card: #0f2e22;
+    --ink: #e6f4ec;
+    --ink-soft: #9cc0ad;
+    --line: #1d4535;
     --accent-ink: #3ee58f;
 }
 
@@ -651,7 +652,7 @@ main {
 .card:hover {
     transform: translateY(-4px);
     border-color: color-mix(in srgb, var(--accent-ink) 35%, var(--line));
-    box-shadow: 0 18px 40px -24px rgb(6 18 14 / 0.35);
+    box-shadow: 0 18px 40px -24px rgb(6 40 26 / 0.35);
 }
 
 /* Odak alanları */
