@@ -1,0 +1,9 @@
+// Cloudflare Workers ayarı: bu depo derleme gerektirmeyen statik bir site.
+// Dosyalar olduğu gibi yayınlanır; yayınlanmayacak dosyalar .assetsignore'da.
+{
+  "name": "emircanbaz",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}
