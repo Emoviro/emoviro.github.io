@@ -37,8 +37,8 @@
         const colors = { head: "190, 255, 220", tail: "62, 229, 143" };
         function readColors() {
             const dark = document.documentElement.getAttribute("data-theme") === "dark";
-            colors.head = dark ? "190, 255, 220" : "6, 70, 42";
-            colors.tail = dark ? "62, 229, 143" : "12, 122, 71";
+            colors.head = dark ? "190, 255, 220" : "10, 96, 64";
+            colors.tail = dark ? "62, 229, 143" : "70, 72, 66";
         }
         readColors();
         new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
