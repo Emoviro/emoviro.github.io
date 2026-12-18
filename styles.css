@@ -1324,3 +1324,547 @@ main {
         opacity: 1;
     }
 }
+
+/* ============ Kitaplık (Projeler) ============
+   Her proje raftaki bir kitap. Sırt rengi orman yeşilinin bir tonu, yazılar
+   vurgu yeşiliyle "yaldız". Tıklanınca kitap okuyucuda açılır: ön kapak
+   (.flap) sağdan sola döner ve sol sayfaya dönüşür. */
+
+.library {
+    position: relative;
+    padding: clamp(1.5rem, 4vw, 2.5rem) clamp(1rem, 4vw, 3rem) 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background:
+        radial-gradient(70% 90% at 50% 0%, rgb(62 229 143 / 0.12), transparent 70%),
+        linear-gradient(var(--forest-900), var(--forest-950));
+    overflow: hidden;
+}
+
+.library-hint {
+    margin-bottom: 1.5rem;
+    color: var(--on-dark-soft);
+    font-family: var(--mono);
+    font-size: var(--t-xs);
+}
+
+.shelf {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0.3rem;
+    height: clamp(17rem, 34vw, 24rem);
+    padding-inline: 0.5rem;
+    overflow-x: auto;
+    overflow-y: visible;
+    scrollbar-width: none;
+}
+
+.shelf > [role="listitem"] {
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+}
+
+.book {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    flex: none;
+    width: calc(var(--w) * 1.1);
+    height: var(--h);
+    padding: 1.1rem 0 1rem;
+    border: 0;
+    border-radius: 4px 6px 6px 4px;
+    background:
+        linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 18%, rgb(255 255 255 / 0.06) 50%, transparent 82%, rgb(0 0 0 / 0.4)),
+        var(--spine);
+    box-shadow:
+        inset 0 0 0 1px rgb(62 229 143 / 0.12),
+        4px 0 10px -4px rgb(0 0 0 / 0.6);
+    color: var(--accent);
+    cursor: pointer;
+    transform-origin: bottom center;
+    transition: transform 0.45s var(--ease-out), box-shadow 0.45s var(--ease-out);
+}
+
+/* Sırttaki yaldız şeritleri */
+.book::before,
+.book::after {
+    content: "";
+    position: absolute;
+    left: 12%;
+    right: 12%;
+    height: 2px;
+    border-block: 1px solid rgb(62 229 143 / 0.5);
+}
+
+.book::before {
+    top: 0.5rem;
+}
+
+.book::after {
+    bottom: 0.5rem;
+}
+
+.book:hover,
+.book:focus-visible {
+    transform: translateY(-14px);
+    box-shadow:
+        inset 0 0 0 1px rgb(62 229 143 / 0.35),
+        0 18px 30px -12px rgb(62 229 143 / 0.35);
+}
+
+.book:focus-visible {
+    outline-offset: 4px;
+}
+
+.spine-title {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    color: var(--accent);
+    font-size: clamp(1rem, 1.6vw, 1.35rem);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-shadow: 0 0 14px rgb(62 229 143 / 0.35);
+    white-space: nowrap;
+}
+
+.spine-kind {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    color: rgb(238 245 241 / 0.55);
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+}
+
+.spine-mark {
+    color: var(--accent);
+    font-size: 0.875rem;
+}
+
+/* Dolgu kitaplar: rafı doldurur, tıklanmaz; gerçek kitaplar öne çıksın diye sönük */
+.filler {
+    flex: none;
+    width: var(--w);
+    height: var(--h);
+    border-radius: 3px 5px 5px 3px;
+    background:
+        linear-gradient(90deg, rgb(0 0 0 / 0.4), transparent 20%, rgb(255 255 255 / 0.04) 50%, transparent 80%, rgb(0 0 0 / 0.45)),
+        var(--spine);
+    box-shadow: inset 0 0 0 1px rgb(62 229 143 / 0.06);
+    opacity: 0.75;
+}
+
+.filler-lean {
+    transform: rotate(9deg);
+    transform-origin: bottom left;
+    margin-left: 0.6rem;
+}
+
+@media (max-width: 44rem) {
+    .filler {
+        display: none;
+    }
+
+    .shelf {
+        justify-content: flex-start;
+    }
+}
+
+/* Rafın sonunda yaslanmış kitap desteği */
+.bookend {
+    flex: none;
+    width: 1.25rem;
+    height: 45%;
+    margin-left: 0.5rem;
+    border-radius: 3px 3px 0 0;
+    background: linear-gradient(90deg, var(--forest-700), var(--forest-800));
+    box-shadow: inset 0 0 0 1px rgb(62 229 143 / 0.15);
+}
+
+.plank {
+    height: 1.1rem;
+    margin-inline: calc(-1 * clamp(1rem, 4vw, 3rem));
+    background: linear-gradient(var(--forest-700), var(--forest-900));
+    box-shadow: 0 -1px 0 rgb(62 229 143 / 0.25), 0 10px 20px rgb(0 0 0 / 0.35);
+}
+
+/* Açılışta kitaplar sırayla rafa dizilir */
+.js .library.in .book {
+    animation: shelve 0.8s var(--ease-out) both;
+}
+
+.js .library.in [role="listitem"]:nth-child(2) .book { animation-delay: 0.06s; }
+.js .library.in [role="listitem"]:nth-child(3) .book { animation-delay: 0.12s; }
+.js .library.in [role="listitem"]:nth-child(4) .book { animation-delay: 0.18s; }
+.js .library.in [role="listitem"]:nth-child(5) .book { animation-delay: 0.24s; }
+
+@keyframes shelve {
+    from {
+        transform: translateY(40px);
+        opacity: 0;
+    }
+}
+
+/* ----- Okuyucu ----- */
+
+.reader {
+    width: min(100% - 2rem, 62rem);
+    max-width: none;
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    overflow: visible;
+}
+
+.reader::backdrop {
+    background: rgb(4 14 10 / 0.72);
+    backdrop-filter: blur(6px);
+}
+
+.reader[open] {
+    animation: reader-in 0.5s var(--ease-out);
+}
+
+@keyframes reader-in {
+    from {
+        opacity: 0;
+        transform: translateY(40px) scale(0.92);
+    }
+}
+
+.reader-stage {
+    perspective: 2200px;
+}
+
+.spread {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    min-height: min(34rem, 70dvh);
+    border-radius: 10px;
+    background: var(--spine);
+    padding: 0.6rem;
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.7);
+    transform-style: preserve-3d;
+}
+
+.spread[hidden] {
+    display: none;
+}
+
+.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(1.5rem, 3vw, 2.5rem);
+    background: #f2f7f2;
+    color: #0a2219;
+}
+
+/* Sayfa kâğıdı: hafif sıcak yeşilimsi krem, ortada cilt gölgesi */
+.page-left {
+    border-radius: 6px 0 0 6px;
+    background: linear-gradient(90deg, #eef5ef 85%, #d6e4d8);
+}
+
+.page-right {
+    border-radius: 0 6px 6px 0;
+    background: linear-gradient(90deg, #d2e1d4, #f2f7f2 12%);
+}
+
+:root[data-theme="dark"] .page-left {
+    background: linear-gradient(90deg, #13261e 85%, #0c1a14);
+}
+
+:root[data-theme="dark"] .page-right {
+    background: linear-gradient(90deg, #0b1913, #13261e 12%);
+}
+
+:root[data-theme="dark"] .page {
+    color: var(--ink);
+}
+
+.page-art {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    min-height: 12rem;
+    overflow: hidden;
+    border-radius: var(--r-inner);
+    background-color: var(--forest-950);
+    color: var(--on-dark);
+}
+
+.page-art .cover-code {
+    font-size: clamp(0.7rem, 1.2vw, 0.95rem);
+}
+
+.page-kind {
+    margin-top: 1rem;
+    font-family: var(--mono);
+    font-size: var(--t-xs);
+    opacity: 0.7;
+}
+
+.page-title {
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1;
+}
+
+.page-text {
+    margin-top: 1.25rem;
+    font-size: var(--t-base);
+    line-height: 1.65;
+}
+
+.page-right .chips {
+    margin-top: 1.25rem;
+}
+
+.page-right .chips li {
+    background: transparent;
+    border-color: color-mix(in srgb, currentColor 25%, transparent);
+    color: inherit;
+}
+
+.page-right .pill {
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+.page-right .chips + .pill {
+    margin-top: 1.75rem;
+}
+
+/* Ön kapak: sağ sayfanın üstünden sola döner */
+.flap {
+    position: absolute;
+    top: 0.6rem;
+    bottom: 0.6rem;
+    left: 50%;
+    right: 0.6rem;
+    transform-origin: left center;
+    transform-style: preserve-3d;
+    transform: rotateY(-180deg);
+    pointer-events: none;
+}
+
+.flap-front,
+.flap-back {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 0 6px 6px 0;
+}
+
+.flap-front {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25rem;
+    background:
+        radial-gradient(80% 60% at 50% 40%, rgb(62 229 143 / 0.14), transparent 70%),
+        linear-gradient(90deg, rgb(0 0 0 / 0.35), transparent 10%),
+        var(--spine);
+    box-shadow: inset 0 0 0 1px rgb(62 229 143 / 0.25), inset 0 0 0 10px var(--spine), inset 0 0 0 11px rgb(62 229 143 / 0.3);
+    color: var(--accent);
+}
+
+.flap-back {
+    transform: rotateY(180deg);
+    border-radius: 6px 0 0 6px;
+    background: var(--spine);
+    opacity: 0;
+}
+
+.flap-title {
+    font-size: clamp(2rem, 4vw, 3.25rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-shadow: 0 0 24px rgb(62 229 143 / 0.4);
+}
+
+.flap-rule {
+    width: 3rem;
+    height: 1px;
+    background: currentColor;
+}
+
+.flap-author {
+    font-family: var(--mono);
+    font-size: var(--t-xs);
+    color: rgb(238 245 241 / 0.7);
+}
+
+/* Açılma: kapak kapalı (0°) başlar, sola dönerek sol sayfanın arkasına gider */
+.spread.opening .flap {
+    /* Kitap önce kapalı görünür, sonra kapak ağır ağır açılır. */
+    animation: open-cover 1.3s cubic-bezier(0.65, 0, 0.35, 1) 0.3s both;
+}
+
+.spread.opening .page-right > * {
+    animation: page-ink 0.6s ease 1s both;
+}
+
+/* Kapak ortaya gelene kadar sol sayfa görünmez: kitap kapalı başlar. */
+.spread.opening .page-left {
+    animation: reveal-left 1ms linear 0.95s both;
+}
+
+@keyframes reveal-left {
+    from {
+        visibility: hidden;
+    }
+}
+
+@keyframes open-cover {
+    from {
+        transform: rotateY(0deg);
+    }
+    to {
+        transform: rotateY(-180deg);
+    }
+}
+
+@keyframes page-ink {
+    from {
+        opacity: 0;
+        transform: translateX(10px);
+    }
+}
+
+/* Kitaplar arasında geçiş: sayfa çevrilir gibi */
+.spread.turning {
+    animation: turn 0.5s var(--ease-out);
+}
+
+@keyframes turn {
+    from {
+        opacity: 0;
+        transform: rotateY(12deg) translateX(30px);
+    }
+}
+
+.reader-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 1rem;
+    color: var(--on-dark);
+}
+
+.reader-btn,
+.reader-close {
+    appearance: none;
+    padding: 0.55rem 1rem;
+    border: 1px solid rgb(238 245 241 / 0.25);
+    border-radius: var(--r-pill);
+    background: rgb(6 18 14 / 0.6);
+    color: var(--on-dark);
+    font-size: var(--t-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.reader-btn:hover,
+.reader-close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.reader-close {
+    width: 2.6rem;
+    height: 2.6rem;
+    padding: 0;
+    margin-left: auto;
+}
+
+.reader-count {
+    font-family: var(--mono);
+    font-size: var(--t-xs);
+    color: var(--on-dark-soft);
+}
+
+/* Dar ekran: tek sayfa, kapak animasyonu yok */
+@media (max-width: 44rem) {
+    .spread {
+        grid-template-columns: 1fr;
+        max-height: calc(100dvh - 7rem);
+        overflow-y: auto;
+    }
+
+    .page-left {
+        border-radius: 6px 6px 0 0;
+        background: #eef5ef;
+    }
+
+    .page-right {
+        border-radius: 0 0 6px 6px;
+        background: #f2f7f2;
+    }
+
+    .page-art {
+        min-height: 12rem;
+    }
+
+    .page-art .cover-code {
+        font-size: 0.68rem;
+    }
+
+    .spine-kind {
+        display: none;
+    }
+
+    .reader-count {
+        display: none;
+    }
+
+    .flap {
+        display: none;
+    }
+
+    .reader-bar {
+        flex-wrap: wrap;
+    }
+
+    .reader-btn {
+        flex: 1;
+        padding-inline: 0.5rem;
+        font-size: var(--t-xs);
+        white-space: nowrap;
+    }
+
+    .reader-bar {
+        flex-wrap: nowrap;
+        gap: 0.5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .flap {
+        display: none;
+    }
+}
+
+/* Koyu temada sayfa koyu olduğu için GitHub düğmesi tersine döner. */
+:root[data-theme="dark"] .page-right .pill-dark {
+    background: var(--accent);
+    color: var(--forest-950);
+}
+
+:root[data-theme="dark"] .page-right .pill-dark .pill-icon {
+    background: var(--forest-950);
+    color: var(--accent);
+}
