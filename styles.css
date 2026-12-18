@@ -156,17 +156,17 @@ a {
     pointer-events: none;
 }
 
-/* Koyu bölümden sayfa zeminine ara tonlu yumuşak geçiş. */
+/* Koyu bölümden sayfa zeminine düz geçiş; ara ton yok, gri bant oluşmaz. */
 .hero::after {
     bottom: 0;
-    background: linear-gradient(in oklab to bottom, transparent, color-mix(in oklab, var(--forest-700) 55%, var(--bg)) 55%, var(--bg));
+    background: linear-gradient(to bottom, transparent, var(--bg));
 }
 
 .contact::before {
     top: 0;
     z-index: 0;
     height: clamp(12rem, 26vw, 20rem);
-    background: linear-gradient(in oklab to top, transparent, color-mix(in oklab, var(--forest-700) 55%, var(--bg)) 55%, var(--bg));
+    background: linear-gradient(to top, transparent, var(--bg));
 }
 
 /* ============ Ortak parçalar ============ */
@@ -288,7 +288,7 @@ a {
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: radial-gradient(600px circle at var(--mx, 75%) var(--my, 80%), var(--accent-glow), transparent 60%);
+    background: radial-gradient(220px circle at var(--mx, 75%) var(--my, 80%), var(--accent-glow), transparent 70%);
     opacity: 0.55;
     transition: opacity 0.6s ease;
     pointer-events: none;

@@ -66,7 +66,7 @@
             const r = panel.getBoundingClientRect();
             glow.style.setProperty("--mx", ((e.clientX - r.left) / r.width) * 100 + "%");
             glow.style.setProperty("--my", ((e.clientY - r.top) / r.height) * 100 + "%");
-            glow.style.opacity = "1";
+            glow.style.opacity = "0.8";
         });
         panel.addEventListener("pointerleave", () => {
             glow.style.opacity = "";
