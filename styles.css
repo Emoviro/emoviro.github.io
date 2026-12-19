@@ -1,47 +1,45 @@
 /*
   Emir Canbaz — portfolyo
 
-  Renk sistemi (renk teorisi):
-  - Zemin: grafit. Neredeyse renksiz, hafif soğuk koyu griler (950 → 700);
-    saf siyah yerine katmanlı bir koyuluk verir.
-  - Vurgu: tek bir elektrik turuncusu (#ff6a2b). Nötr + tek vurgu düzeni:
-    renk yalnızca düğmelerde, işaretlerde ve etkileşimde görünür, böylece
-    göz doğrudan oraya gider.
-  - Açık tema: sıcak açık gri; turuncu orada yazı olarak koyu tonuyla
-    (--accent-ink) kullanılır, kontrast 4,5:1'in üzerinde kalır.
-  - Oran 60-30-10: %60 nötr zemin, %30 grafit yüzeyler, %10 turuncu.
+  Renk sistemi: üç renk.
+  - Krem #f3eee3: varsayılan zemin. Kağıt hissi veren sıcak açık ton.
+  - Siyah #111111: yazılar; koyu temada zemin.
+  - Kiremit #d9541e: tek vurgu. Yalnızca düğmelerde, işaretlerde ve
+    etkileşimde görünür. Krem zemindeki küçük yazılarda koyu tonu
+    (--accent-ink, #a8400f) kullanılır, kontrast 4,5:1'in üzerinde kalır.
+  - Koyu tema: aynı üç renk ters çevrilir; krem yazı, siyah zemin.
 */
 
 :root {
     color-scheme: light;
 
     /* Grafit yüzeyler (değişken adları eski "forest" adını korur) */
-    --forest-950: #0d0e10;
-    --forest-900: #141518;
-    --forest-800: #1a1b1f;
-    --forest-700: #26282d;
+    --forest-950: #0f0f0e;
+    --forest-900: #141413;
+    --forest-800: #1a1918;
+    --forest-700: #282624;
 
     /* Vurgu (150°) */
-    --accent: #ff6a2b;
-    --accent-ink: #a83a0a;
-    --accent-glow: rgb(255 106 43 / 0.35);
+    --accent: #d9541e;
+    --accent-ink: #a8400f;
+    --accent-glow: rgb(217 84 30 / 0.35);
 
     /* Kod yağmuru renkleri (r, g, b) */
-    --rain-head: 168, 58, 10;
+    --rain-head: 168, 64, 15;
     --rain-tail: 80, 80, 82;
 
     /* Nötrler, ana tona boyalı */
     /* Açık tema: sıcak açık gri nötrler; turuncu yalnızca vurgu. */
-    --bg: #dcdad6;
-    --surface: #e6e4e0;
-    --card: #e1dfdb;
-    --ink: #151618;
-    --ink-soft: #4a4a4d;
-    --line: #c2bfb9;
+    --bg: #f3eee3;
+    --surface: #ebe5d8;
+    --card: #ede7db;
+    --ink: #111111;
+    --ink-soft: #4e4a43;
+    --line: #d8d0c1;
 
-    --on-dark: #f2f1ef;
-    --on-dark-soft: #a7a6a2;
-    --line-dark: rgb(242 241 239 / 0.14);
+    --on-dark: #f3eee3;
+    --on-dark-soft: #aaa498;
+    --line-dark: rgb(243 238 227 / 0.14);
 
     /* Tek yazı tipi: Geist. Başlık, metin, etiket ve kod örneklerinin hepsi. */
     --font: "Geist", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
@@ -64,15 +62,15 @@
 
 :root[data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0f1012;
-    --surface: #17181b;
-    --card: #1b1c20;
-    --ink: #ecebe9;
-    --ink-soft: #a7a6a2;
-    --line: #2a2b30;
-    --accent-ink: #ff6a2b;
+    --bg: #111111;
+    --surface: #191918;
+    --card: #1c1b1a;
+    --ink: #f3eee3;
+    --ink-soft: #aaa498;
+    --line: #2d2b28;
+    --accent-ink: #d9541e;
     --rain-head: 255, 214, 196;
-    --rain-tail: 255, 106, 43;
+    --rain-tail: 217, 84, 30;
 }
 
 *,
@@ -189,7 +187,7 @@ a {
     height: 0.5rem;
     border-radius: 50%;
     background: var(--accent);
-    box-shadow: 0 0 0 4px rgb(255 106 43 / 0.18);
+    box-shadow: 0 0 0 4px rgb(217 84 30 / 0.18);
 }
 
 .tag-light {
@@ -404,8 +402,8 @@ a {
     letter-spacing: -0.05em;
     text-align: center;
     text-shadow:
-        0 0 24px rgb(255 106 43 / 0.28),
-        0 0 80px rgb(255 106 43 / 0.18);
+        0 0 24px rgb(217 84 30 / 0.28),
+        0 0 80px rgb(217 84 30 / 0.18);
     transform: translate3d(calc(var(--px) * -10px), calc(var(--py) * -8px), 0);
     transition: transform 0.6s var(--ease-out);
 }
@@ -795,15 +793,15 @@ main {
 
 .cover-rings i {
     position: absolute;
-    border: 1px solid rgb(255 106 43 / 0.45);
+    border: 1px solid rgb(217 84 30 / 0.45);
     border-radius: 50%;
     transform: translate(-50%, -50%);
     animation: pulse 4.5s ease-in-out infinite;
 }
 
 .cover-rings i:nth-child(1) { width: 6rem; height: 6rem; }
-.cover-rings i:nth-child(2) { width: 11rem; height: 11rem; animation-delay: 0.4s; border-color: rgb(255 106 43 / 0.28); }
-.cover-rings i:nth-child(3) { width: 16rem; height: 16rem; animation-delay: 0.8s; border-color: rgb(255 106 43 / 0.14); }
+.cover-rings i:nth-child(2) { width: 11rem; height: 11rem; animation-delay: 0.4s; border-color: rgb(217 84 30 / 0.28); }
+.cover-rings i:nth-child(3) { width: 16rem; height: 16rem; animation-delay: 0.8s; border-color: rgb(217 84 30 / 0.14); }
 
 @keyframes pulse {
     50% {
@@ -829,7 +827,7 @@ main {
 .cover-bars i {
     width: 1.5rem;
     border-radius: 6px 6px 2px 2px;
-    background: linear-gradient(to top, rgb(255 106 43 / 0.15), rgb(255 106 43 / 0.75));
+    background: linear-gradient(to top, rgb(217 84 30 / 0.15), rgb(217 84 30 / 0.75));
     transform-origin: bottom;
     animation: grow 3.2s var(--ease-out) infinite alternate;
 }
@@ -854,8 +852,8 @@ main {
     position: absolute;
     inset: 0;
     background-image:
-        linear-gradient(rgb(255 106 43 / 0.12) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(255 106 43 / 0.12) 1px, transparent 1px);
+        linear-gradient(rgb(217 84 30 / 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(217 84 30 / 0.12) 1px, transparent 1px);
     background-size: 2.5rem 2.5rem;
     mask-image: radial-gradient(80% 80% at 70% 30%, #000, transparent 75%);
 }
@@ -872,9 +870,9 @@ main {
 
 .cover-rows i {
     height: 2.25rem;
-    border: 1px solid rgb(255 106 43 / 0.25);
+    border: 1px solid rgb(217 84 30 / 0.25);
     border-radius: 10px;
-    background: linear-gradient(90deg, rgb(255 106 43 / 0.22) 0 18%, rgb(242 241 239 / 0.04) 18%);
+    background: linear-gradient(90deg, rgb(217 84 30 / 0.22) 0 18%, rgb(243 238 227 / 0.04) 18%);
     backdrop-filter: blur(3px);
 }
 
@@ -893,9 +891,9 @@ main {
     width: 62%;
     height: 58%;
     translate: -50% -50%;
-    border: 1px solid rgb(255 106 43 / 0.35);
+    border: 1px solid rgb(217 84 30 / 0.35);
     border-radius: var(--r-inner);
-    background: rgb(242 241 239 / 0.04);
+    background: rgb(243 238 227 / 0.04);
     backdrop-filter: blur(4px);
 }
 
@@ -905,7 +903,7 @@ main {
     width: 0.5rem;
     height: 0.5rem;
     border-radius: 50%;
-    background: rgb(255 106 43 / 0.6);
+    background: rgb(217 84 30 / 0.6);
 }
 
 .cover-window b {
@@ -913,12 +911,12 @@ main {
     left: 0.9rem;
     height: 0.5rem;
     border-radius: 4px;
-    background: rgb(242 241 239 / 0.16);
+    background: rgb(243 238 227 / 0.16);
 }
 
-.cover-window b:nth-of-type(1) { top: 2.2rem; width: 55%; height: 0.9rem; background: rgb(242 241 239 / 0.3); }
+.cover-window b:nth-of-type(1) { top: 2.2rem; width: 55%; height: 0.9rem; background: rgb(243 238 227 / 0.3); }
 .cover-window b:nth-of-type(2) { top: 3.8rem; width: 70%; }
-.cover-window b:nth-of-type(3) { top: 4.8rem; width: 40%; background: rgb(255 106 43 / 0.55); }
+.cover-window b:nth-of-type(3) { top: 4.8rem; width: 40%; background: rgb(217 84 30 / 0.55); }
 
 .cover-window i:nth-child(1) { left: 0.8rem; }
 .cover-window i:nth-child(2) { left: 1.6rem; opacity: 0.6; }
@@ -1118,21 +1116,21 @@ main {
 :root:not([data-theme="dark"]) .contact {
     --on-dark: var(--ink);
     --on-dark-soft: var(--ink-soft);
-    --line-dark: rgb(21 22 24 / 0.14);
-    --accent-glow: rgb(255 106 43 / 0.45);
+    --line-dark: rgb(17 17 17 / 0.14);
+    --accent-glow: rgb(217 84 30 / 0.45);
     color: var(--ink);
 }
 
 :root:not([data-theme="dark"]) .hero {
     background:
-        radial-gradient(120% 90% at 80% 110%, rgb(255 106 43 / 0.22) 0%, transparent 55%),
+        radial-gradient(120% 90% at 80% 110%, rgb(217 84 30 / 0.22) 0%, transparent 55%),
         radial-gradient(80% 60% at 0% 0%, #e8e6e2 0%, transparent 60%),
         #d5d3ce;
 }
 
 :root:not([data-theme="dark"]) .contact {
     background:
-        radial-gradient(90% 70% at 15% 65%, rgb(255 106 43 / 0.2), transparent 60%),
+        radial-gradient(90% 70% at 15% 65%, rgb(217 84 30 / 0.2), transparent 60%),
         #d5d3ce;
 }
 
@@ -1151,17 +1149,17 @@ main {
 }
 
 :root:not([data-theme="dark"]) .hero-name {
-    text-shadow: 0 0 40px rgb(255 106 43 / 0.35);
+    text-shadow: 0 0 40px rgb(217 84 30 / 0.35);
 }
 
 :root:not([data-theme="dark"]) .hero .pill {
     background: var(--forest-900);
-    color: #f2f1ef;
+    color: #f3eee3;
 }
 
 :root:not([data-theme="dark"]) .hero .lang-btn[aria-pressed="true"] {
     background: var(--forest-900);
-    color: #f2f1ef;
+    color: #f3eee3;
 }
 
 :root:not([data-theme="dark"]) .hero .scroll-cue:hover {
