@@ -32,7 +32,8 @@
       var theme = null;
       try { theme = localStorage.getItem("theme"); } catch (e) {}
       if (theme !== "light" && theme !== "dark") {
-        theme = "light"; // Varsayılan krem (açık) tema; ziyaretçi seçerse tercihi saklanır.
+        // Ziyaretçi bir tema seçmediyse sistemin ya da tarayıcının teması kullanılır.
+        theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       }
       root.setAttribute("data-theme", theme);
     })();

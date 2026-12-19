@@ -121,5 +121,18 @@
         });
     }
 
+    // Ziyaretçi düğmeyle tema seçmediği sürece site, sistem teması değiştiğinde ona uyar.
+    const darkQuery = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+    if (darkQuery && darkQuery.addEventListener) {
+        darkQuery.addEventListener("change", (event) => {
+            const saved = store.get("theme");
+            if (saved === "light" || saved === "dark") {
+                return;
+            }
+            root.setAttribute("data-theme", event.matches ? "dark" : "light");
+            updateThemeLabel();
+        });
+    }
+
     applyLanguage(initialLang());
 })();
