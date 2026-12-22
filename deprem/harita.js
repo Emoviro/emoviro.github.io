@@ -77,16 +77,30 @@ export class Harita {
         };
         this.faylar = f.faylar;
         for (const x of this.faylar) x.yol = cizgi([x.c]);
-        const sec = (b) => cizgi(this.faylar.filter((x) => Boolean(x.buyuk) === b).map((x) => x.c));
-        this.fay = [[sec(false), 1.2, 0.75, false], [sec(true), 2.4, 0.85, true]];
+        this.fayFiltre(this.fayAyar || {});
+    }
+
+    // goster: "" hepsi, "buyuk", "yok". tur: "" hepsi, "yanal", "normal", "ters" (dalma-batma ters sayılır)
+    fayFiltre(ayar) {
+        this.fayAyar = ayar;
+        this.vurgulu = null;
+        if (!this.faylar) return;
+        const tur = { yanal: /^S[ao][ğl] yanal/, normal: /^Normal/, ters: /^(Ters|Dalma)/ }[ayar.tur];
+        this.gorunenFay = ayar.goster === "yok" ? [] : this.faylar.filter((x) => (x.buyuk || ayar.goster !== "buyuk") && (!tur || tur.test(x.tur)));
+        this.fay = [0, 1].map((b) => {
+            const p = new Path2D();
+            for (const x of this.gorunenFay) if (Number(x.buyuk) === b) p.addPath(x.yol);
+            return [p, b ? 2.4 : 1.2, b === 1];
+        });
+        this.ciz();
     }
 
     // İmlece en yakın fay; adı olan fayın bütün parçaları birlikte vurgulanır.
     fayBul(ex, ey, pay) {
-        if (!this.fayAcik || !this.faylar) return null;
+        if (!this.gorunenFay) return null;
         let en = null;
         let enD = pay;
-        for (const f of this.faylar) {
+        for (const f of this.gorunenFay) {
             let [ax, ay] = this.ekran(f.c[0], f.c[1]);
             for (let i = 2; i < f.c.length; i += 2) {
                 const [bx, by] = this.ekran(f.c[i], f.c[i + 1]);
@@ -103,12 +117,6 @@ export class Harita {
     fayVurgula(f) {
         if (this.vurgulu === f) return;
         this.vurgulu = f;
-        this.ciz();
-    }
-
-    fayGoster(acik) {
-        this.vurgulu = null;
-        this.fayAcik = acik;
         this.ciz();
     }
 
@@ -309,19 +317,19 @@ export class Harita {
         c.stroke(this.il);
         c.fillStyle = renk.deniz;
         c.fill(this.gol);
-        if (this.fayAcik && this.fay) {
+        if (this.fay) {
             c.strokeStyle = renk.fay;
             // Küçük faylar uzaktan silik, yaklaştıkça belirgin.
-            const y = Math.min(1, 0.45 + Math.log2(k / this.enAz) * 0.3) * (this.w < 560 ? 0.75 : 1);
-            for (const [p, en, a, buyuk] of this.fay) {
-                c.globalAlpha = buyuk ? a : a * y;
+            const y = Math.min(0.9, 0.5 + Math.log2(k / this.enAz) * 0.2) * (this.w < 560 ? 0.75 : 1);
+            for (const [p, en, buyuk] of this.fay) {
+                c.globalAlpha = buyuk ? 0.95 : y;
                 c.lineWidth = (en * (this.w < 560 ? 0.75 : 1)) / k;
                 c.stroke(p);
             }
             c.globalAlpha = 1;
             if (this.vurgulu) {
                 c.lineWidth = 4.5 / k;
-                for (const f of this.faylar) if (f === this.vurgulu || (f.ad && f.ad === this.vurgulu.ad)) c.stroke(f.yol);
+                for (const f of this.gorunenFay) if (f === this.vurgulu || (f.ad && f.ad === this.vurgulu.ad)) c.stroke(f.yol);
             }
         }
         if (secim || ustte) {

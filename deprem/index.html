@@ -15,15 +15,110 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
 <body>
 <header>
   <h1>Deprem haritası</h1>
+  <button id="filtreAc" type="button" aria-expanded="false" aria-controls="filtreler"></button>
+  <form id="filtreler" aria-label="Filtreler">
+    <div class="sayfaUst"><h2>Filtreler</h2><button id="filtreKapat" type="button" aria-label="Filtreleri kapat">×</button></div>
+    <div class="alan" id="aDonem">
+      <button type="button" class="ac" aria-expanded="false" aria-controls="aDonemIc"><small>Dönem</small><span></span></button>
+      <div class="ic" id="aDonemIc" role="group" aria-label="Dönem">
+        <h3>Dönem</h3>
+        <div class="secenek" id="donem">
+          <button type="button" data-d="24s">24 saat</button>
+          <button type="button" data-d="7g">7 gün</button>
+          <button type="button" data-d="30g">30 gün</button>
+          <button type="button" data-d="tum">Tüm yıllar</button>
+        </div>
+        <label>Yıl <select id="yil"><option value="">Seç</option></select></label>
+        <div class="cift">
+          <label>Başlangıç <input id="tarihBas" type="date"></label>
+          <label>Bitiş <input id="tarihSon" type="date"></label>
+        </div>
+      </div>
+    </div>
+    <div class="alan" id="aBuyukluk">
+      <button type="button" class="ac" aria-expanded="false" aria-controls="aBuyuklukIc"><small>Büyüklük</small><span></span></button>
+      <div class="ic" id="aBuyuklukIc" role="group" aria-label="Büyüklük">
+        <h3>Büyüklük</h3>
+        <div class="secenek" id="filtre">
+          <button type="button" data-m="0">Tümü</button>
+          <button type="button" data-m="2">2+</button>
+          <button type="button" data-m="3">3+</button>
+          <button type="button" data-m="4">4+</button>
+          <button type="button" data-m="5">5+</button>
+        </div>
+        <div class="cift">
+          <label>En az <select id="enAz"></select></label>
+          <label>En çok <select id="enCok"></select></label>
+        </div>
+      </div>
+    </div>
+    <div class="alan" id="aDerinlik">
+      <button type="button" class="ac" aria-expanded="false" aria-controls="aDerinlikIc"><small>Derinlik</small><span></span></button>
+      <div class="ic" id="aDerinlikIc" role="group" aria-label="Derinlik">
+        <h3>Derinlik</h3>
+        <div class="secenek" data-f="der">
+          <button type="button" data-v="">Tümü</button>
+          <button type="button" data-v="0-10">0-10 km</button>
+          <button type="button" data-v="10-30">10-30 km</button>
+          <button type="button" data-v="30-">30+ km</button>
+        </div>
+      </div>
+    </div>
+    <div class="alan" id="aArtci">
+      <button type="button" class="ac" aria-expanded="false" aria-controls="aArtciIc"><small>Olası artçılar</small><span></span></button>
+      <div class="ic" id="aArtciIc" role="group" aria-label="Olası artçılar">
+        <h3>Olası artçılar</h3>
+        <div class="secenek" data-f="artci">
+          <button type="button" data-v="">Toplu</button>
+          <button type="button" data-v="ayri">Ayrı ayrı</button>
+          <button type="button" data-v="gizle">Gizli</button>
+        </div>
+        <label class="kutu"><input id="artcili" type="checkbox"> Yalnızca artçısı olan depremler</label>
+      </div>
+    </div>
+    <div class="alan" id="aYer">
+      <button type="button" class="ac" aria-expanded="false" aria-controls="aYerIc"><small>Yer</small><span></span></button>
+      <div class="ic" id="aYerIc" role="group" aria-label="Yer">
+        <h3>Yer</h3>
+        <div class="secenek" data-f="yer">
+          <button type="button" data-v="">Tümü</button>
+          <button type="button" data-v="kara">Karada</button>
+          <button type="button" data-v="deniz">Denizde</button>
+        </div>
+      </div>
+    </div>
+    <div class="alan" id="aFay">
+      <button type="button" class="ac" aria-expanded="false" aria-controls="aFayIc"><small>Fay hatları</small><span></span></button>
+      <div class="ic" id="aFayIc" role="group" aria-label="Fay hatları">
+        <h3>Fay hatları</h3>
+        <div class="secenek" data-f="fay">
+          <button type="button" data-v="">Tümü</button>
+          <button type="button" data-v="buyuk">Büyük faylar</button>
+          <button type="button" data-v="yok">Gizli</button>
+        </div>
+        <p>Fay türü</p>
+        <div class="secenek" data-f="fayTur">
+          <button type="button" data-v="">Hepsi</button>
+          <button type="button" data-v="yanal">Yanal</button>
+          <button type="button" data-v="normal">Normal</button>
+          <button type="button" data-v="ters">Ters</button>
+        </div>
+      </div>
+    </div>
+    <div class="bitir">
+      <button id="temizle" type="button">Temizle</button>
+      <button id="uygula" type="button"></button>
+    </div>
+  </form>
   <p id="durum" role="status">Yükleniyor</p>
-  <button id="tema" type="button">Koyu tema</button>
+  <button id="tema" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
 </header>
 <main>
   <section class="harita" aria-label="Harita">
@@ -39,7 +134,6 @@
       <ul id="buyRenk" aria-label="Renk ve boyut: büyüklük" hidden></ul>
     </div>
     <button id="kalabalik" type="button" hidden></button>
-    <button id="fay" type="button" aria-pressed="true">Fay hatları</button>
     <div class="yakin">
       <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
       <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
@@ -70,12 +164,10 @@
         <p id="sayi" role="status">Yükleniyor</p>
         <p id="gecmis" hidden></p>
       </div>
-      <div class="etkin" id="etkin" role="group" aria-label="Seçili filtreler"></div>
       <div class="sirala">
         <div class="sekme" id="sekme" role="group" aria-label="Liste">
           <button type="button" data-s="deprem" aria-pressed="true">Depremler</button>
           <button type="button" data-s="il" aria-pressed="false">İller</button>
-          <button type="button" data-s="filtre" aria-pressed="false">Filtreler</button>
         </div>
         <select id="sira" aria-label="Sıralama">
           <option value="yeni">En yeni</option>
@@ -86,73 +178,19 @@
       </div>
     </div>
     <ol id="liste"></ol>
-    <form id="filtreler" hidden>
-      <fieldset id="donemAlani">
-        <legend>Dönem</legend>
-        <div class="secenek" id="donem">
-          <button type="button" data-d="24s">24 saat</button>
-          <button type="button" data-d="7g">7 gün</button>
-          <button type="button" data-d="30g">30 gün</button>
-          <button type="button" data-d="tum">Tüm yıllar</button>
-        </div>
-        <label>Yıl <select id="yil"><option value="">Seç</option></select></label>
-        <div class="cift">
-          <label>Başlangıç <input id="tarihBas" type="date"></label>
-          <label>Bitiş <input id="tarihSon" type="date"></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Büyüklük</legend>
-        <div class="secenek" id="filtre">
-          <button type="button" data-m="0">Tümü</button>
-          <button type="button" data-m="2">2+</button>
-          <button type="button" data-m="3">3+</button>
-          <button type="button" data-m="4">4+</button>
-          <button type="button" data-m="5">5+</button>
-        </div>
-        <div class="cift">
-          <label>En az <select id="enAz"></select></label>
-          <label>En çok <select id="enCok"></select></label>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Derinlik</legend>
-        <div class="secenek" data-f="der">
-          <button type="button" data-v="">Tümü</button>
-          <button type="button" data-v="0-10">0-10 km</button>
-          <button type="button" data-v="10-30">10-30 km</button>
-          <button type="button" data-v="30-">30+ km</button>
-        </div>
-      </fieldset>
-      <fieldset id="artciAlani">
-        <legend>Olası artçılar</legend>
-        <div class="secenek" data-f="artci">
-          <button type="button" data-v="">Toplu</button>
-          <button type="button" data-v="ayri">Ayrı ayrı</button>
-          <button type="button" data-v="gizle">Gizli</button>
-        </div>
-        <label class="kutu"><input id="artcili" type="checkbox"> Yalnızca artçısı olan depremler</label>
-      </fieldset>
-      <fieldset>
-        <legend>Yer</legend>
-        <div class="secenek" data-f="yer">
-          <button type="button" data-v="">Tümü</button>
-          <button type="button" data-v="kara">Karada</button>
-          <button type="button" data-v="deniz">Denizde</button>
-        </div>
-      </fieldset>
-      <div class="bitir">
-        <button id="temizle" type="button">Filtreleri temizle</button>
-        <button id="uygula" type="button"></button>
-      </div>
-    </form>
   </section>
 </main>
 <footer>
+  <p>Resmî uyarı kaynağı değildir. Veriler: AFAD, Kandilli, EMSC, USGS. Faylar: GEM.</p>
+  <button id="bilgiAc" type="button">Kaynaklar ve yöntem</button>
+</footer>
+<dialog id="bilgi" aria-labelledby="bilgiAd">
+  <h2 id="bilgiAd">Kaynaklar ve yöntem</h2>
   <p>Resmî uyarı kaynağı değildir. İlk ölçümler sonradan değişebilir. Saatler Türkiye saatidir.</p>
   <p>Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır.</p>
   <p>Geçmiş yıllar EMSC ve <a href="https://earthquake.usgs.gov/earthquakes/search/">USGS</a> kataloglarındandır; eski yıllarda küçük depremler eksiktir. Veriler: <a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi</a>, <a href="https://deprem.afad.gov.tr">AFAD Deprem Dairesi Başkanlığı</a>, <a href="https://www.emsc-csem.org">EMSC-CSEM</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Harita: Natural Earth. Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>).</p>
-</footer>
+  <form method="dialog"><button>Kapat</button></form>
+</dialog>
 <p id="duyuru" class="gizli" aria-live="polite"></p>
 </body>
 </html>

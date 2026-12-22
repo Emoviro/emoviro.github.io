@@ -44,8 +44,8 @@ let surum = 0;                // veri değiştikçe artar
 
 let il = -1;                  // seçili ilin sırası, -1: Türkiye
 let donem = "24s";            // "24s", "7g", "30g", "tum", "2011" gibi bir yıl ya da "2011-10-01_2011-12-31"
-// artci: "" ana depremin altında toplu, "ayri", "gizle". der: "0-10" gibi km aralığı. yer: "kara", "deniz"
-const BOS_FILTRE = { enAz: 0, enCok: Infinity, der: "", artci: "", yer: "", artcili: false };
+// fay, fayTur: haritadaki fay çizgileri. artci: "" ana depremin altında toplu, "ayri", "gizle". der: "0-10" gibi km aralığı. yer: "kara", "deniz"
+const BOS_FILTRE = { enAz: 0, enCok: Infinity, der: "", artci: "", yer: "", artcili: false, fay: "", fayTur: "" };
 let filtre = { ...BOS_FILTRE };
 let sira = "yeni";
 let sekme = "deprem";
@@ -308,18 +308,25 @@ function kalabalikYaz(a) {
 }
 
 const magYazi = () => (filtre.enCok === Infinity ? `${filtre.enAz.toLocaleString("tr-TR")}+` : filtre.enAz ? `${filtre.enAz.toLocaleString("tr-TR")}-${filtre.enCok.toLocaleString("tr-TR")}` : `En çok ${filtre.enCok.toLocaleString("tr-TR")}`);
-// Seçili filtrelerin özeti: basınca o filtre kalkar, döneme basınca Filtreler açılır.
+const secenekAdi = (k) => document.querySelector(`[data-f="${k}"] [data-v="${filtre[k]}"]`).textContent;
+// Filtre düğmelerinde seçili değer yazar; varsayılandan farklı olanlar belirginleşir.
 function etkinYaz() {
-    const l = [];
-    const ekle = (ad, sil) => l.push(el("button", { type: "button", className: "sil", textContent: ad, ariaLabel: `${ad} filtresini kaldır`, onclick: () => filtreSec(sil) }));
-    if (!ana) l.push(el("button", { type: "button", textContent: donemAdi(), onclick: () => sekmeSec("filtre") }));
-    if (filtre.enAz || filtre.enCok !== Infinity) ekle(magYazi(), { enAz: 0, enCok: Infinity });
-    if (filtre.der) ekle(filtre.der.endsWith("-") ? `${filtre.der.slice(0, -1)}+ km derin` : `${filtre.der} km derin`, { der: "" });
-    if (filtre.yer) ekle(filtre.yer === "kara" ? "Karada" : "Denizde", { yer: "" });
-    if (!ana && filtre.artci) ekle(filtre.artci === "ayri" ? "Artçılar ayrı" : "Artçılar gizli", { artci: "" });
-    if (!ana && filtre.artcili) ekle("Artçısı olanlar", { artcili: false });
-    $("etkin").replaceChildren(...l);
-    $("etkin").hidden = !l.length;
+    const degerler = {
+        aDonem: [donemAdi(), donem !== "24s"],
+        aBuyukluk: filtre.enAz || filtre.enCok !== Infinity ? [magYazi(), true] : ["Tümü", false],
+        aDerinlik: [secenekAdi("der"), Boolean(filtre.der)],
+        aArtci: [filtre.artcili ? "Artçısı olanlar" : secenekAdi("artci"), filtre.artcili || Boolean(filtre.artci)],
+        aYer: [secenekAdi("yer"), Boolean(filtre.yer)],
+        aFay: [filtre.fayTur && filtre.fay !== "yok" ? `${secenekAdi("fayTur")}${filtre.fay ? ", büyük" : ""}` : secenekAdi("fay"), Boolean(filtre.fay || filtre.fayTur)]
+    };
+    let n = 0;
+    for (const [id, [yazi, etkin]] of Object.entries(degerler)) {
+        $(id).querySelector(".ac span").textContent = yazi;
+        $(id).classList.toggle("etkin", etkin);
+        if (etkin && id !== "aDonem") n++;
+    }
+    $("filtreAc").replaceChildren(el("span", { textContent: donemAdi() }), el("b", { textContent: n ? `Filtreler, ${n} seçili` : "Filtreler" }));
+    $("temizle").hidden = !n && donem === "24s";
 }
 
 function filtreYaz() {
@@ -334,10 +341,13 @@ function filtreYaz() {
     $("enCok").value = filtre.enCok === Infinity ? "" : String(filtre.enCok);
     for (const k of document.querySelectorAll("[data-f]")) bas(k, "v", filtre[k.dataset.f]);
     $("artcili").checked = filtre.artcili;
+    harita?.fayFiltre({ goster: filtre.fay, tur: filtre.fayTur });
     etkinYaz();
 }
 
 function filtreSec(yeni) {
+    // Artçı ayarı bütün haritayı ilgilendirir; açık dizi kapanır.
+    if (ana && ("artci" in yeni || "artcili" in yeni)) ilAc(il, false);
     dur();
     an = null;
     filtre = { ...filtre, ...yeni };
@@ -360,9 +370,6 @@ function baslikYaz(a, s) {
     $("geri").textContent = ana && il >= 0 ? illerAd[il] : "Türkiye";
     $("baslik").textContent = ana ? `${sayiB.format(ana.mag)} ${yerYaz(ana)}` : il >= 0 ? illerAd[il] : "Türkiye";
     const iller = sekme === "il";
-    $("filtreler").hidden = sekme !== "filtre";
-    $("liste").hidden = sekme === "filtre";
-    $("donemAlani").hidden = $("artciAlani").hidden = Boolean(ana);
     $("ilAra").hidden = !iller;
     $("sira").hidden = sekme !== "deprem";
 
@@ -371,7 +378,7 @@ function baslikYaz(a, s) {
     if (yukleniyor) ozet = "Yükleniyor";
     else if (ana) ozet = `${adetB.format(say - 1)} olası artçı`;
     else ozet = `${adetB.format(say)} deprem${a.gizli && an === null ? ` ve ${adetB.format(a.gizli)} olası artçı` : ""}`;
-    $("uygula").textContent = ana ? "Depremleri göster" : `${adetB.format(a.adet + a.gizli)} depremi göster`;
+    $("uygula").textContent = ana ? "Artçıları göster" : `${adetB.format(a.adet + a.gizli)} depremi göster`;
     if ($("sayi").textContent !== ozet) $("sayi").textContent = ozet;
 
     const g = $("gecmis");
@@ -383,6 +390,13 @@ function baslikYaz(a, s) {
         g.replaceChildren(`${ilk}-${yilNo(dizin.son)}: ${adetB.format(o.n)} kayıt. En büyüğü `,
             el("button", { type: "button", textContent: `${sayiB.format(o.mag)}, ${tarihB.format(o.t)}`, onclick: () => depremeGit(o.t) }));
     }
+}
+
+// Büyüklük rakamı depremle birlikte büyür ve kalınlaşır.
+function magEl(mag) {
+    const b = el("b", { textContent: sayiB.format(mag) });
+    b.style.setProperty("--m", Math.max(0, Math.min(1, (mag - 1) / 6)).toFixed(2));
+    return b;
 }
 
 let listeAnahtar = "";
@@ -397,7 +411,6 @@ function listeYaz(a, s) {
     // Oynatırken liste saniyede en çok iki kez yazılır.
     if (oynuyor && performance.now() - listeZamani < 500) return;
     listeZamani = performance.now();
-    if (sekme === "filtre") return;
     const iller = sekme === "il";
     const aranan = $("ilAra").value.trim().toLocaleLowerCase("tr");
     const anahtar = [a.anahtar, iller, aranan, sira, sayfa, an === null ? "" : Math.floor(s / 1000), secili?.t, yukleniyor, ilkYukleme].join();
@@ -421,7 +434,7 @@ function listeYaz(a, s) {
         $("liste").replaceChildren(...l.slice(0, sayfa).map((d) => {
             const b = el("button", { type: "button", onclick: () => { harita.goster(d); sec(d); } },
                 el("i", { className: renkli() ? ["yeni", "orta", "", "sonuk"][yasi(d.t, s)] : `b${sinifi(d.mag)}` }),
-                el("b", { textContent: sayiB.format(d.mag) }),
+                magEl(d.mag),
                 el("span", {}, yerYaz(d),
                     el("small", { textContent: an === null && Date.now() - d.t < GUN ? `${saatB.format(d.t)}, ${gecen(d.t)}` : zamanYazi(d.t) }),
                     ...(!ana && d.artci && an === null ? [el("small", { className: "grup", textContent: `${adetB.format(d.artci)} olası artçı` })] : [])));
@@ -556,6 +569,7 @@ function geri() {
 }
 
 async function donemSec(d, adres = true) {
+    if (ana) ilAc(il, false);
     temizle();
     donem = d;
     secili = null;
@@ -580,7 +594,7 @@ function adresYaz(yeni) {
     if (donem !== "24s") q.set("donem", donem);
     if (filtre.enAz) q.set("enaz", filtre.enAz);
     if (filtre.enCok !== Infinity) q.set("encok", filtre.enCok);
-    for (const k of ["der", "artci", "yer"]) if (filtre[k]) q.set(k, filtre[k]);
+    for (const k of ["der", "artci", "yer", "fay", "fayTur"]) if (filtre[k]) q.set(k, filtre[k]);
     if (filtre.artcili) q.set("artcili", 1);
     if (ana || secili) q.set("d", Math.floor((ana || secili).t / 1000));
     const u = `${location.pathname}${q.size ? `?${q}` : ""}`;
@@ -592,7 +606,7 @@ async function adresOku() {
     const secenek = (k) => (document.querySelector(`[data-f="${k}"] [data-v="${CSS.escape(q.get(k) || "")}"]`) ? q.get(k) || "" : "");
     filtre = {
         enAz: Number(q.get("enaz")) || 0, enCok: Number(q.get("encok")) || Infinity,
-        der: secenek("der"), artci: secenek("artci"), yer: secenek("yer"), artcili: q.has("artcili")
+        der: secenek("der"), artci: secenek("artci"), yer: secenek("yer"), fay: secenek("fay"), fayTur: secenek("fayTur"), artcili: q.has("artcili")
     };
     const d = q.get("donem");
     const gecerli = DONEMLER[d] || (OZEL.test(d) && d.split("_").every((g) => Date.parse(g))) || d === "tum" || dizin.yillar.some((y) => String(y.yil) === d) || d === String(yilNo(Date.now()));
@@ -655,7 +669,7 @@ function seritCiz() {
     sc.setTransform(dpr, 0, 0, dpr, 0, 0);
     sc.clearRect(0, 0, w, h);
     const s = simdi();
-    sc.font = "13px Geist, system-ui, sans-serif";
+    sc.font = "13px Archivo, system-ui, sans-serif";
     sc.textBaseline = "alphabetic";
     let bos = -Infinity;
     for (const [t, ad] of bolmeler(bas, son)) {
@@ -675,15 +689,24 @@ function seritCiz() {
         if (!(sutun.get(p)?.mag >= d.mag)) sutun.set(p, d);
     }
     const tonlar = renkli() ? [v("--yeni"), v("--orta"), v("--eski-serit"), v("--soft")] : [v("--b0"), v("--b1"), v("--b2"), v("--b3")];
+    // Sismograf izi gibi: orta çizgiden iki yana salınır, boyu büyüklük kadar.
+    const orta = Math.round(taban / 2);
+    sc.fillStyle = v("--iz");
+    sc.fillRect(PAY, orta - 0.5, w - 2 * PAY, 1);
     for (const [p, d] of sutun) {
-        sc.fillStyle = d.t <= s ? tonlar[renkli() ? yasi(d.t, s) : sinifi(d.mag)] : v("--sonuk");
-        const b = Math.max(3, Math.min(1, (d.mag / 7.5) ** 1.6) * (taban - 2));
-        sc.fillRect(p - 0.75, taban - b, 1.5, b);
+        sc.fillStyle = d.t <= s ? tonlar[renkli() ? yasi(d.t, s) : sinifi(d.mag)] : v("--iz");
+        const b = Math.max(2, Math.min(1, (d.mag / 7.5) ** 1.5) * (orta - 1));
+        sc.fillRect(p - 0.75, orta - b, 1.5, 2 * b);
     }
-    sc.fillStyle = v("--line");
-    sc.fillRect(0, taban, w, 1);
+    // Kayıt iğnesi
+    const ig = Math.min(x(s), w - PAY);
     sc.fillStyle = v("--ink");
-    sc.fillRect(Math.min(x(s), w - PAY) - 1, 0, 2, taban);
+    sc.fillRect(ig - 1, 0, 2, taban);
+    sc.beginPath();
+    sc.moveTo(ig - 5, 0);
+    sc.lineTo(ig + 5, 0);
+    sc.lineTo(ig, 7);
+    sc.fill();
 }
 
 const surgu = $("an");
@@ -816,10 +839,9 @@ for (const k of document.querySelectorAll("[data-f]")) k.addEventListener("click
 $("artcili").addEventListener("change", () => filtreSec({ artcili: $("artcili").checked }));
 $("temizle").addEventListener("click", () => {
     filtre = { ...BOS_FILTRE };
-    if (ana) filtreSec({});
-    else donemSec("24s");
+    donemSec("24s");
 });
-$("uygula").addEventListener("click", () => sekmeSec("deprem"));
+$("uygula").addEventListener("click", () => sayfaKapat());
 $("filtreler").addEventListener("submit", (e) => e.preventDefault());
 $("sekme").addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -832,26 +854,49 @@ $("tum").addEventListener("click", () => {
     else if (il >= 0) harita.ileGit(il, pay());
     else harita.tumu();
 });
-const fayYaz = (acik) => {
-    $("fay").setAttribute("aria-pressed", acik);
-    harita?.fayGoster(acik);
-};
-$("fay").addEventListener("click", () => {
-    const acik = $("fay").getAttribute("aria-pressed") !== "true";
-    try { localStorage.setItem("deprem-fay", acik ? "1" : "0"); } catch (e) { /* kaydedilemedi */ }
-    fayYaz(acik);
+
+// Geniş ekranda her filtre kendi düğmesinin altında, telefonda hepsi alttan açılan sayfada durur.
+function alanKapat(odak) {
+    const b = document.querySelector('.ac[aria-expanded="true"]');
+    if (!b) return false;
+    b.setAttribute("aria-expanded", "false");
+    if (odak) b.focus();
+    return true;
+}
+for (const b of document.querySelectorAll(".ac")) b.addEventListener("click", () => {
+    const acik = b.getAttribute("aria-expanded") === "true";
+    alanKapat();
+    b.setAttribute("aria-expanded", String(!acik));
 });
-try { if (localStorage.getItem("deprem-fay") === "0") $("fay").setAttribute("aria-pressed", "false"); } catch (e) { /* depo kapalı */ }
+document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".alan")) alanKapat();
+    if (!e.target.closest("#filtreler, #filtreAc")) sayfaKapat();
+});
+function sayfaKapat() {
+    if (!kok.classList.contains("filtreAcik")) return false;
+    kok.classList.remove("filtreAcik");
+    $("filtreAc").setAttribute("aria-expanded", "false");
+    $("filtreAc").focus();
+    return true;
+}
+$("filtreAc").addEventListener("click", () => {
+    kok.classList.add("filtreAcik");
+    $("filtreAc").setAttribute("aria-expanded", "true");
+    $("filtreKapat").focus();
+});
+$("filtreKapat").addEventListener("click", sayfaKapat);
+$("bilgiAc").addEventListener("click", () => $("bilgi").showModal());
 $("arti").addEventListener("click", () => harita?.yakinlas(1.6));
 $("eksi").addEventListener("click", () => harita?.yakinlas(1 / 1.6));
 addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !harita) return;
+    if (e.key !== "Escape" || !harita || $("bilgi").open) return;
+    if (alanKapat(true) || sayfaKapat()) return;
     if (secili && secili !== ana) kartKapat();
     else geri();
 });
 
 const kok = document.documentElement;
-const temaYaz = () => { $("tema").textContent = kok.dataset.theme === "dark" ? "Açık tema" : "Koyu tema"; };
+const temaYaz = () => { $("tema").title = $("tema").ariaLabel = kok.dataset.theme === "dark" ? "Açık temaya geç" : "Koyu temaya geç"; };
 $("tema").addEventListener("click", () => {
     kok.dataset.theme = kok.dataset.theme === "dark" ? "light" : "dark";
     try { localStorage.setItem("theme", kok.dataset.theme); } catch (e) { /* kaydedilemedi */ }
@@ -900,7 +945,6 @@ harita = new Harita($("tuval"), sinirlar, {
 });
 json("fay.json").then((f) => {
     harita.fayYukle(f);
-    fayYaz($("fay").getAttribute("aria-pressed") === "true");
 });
 document.fonts?.ready.then(() => harita.ciz());
 goster();
