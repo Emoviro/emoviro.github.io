@@ -1,5 +1,5 @@
 import { KAYNAKLAR, eslestir, grupla, pencereMs, uzaklikKm } from "./veri.js";
-import { BOS, SECME, secmeCoz, yilCoz } from "./arsiv.js";
+import { BOS, SECME, ikiliAl, secmeCoz, yilCoz } from "./arsiv.js";
 import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, denizAdi, ilNo } from "./bolge.js";
 import { araAl, emscAkis, kayitlariAl } from "./kaynak.js";
 import { Harita, konum, py, sinifi, yasi } from "./harita.js";
@@ -175,6 +175,9 @@ function yenile() {
         const yeni = canli.filter((d) => Date.now() - d.t < SAAT && d.kayitlar && !d.kayitlar.some((k) => bilinen.has(k.id)));
         goster();
         if (an === null) for (const d of yeni) if (adaylar().gorunen.includes(d)) harita.halka(d);
+        // Hissedilebilecek büyüklükte ve haritada görünen yeni deprem ekranda da yazar; basınca açılır.
+        const buyuk = yeni.filter((d) => d.mag >= 3 && adaylar().gorunen.includes(d)).at(-1);
+        if (buyuk && an === null && !hikaye && !derin?.acik) bildir(`Yeni deprem: ${sayiB.format(buyuk.mag)} ${yerYaz(buyuk)}${ilkOlcum(buyuk) ? ", EMSC ilk ölçümü" : ""}`, () => { harita.goster(buyuk); sec(buyuk); });
         if (yeni.length) $("duyuru").textContent = `Yeni deprem: ${yerYaz(yeni.at(-1))}, ${sayiB.format(yeni.at(-1).mag)}`;
     } else goster();
 }
@@ -218,9 +221,7 @@ const inen = new Map();
 function yilAl(y) {
     if (!inen.has(y.yil)) {
         inen.set(y.yil, (async () => {
-            const r = await fetch(`arsiv/${y.yil}.bin`);
-            if (!r.ok) throw new Error(`${y.yil}: ${r.status}`);
-            const l = yilCoz(await r.arrayBuffer(), y.ilk).map((d) => tasan.get(d.no) || secmeNo.get(d.no) || konum(Object.assign(d, { ana: null })));
+            const l = yilCoz(await ikiliAl(y.yil), y.ilk).map((d) => tasan.get(d.no) || secmeNo.get(d.no) || konum(Object.assign(d, { ana: null })));
             for (const d of l) if (d.anaNo !== undefined && d.anaNo !== BOS) d.ana = tasan.get(d.anaNo) || secmeNo.get(d.anaNo) || l[d.anaNo - y.ilk];
             yillar.set(y.yil, l);
             surum++;
@@ -259,9 +260,12 @@ function altSinir(l, t) {
 }
 function* aralikta(bas, son) {
     for (const y of dizin.yillar) {
+        if (yilBasi(y.yil) > son || yilBasi(y.yil + 1) <= bas) continue;
         const l = yillar.get(y.yil);
-        if (!l || yilBasi(y.yil) > son || yilBasi(y.yil + 1) <= bas) continue;
-        for (let i = altSinir(l, bas); i < l.length && l[i].t <= son; i++) yield l[i];
+        // İnmekte olan yılın yerini 4 ve üzeri depremleri tutar; harita beklerken boş kalmaz.
+        if (!l && !yukleniyor) continue;
+        const [k, bit] = l ? [l, son] : [secme, Math.min(son, yilBasi(y.yil + 1) - 1)];
+        for (let i = altSinir(k, l ? bas : Math.max(bas, yilBasi(y.yil))); i < k.length && k[i].t <= bit; i++) yield k[i];
     }
     for (let i = altSinir(canli, bas); i < canli.length && canli[i].t <= son; i++) yield canli[i];
 }
@@ -301,7 +305,7 @@ function gecer(d) {
 let bellek = {};
 let kare = 0;                 // süren oynatmanın çizim isteği
 function adaylar() {
-    const anahtar = [surum, il, nokta?.lat, nokta?.lon, hikaye?.h.id, donem, JSON.stringify(filtre), filtre.enCok, filtre.derCok, sure, ana?.t, Math.floor(Date.now() / 15e3)].join();
+    const anahtar = [surum, Boolean(yukleniyor), il, nokta?.lat, nokta?.lon, hikaye?.h.id, donem, JSON.stringify(filtre), filtre.enCok, filtre.derCok, sure, ana?.t, Math.floor(Date.now() / 15e3)].join();
     if (bellek.anahtar === anahtar) return bellek;
     const [bas, son] = dizin ? aralik() : [0, 0];
     const zamanli = [];
@@ -854,11 +858,11 @@ async function paylas(e) {
 }
 
 let bildirimSil = 0;
-function bildir(m) {
-    $("bildirim").textContent = m;
+function bildir(m, ac) {
+    $("bildirim").replaceChildren(ac ? el("button", { type: "button", textContent: m, onclick() { $("bildirim").hidden = true; ac(); } }) : m);
     $("bildirim").hidden = false;
     clearTimeout(bildirimSil);
-    bildirimSil = setTimeout(() => { $("bildirim").hidden = true; }, 4000);
+    bildirimSil = setTimeout(() => { $("bildirim").hidden = true; }, ac ? 12000 : 4000);
 }
 
 function siraSec(s) {
@@ -1395,10 +1399,7 @@ const json = async (u) => {
 };
 
 let harita = null;
-const [sinirlar, arsivDizini, secmeTampon] = await Promise.all([json("harita.json"), json("arsiv/dizin.json"), fetch("arsiv/secme.bin").then((y) => {
-    if (!y.ok) throw new Error(`secme.bin: ${y.status}`);
-    return y.arrayBuffer();
-})]);
+const [sinirlar, arsivDizini, secmeTampon] = await Promise.all([json("harita.json"), json("arsiv/dizin.json"), ikiliAl("secme")]);
 illerAd = sinirlar.il.map((u) => u.ad);
 bolgeBul = bolgeBulucu(sinirlar);
 dizinKur(arsivDizini, secmeTampon);

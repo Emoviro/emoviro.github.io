@@ -3,6 +3,7 @@
 // İki katalogda da olan depremde EMSC kaydı kalır; USGS moment büyüklüğü (Mw) vermişse büyüklük ondan alınır,
 // çünkü EMSC'nin eski kayıtları büyük depremleri küçük gösterir (17 Ağustos 1999 için 6,3).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import { SINIR, grupla, pencereMs, uzaklikKm } from "./veri.js";
 import { BOS, BOY, BOYLAM, DERINLIK_YOK, ENLEM, SECME, SIFIR } from "./arsiv.js";
 import { YURT_DISI, bolgeBulucu, ilNo } from "./bolge.js";
@@ -123,7 +124,7 @@ for (let i = 0; i < l.length;) {
     while (j < l.length && yil(l[j].t) === y) j++;
     const n = j - i;
     const b = sutunla(Array.from({ length: n }, (_, k) => i + k));
-    writeFileSync(new URL(`${y}.bin`, klasor), b);
+    writeFileSync(new URL(`${y}.gz`, klasor), gzipSync(b, { level: 9 }));
     yillar.push({ yil: y, ilk: i, n });
     i = j;
 }
@@ -149,7 +150,7 @@ for (const d of l) {
 }
 // Geçmiş özeti ve 4+ görünümler yıl dosyalarını indirmeden açılsın diye ayrıca yazılır.
 const secme = l.flatMap((d, i) => (d.mag >= SECME ? [i] : []));
-writeFileSync(new URL("secme.bin", klasor), Buffer.concat([Buffer.from(Uint32Array.from(secme).buffer), sutunla(secme)]));
+writeFileSync(new URL("secme.gz", klasor), gzipSync(Buffer.concat([Buffer.from(Uint32Array.from(secme).buffer), sutunla(secme)]), { level: 9 }));
 writeFileSync(new URL("dizin.json", klasor), JSON.stringify({
     kaynak: "EMSC-CSEM, https://www.seismicportal.eu, CC BY 4.0; USGS, https://earthquake.usgs.gov", son: SON, yillar, tasan, iller
 }));

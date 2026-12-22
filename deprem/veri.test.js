@@ -1,4 +1,5 @@
 // node deprem/veri.test.js
+import { gunzipSync } from "node:zlib";
 import assert from "node:assert/strict";
 import { HIKAYELER } from "./hikaye.js";
 import { kirp, yuzdelik } from "./derinlik.js";
@@ -99,7 +100,7 @@ assert.equal(bolge(33, 43), ACIK_DENIZ);
 // Arşiv
 const dizin = JSON.parse(readFileSync(new URL("arsiv/dizin.json", import.meta.url)));
 const oku = (y) => {
-    const b = readFileSync(new URL(`arsiv/${y}.bin`, import.meta.url));
+    const b = gunzipSync(readFileSync(new URL(`arsiv/${y}.gz`, import.meta.url)));
     return yilCoz(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), dizin.yillar.find((x) => x.yil === y).ilk);
 };
 const o2023 = oku(2023);
@@ -112,7 +113,7 @@ assert.ok(maras.artci > 4000 && o2023.filter((d) => d.anaNo === maras.no).length
 assert.ok(dizin.tasan.some((d) => d[0] === maras.no));
 
 // Seçme: 4 ve üzeri depremler, ana depremleriyle birlikte
-const sb = readFileSync(new URL("arsiv/secme.bin", import.meta.url));
+const sb = gunzipSync(readFileSync(new URL("arsiv/secme.gz", import.meta.url)));
 const secme = secmeCoz(sb.buffer.slice(sb.byteOffset, sb.byteOffset + sb.length));
 const secmeNo = new Set(secme.map((d) => d.no));
 assert.ok(secme.every((d) => d.mag >= SECME && (d.anaNo === BOS || secmeNo.has(d.anaNo))));

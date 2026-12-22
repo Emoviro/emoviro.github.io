@@ -3,7 +3,7 @@
 // sarsinti/dizin.json ile deprem başına bir sarsinti/<t>.gz yazar. Ara klasördeki dosyalar yeniden indirilmez.
 // Vekil sunucu arkasında NODE_USE_ENV_PROXY=1 gerekir.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { secmeCoz } from "./arsiv.js";
 import { bolgeBulucu } from "./bolge.js";
 import { EN_AZ, izgaraOku } from "./izgara.js";
@@ -27,7 +27,7 @@ async function sakla(ad, uret) {
 mkdirSync(ara, { recursive: true });
 const liste = await sakla("liste.json", async () => JSON.stringify(JSON.parse(await al(`${SORGU}starttime=1900-01-01&minmagnitude=5.5&minlatitude=34.5&maxlatitude=43&minlongitude=24.5&maxlongitude=46&producttype=shakemap`)).features));
 const dizin = JSON.parse(readFileSync(`${burada}arsiv/dizin.json`, "utf8"));
-const tampon = readFileSync(`${burada}arsiv/secme.bin`);
+const tampon = gunzipSync(readFileSync(`${burada}arsiv/secme.gz`));
 const secme = secmeCoz(tampon.buffer.slice(tampon.byteOffset, tampon.byteOffset + tampon.byteLength));
 const bolgeBul = bolgeBulucu(JSON.parse(readFileSync(`${burada}harita.json`, "utf8")));
 

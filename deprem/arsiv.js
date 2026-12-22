@@ -1,4 +1,4 @@
-// Geçmiş depremler: arsiv/dizin.json ve yıl başına bir ikili dosya. Dosyaları arsiv-yap.js üretir.
+// Geçmiş depremler: arsiv/dizin.json ve yıl başına gzip ile sıkıştırılmış bir ikili dosya. Dosyaları arsiv-yap.js üretir.
 // Yıl dosyası sütun sütundur (little-endian): t u32 (1900'den beri saniye), ana u32 (ana depremin sırası, yoksa BOS),
 // enlem u16, boylam u16, artçı sayısı u16, büyüklük u8 (x10), derinlik u8 (km), bölge kodu u8, kaynak u8 (0 EMSC, 1 USGS).
 export const BOS = 0xffffffff;
@@ -8,7 +8,13 @@ export const BOYLAM = { bas: 20, kat: 2000 };
 export const DERINLIK_YOK = 255;
 export const BOY = 18;
 
-// secme.bin: 4 ve üzeri bütün depremler. Başında arşiv sıraları (u32), ardından yıl dosyasıyla aynı sütunlar.
+export async function ikiliAl(ad) {
+    const r = await fetch(`arsiv/${ad}.gz`);
+    if (!r.ok) throw new Error(`arsiv/${ad}: ${r.status}`);
+    return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+
+// secme.gz: 4 ve üzeri bütün depremler. Başında arşiv sıraları (u32), ardından yıl dosyasıyla aynı sütunlar.
 // Ana deprem artçısından küçük olamayacağı için her artçının ana depremi de içindedir.
 export const SECME = 4;
 export function secmeCoz(tampon) {
