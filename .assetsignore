@@ -7,3 +7,4 @@ node_modules
 .wrangler
 *.test.js
 sunucu.js
+arsiv-yap.js

@@ -11,6 +11,12 @@ export async function kayitlariAl(saat) {
     return y.json();
 }
 
+export async function araAl() {
+    const y = await fetch(`${API}?ara`, { signal: AbortSignal.timeout(40e3) });
+    if (!y.ok) throw new Error(`${y.status}`);
+    return y.json();
+}
+
 // Kopunca artan aralıklarla yeniden bağlanır.
 export function emscAkis(kayit) {
     let bekle = 5e3;

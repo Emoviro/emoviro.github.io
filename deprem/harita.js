@@ -9,7 +9,13 @@ const ONCE = ["İstanbul", "Ankara", "İzmir", "Antalya", "Adana", "Diyarbakır"
     "Samsun", "Konya", "Gaziantep", "Malatya", "Sivas", "Kayseri", "Bursa", "Balıkesir", "Denizli", "Muğla",
     "Hatay", "Şanlıurfa", "Eskişehir", "Kastamonu", "Çanakkale", "Kütahya", "Manisa", "Elâzığ", "Kahramanmaraş"];
 
-export const yaricap = (mag) => Math.max(2.6, 1.9 * 1.62 ** mag);
+const SAAT = 3600e3;
+// 0: son 1 saat, 1: 1-6 saat, 2: 6-24 saat, 3: daha eski
+export const yasi = (t, an) => (an - t < SAAT ? 0 : an - t < 6 * SAAT ? 1 : an - t < 24 * SAAT ? 2 : 3);
+export const konum = (d) => { d.x = px(d.lon); d.y = py(d.lat); return d; };
+
+// 5'ten sonra daha yavaş büyür, yoksa 7'lik bir deprem bütün ili kapatır.
+export const yaricap = (mag) => (mag > 5 ? 21.2 + (mag - 5) * 9 : Math.max(2.6, 1.9 * 1.62 ** mag));
 
 function yol(parcalar) {
     const p = new Path2D();
@@ -21,10 +27,12 @@ function yol(parcalar) {
 }
 
 export class Harita {
-    constructor(tuval, veri, secildi) {
+    // olay: { secildi(deprem), ilSecildi(no), uzerinde(deprem | {fay} | {il} | null, x, y), varinca(), boyut(kat) }
+    constructor(tuval, veri, olay) {
         this.tuval = tuval;
         this.c = tuval.getContext("2d");
-        this.secildi = secildi;
+        this.olay = olay;
+        veri.il.forEach((u, no) => { u.no = no; });
         this.ulke = yol(veri.ulke.flatMap((u) => u.h));
         this.il = yol(veri.il.flatMap((u) => u.h));
         this.gol = yol(veri.gol);
@@ -38,6 +46,10 @@ export class Harita {
         }
         this.ulkeler = veri.ulke.filter((u) => u.ad && u.n);
         this.noktalar = [];
+        this.rozetler = [];
+        this.an = 0;
+        this.seciliIl = -1;
+        this.ilUstte = -1;
         this.halkalar = new Map();
         this.secili = null;
         this.renk = {};
@@ -49,7 +61,7 @@ export class Harita {
 
     renkOku() {
         const s = getComputedStyle(this.tuval);
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart"])
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "il", "vurgu", "vurguCizgi"])
             this.renk[a] = s.getPropertyValue("--" + a).trim();
         this.font = s.fontFamily;
         this.ciz();
@@ -143,24 +155,47 @@ export class Harita {
         this.ciz();
     }
 
-    // Noktanın içinde kaldığı il; Türkiye dışında boş döner.
-    ilBul(lon, lat) {
-        const c = this.c;
-        c.setTransform(1, 0, 0, 1, 0, 0);
-        for (const u of this.iller) {
-            if (c.isPointInPath(u.yol, px(lon), py(lat))) return u.ad;
-        }
-        return "";
+    // Ekrandaki noktanın içinde kaldığı ilin sırası, yoksa -1.
+    ilBul(ex, ey) {
+        const x = this.x + (ex - this.w / 2) / this.k;
+        const y = this.y + (ey - this.h / 2) / this.k;
+        this.c.setTransform(1, 0, 0, 1, 0, 0);
+        return this.iller.find((u) => x >= u.kutu[0] && x <= u.kutu[2] && y >= u.kutu[1] && y <= u.kutu[3] && this.c.isPointInPath(u.yol, x, y))?.no ?? -1;
+    }
+
+    // Seçilen il dışında kalanlar soluklaşır. -1: Türkiye'nin tamamı.
+    ilSec(no) {
+        this.seciliIl = no;
+        this.ilUstte = -1;
+        this.ciz();
+    }
+
+    ilVurgula(no) {
+        if (this.ilUstte === no) return;
+        this.ilUstte = no;
+        this.ciz();
     }
 
     // Verilen depremlerin hepsi görünecek kadar yaklaşır. pay: kartın kapladığı kenarlar.
     sigdir(depremler, pay) {
-        const xs = depremler.map((d) => px(d.lon));
-        const ys = depremler.map((d) => py(d.lat));
-        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const k = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const d of depremler) {
+            k[0] = Math.min(k[0], d.x);
+            k[1] = Math.min(k[1], d.y);
+            k[2] = Math.max(k[2], d.x);
+            k[3] = Math.max(k[3], d.y);
+        }
+        this.kutuyaGit(k, pay, 10);
+    }
+
+    ileGit(no, pay) {
+        this.kutuyaGit(this.iller.find((u) => u.no === no).kutu, pay, 16);
+    }
+
+    kutuyaGit([x0, y0, x1, y1], pay, enCok) {
         const g = this.w - pay.sol - pay.sag;
         const v = this.h - pay.ust - pay.alt;
-        const k = Math.min(Math.max(Math.min(g / (x1 - x0 || 0.01), v / (y1 - y0 || 0.01)), this.enAz), this.enAz * 10);
+        const k = Math.min(Math.max(Math.min(g / (x1 - x0 || 0.01), v / (y1 - y0 || 0.01)), this.enAz), this.enAz * enCok);
         this.git((x0 + x1) / 2 + (pay.sag - pay.sol) / 2 / k, (y0 + y1) / 2 + (pay.alt - pay.ust) / 2 / k, k);
     }
 
@@ -186,7 +221,7 @@ export class Harita {
             this.sinirla();
             this.ciz();
             if (f < 1) requestAnimationFrame(adim);
-            else this.varinca?.();
+            else this.olay.varinca?.();
         };
         adim();
     }
@@ -195,8 +230,8 @@ export class Harita {
     goster(d) {
         const [a, b] = this.ekran(d.lon, d.lat);
         if (a > 40 && b > 40 && a < this.w - 40 && b < this.h - 40) return;
-        this.x = px(d.lon);
-        this.y = py(d.lat);
+        this.x = d.x;
+        this.y = d.y;
         this.sinirla();
         this.ciz();
     }
@@ -211,16 +246,20 @@ export class Harita {
         kart.classList.toggle("yukari", x > k.left - 12 && x < k.right + 12 && b + t.top > k.top - 12);
     }
 
-    // noktalar: { d, yas } ; yas 0 yeni, 1 orta, 2 eski
-    ayarla(noktalar, secili) {
-        this.noktalar = [...noktalar].sort((a, b) => b.d.mag - a.d.mag);
+    // noktalar: büyükten küçüğe sıralı depremler (x, y: konum()). an: bu andan sonrakiler çizilmez.
+    // rozet: artçı sayıları yazılsın mı. renkli: ne kadar yeni olduğu renkle gösterilsin mi
+    ayarla(noktalar, { secili = null, an, rozet, renkli }) {
+        this.noktalar = noktalar;
         this.secili = secili;
+        this.an = an;
+        this.rozet = rozet;
+        this.renkli = renkli;
         this.ciz();
     }
 
-    halka(id) {
+    halka(d) {
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        this.halkalar.set(id, performance.now());
+        this.halkalar.set(d, performance.now());
         this.ciz();
     }
 
@@ -248,8 +287,20 @@ export class Harita {
         c.stroke(this.il);
         c.fillStyle = renk.kara;
         c.fill(this.il);
-        c.lineWidth = 0.8 / k;
-        c.strokeStyle = renk.sinir;
+        const secim = this.iller.find((u) => u.no === this.seciliIl);
+        if (secim) {
+            c.fillStyle = renk.komsu;
+            c.fill(this.il);
+            c.fillStyle = renk.kara;
+            c.fill(secim.yol);
+        }
+        const ustte = this.ilUstte !== this.seciliIl && this.iller.find((u) => u.no === this.ilUstte);
+        if (ustte) {
+            c.fillStyle = renk.vurgu;
+            c.fill(ustte.yol);
+        }
+        c.lineWidth = 1 / k;
+        c.strokeStyle = renk.il;
         c.stroke(this.il);
         c.fillStyle = renk.deniz;
         c.fill(this.gol);
@@ -267,6 +318,11 @@ export class Harita {
                 c.lineWidth = 4.5 / k;
                 for (const f of this.faylar) if (f === this.vurgulu || (f.ad && f.ad === this.vurgulu.ad)) c.stroke(f.yol);
             }
+        }
+        if (secim || ustte) {
+            c.lineWidth = 2.2 / k;
+            c.strokeStyle = renk.vurguCizgi;
+            for (const u of [ustte, secim]) if (u) c.stroke(u.yol);
         }
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.depremler();
@@ -339,22 +395,26 @@ export class Harita {
         c.letterSpacing = "0px";
     }
 
-    // Kapalı artçı gruplarının sayıları. Önce büyük depreme yer verilir, il adları bunlardan kaçar.
+    // Kapalı artçı gruplarının sayıları. İl adları bunlardan kaçar.
     rozetYerlestir() {
         const { c } = this;
         this.rozetler = [];
         c.font = `600 12px ${this.font}`;
-        for (const n of this.noktalar.filter((x) => x.artci).sort((a, b) => b.d.mag - a.d.mag)) {
-            const [a, b] = this.ekran(n.d.lon, n.d.lat);
+        if (!this.rozet) return;
+        // Görünen en büyük depremlerden başlar; yakınlaştıkça küçüklere de yer açılır.
+        for (const d of this.noktalar) {
+            if (this.rozetler.length >= 14) break;
+            if (!d.artci) continue;
+            const [a, b] = this.yeri(d);
             if (a < 0 || b < 0 || a > this.w || b > this.h) continue;
-            const r = yaricap(n.d.mag) * this.kat * 0.72;
-            const ad = `+${n.artci}`;
+            const r = yaricap(d.mag) * this.kat * 0.72;
+            const ad = `+${d.artci.toLocaleString("tr-TR")}`;
             const g = c.measureText(ad).width + 12;
             for (const [x, y] of [[a + r, b - r - 9], [a + r, b + r - 9], [a - r - g, b - r - 9], [a - r - g, b + r - 9], [a - g / 2, b - 9]]) {
                 const q = [x, y, x + g, y + 18];
                 if (q[0] < 2 || q[2] > this.w - 2 || q[1] < 2 || q[3] > this.h - 2) continue;
                 if (this.rozetler.some(({ kutu: o }) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue;
-                this.rozetler.push({ d: n.d, ad, kutu: q });
+                this.rozetler.push({ d, ad, kutu: q });
                 break;
             }
         }
@@ -375,46 +435,65 @@ export class Harita {
         }
     }
 
+    yeri(d) {
+        return [(d.x - this.x) * this.k + this.w / 2, (d.y - this.y) * this.k + this.h / 2];
+    }
+
     depremler() {
-        const { c, renk } = this;
+        const { c, renk, an } = this;
         const tonlar = [renk.yeni, renk.orta, renk.eski, renk.sonuk];
-        const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1);
+        const n = this.noktalar.length;
+        const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1) * (n > 4000 ? 0.55 : n > 500 ? 0.75 : 1);
+        if (this.kat !== buyut) this.olay.boyut(buyut);
         this.kat = buyut;
         let secili = null;
         const simdi = performance.now();
-        // Eskiler altta, yeniler üstte.
+        // On binlerce depremde küçükler çerçevesiz kare olarak çizilir, yoksa harita takılır.
+        const kalabalik = n > 4000;
+        const izgaraEn = (this.w >> 1) + 2;
+        const izgara = kalabalik ? new Uint8Array(izgaraEn * ((this.h >> 1) + 2)) : null;
+        const kova = [[], [], [], []];
+        c.fillStyle = renk.sonuk;
+        for (const d of this.noktalar) {
+            if (d.t > an) continue;
+            const [a, b] = this.yeri(d);
+            const r = yaricap(d.mag) * buyut;
+            if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
+            const yas = this.renkli ? yasi(d.t, an) : 3;
+            if (kalabalik && yas === 3 && d.mag < 3.5 && d !== this.secili) {
+                // Aynı 2 piksellik göze düşenlerden ilki, yani en büyüğü çizilir.
+                const goz = (b >> 1) * izgaraEn + (a >> 1);
+                if (izgara[goz]) continue;
+                izgara[goz] = 1;
+                c.fillRect(a - r * 0.6, b - r * 0.6, r * 1.2, r * 1.2);
+            } else kova[yas].push([d, a, b, r]);
+        }
+        // Eskiler altta, yeniler üstte; aynı yaşta büyükler altta.
+        c.lineWidth = 1;
         for (const yas of [3, 2, 1, 0]) {
-            for (const n of this.noktalar) {
-                if (n.yas !== yas) continue;
-                const [a, b] = this.ekran(n.d.lon, n.d.lat);
-                const r = yaricap(n.d.mag) * buyut;
-                if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
+            for (const [d, a, b, r] of kova[yas]) {
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
-                c.globalAlpha = 0.9;
+                c.globalAlpha = yas === 3 ? 0.75 : 0.9;
                 c.fillStyle = tonlar[yas];
                 c.fill();
                 c.globalAlpha = 1;
-                c.lineWidth = 1;
                 c.strokeStyle = renk.halka;
                 c.stroke();
-                c.globalAlpha = 1;
-                if (n.d.id === this.secili) secili = [a, b, r];
-                const t0 = this.halkalar.get(n.d.id);
-                if (t0 !== undefined) {
-                    const f = (simdi - t0) / 2200;
-                    if (f >= 1) this.halkalar.delete(n.d.id);
-                    else {
-                        c.beginPath();
-                        c.arc(a, b, r + 34 * (1 - (1 - f) ** 3), 0, 7);
-                        c.globalAlpha = 1 - f;
-                        c.lineWidth = 2;
-                        c.strokeStyle = renk.yeni;
-                        c.stroke();
-                        c.globalAlpha = 1;
-                    }
-                }
+                if (d === this.secili) secili = [a, b, r];
             }
+        }
+        for (const [d, t0] of this.halkalar) {
+            const f = (simdi - t0) / 2200;
+            if (f >= 1) { this.halkalar.delete(d); continue; }
+            const [a, b] = this.yeri(d);
+            c.beginPath();
+            c.arc(a, b, yaricap(d.mag) * buyut + 34 * (1 - (1 - f) ** 3), 0, 7);
+            c.globalAlpha = 1 - f;
+            c.lineWidth = 2;
+            c.strokeStyle = renk.yeni;
+            c.stroke();
+            c.globalAlpha = 1;
         }
         if (secili) {
             c.beginPath();
@@ -423,10 +502,7 @@ export class Harita {
             c.strokeStyle = renk.ink;
             c.stroke();
         }
-        if (this.halkalar.size) {
-            for (const [id, t] of this.halkalar) if (simdi - t > 2200) this.halkalar.delete(id);
-            this.ciz();
-        }
+        if (this.halkalar.size) this.ciz();
     }
 
     bul(ex, ey, pay) {
@@ -434,10 +510,11 @@ export class Harita {
         if (z) return z.d;
         let en = null;
         let enD = Infinity;
-        for (const n of this.noktalar) {
-            const [a, b] = this.ekran(n.d.lon, n.d.lat);
+        for (const d of this.noktalar) {
+            if (d.t > this.an) continue;
+            const [a, b] = this.yeri(d);
             const m = Math.hypot(a - ex, b - ey);
-            if (m <= yaricap(n.d.mag) * this.kat + pay && m < enD) { en = n.d; enD = m; }
+            if (m <= yaricap(d.mag) * this.kat + pay && m < enD) { en = d; enD = m; }
         }
         return en;
     }
@@ -451,7 +528,7 @@ export class Harita {
         t.addEventListener("pointerdown", (e) => {
             this.gecis = null;
             this.fayVurgula(null);
-            this.uzerinde?.(null);
+            this.olay.uzerinde(null);
             t.setPointerCapture(e.pointerId);
             parmak.set(e.pointerId, yer(e));
             if (parmak.size === 1) gezdi = 0;
@@ -462,11 +539,13 @@ export class Harita {
             const o = parmak.get(e.pointerId);
             if (!o) {
                 const d = this.bul(a, b, 4);
-                const f = d ? null : this.fayBul(a, b, 7);
-                t.style.cursor = d ? "pointer" : f ? "help" : "grab";
+                const f = d ? null : this.fayBul(a, b, 5);
+                const il = d ? -1 : this.ilBul(a, b);
+                t.style.cursor = d || (il >= 0 && il !== this.seciliIl) ? "pointer" : "grab";
                 if (e.pointerType === "mouse") {
                     this.fayVurgula(f);
-                    this.uzerinde?.(f ? { fay: f } : d, a, b);
+                    this.ilVurgula(il);
+                    this.olay.uzerinde(d || (f ? { fay: f } : il >= 0 && il !== this.seciliIl ? { il } : null), a, b);
                 }
                 return;
             }
@@ -489,23 +568,28 @@ export class Harita {
         t.addEventListener("pointerleave", (e) => {
             if (e.pointerType !== "mouse") return;
             this.fayVurgula(null);
-            this.uzerinde?.(null);
+            this.ilVurgula(-1);
+            this.olay.uzerinde(null);
         });
         const birak = (e) => {
-            if (!parmak.delete(e.pointerId)) return;
+            if (!parmak.delete(e.pointerId)) return undefined;
             aralik = 0;
             if (e.type === "pointerup" && gezdi < 5 && !parmak.size) {
                 const [a, b] = yer(e);
                 const dokunma = e.pointerType === "touch";
-                const d = this.bul(a, b, dokunma ? 14 : 5);
-                // Dokunmatik ekranda fay bilgisi basınca çıkar.
-                const f = d ? null : this.fayBul(a, b, dokunma ? 14 : 7);
-                if (dokunma) {
+                // Türkiye görünümünde parmak payı küçüktür, yoksa ile basmak zorlaşır.
+                const d = this.bul(a, b, dokunma ? (this.seciliIl < 0 ? 5 : 14) : 5);
+                if (d) return this.olay.secildi(d);
+                // Dokunmatik ekranda fay bilgisi, il seçiliyken faya basınca çıkar.
+                const f = dokunma && this.seciliIl >= 0 ? this.fayBul(a, b, 12) : null;
+                if (f) {
                     this.fayVurgula(f);
-                    this.uzerinde?.(f && { fay: f }, a, b);
+                    this.olay.uzerinde({ fay: f }, a, b);
+                    return undefined;
                 }
-                if (!f) this.secildi(d);
+                this.olay.ilSecildi(this.ilBul(a, b));
             }
+            return undefined;
         };
         t.addEventListener("pointerup", birak);
         t.addEventListener("pointercancel", birak);

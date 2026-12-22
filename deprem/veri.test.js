@@ -1,6 +1,9 @@
 // node deprem/veri.test.js
 import assert from "node:assert/strict";
-import { afadKaydi, kandilliListesi, emscKaydi, eslestir, yerAdi, artciGruplari, pencereKm, pencereMs } from "./veri.js";
+import { readFileSync } from "node:fs";
+import { yilCoz } from "./arsiv.js";
+import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, ilNo } from "./bolge.js";
+import { afadKaydi, kandilliListesi, emscKaydi, eslestir, yerAdi, grupla, pencereKm, pencereMs } from "./veri.js";
 
 const satir = (gun, saat, lon, lat, mag, yer, nitelik = "İlksel") =>
     `${gun.replaceAll("-", ".")} ${saat}  ${lat.toFixed(4)}   ${lon.toFixed(4)}        7.0      -.-  ${mag.toFixed(1)}  -.-   ${yer.padEnd(48)}  ${nitelik}`;
@@ -74,9 +77,35 @@ const ana = dep("ana", 1, 43.8, 38.9, 5.7);
 const buyukArtci = dep("buyuk", 2, 43.9, 38.95, 5.4);
 const artci = dep("artci", 3, 43.9, 38.95, 1.4);
 const uzak = dep("uzak", 2, 28, 39, 2);
-const kucukAna = dep("kucuk", 2, 30, 39, 3.9);
-const komsu = dep("komsu", 3, 30, 39, 1);
-// Büyük artçı kendi grubunu kurmaz; önceki, uzak ve 4'ten küçük bir depremin yanındaki kayıtlar gruba girmez.
-const gr = artciGruplari([artci, kucukAna, once, uzak, komsu, buyukArtci, ana]);
-assert.deepEqual([...gr], [[ana, [buyukArtci, artci]]]);
+const komsu = dep("komsu", 3, 28, 39, 1);
+// Büyük artçı kendi grubunu kurmaz; önceki ve uzak depremler gruba girmez. Küçük depremin de artçısı olabilir.
+const dizi = [once, ana, buyukArtci, uzak, artci, komsu];
+assert.deepEqual([...grupla(dizi)], [-1, -1, 1, -1, 1, 3]);
+
+// İl sınırları
+const bolge = bolgeBulucu(JSON.parse(readFileSync(new URL("harita.json", import.meta.url))));
+const iller = JSON.parse(readFileSync(new URL("harita.json", import.meta.url))).il.map((u) => u.ad);
+assert.equal(iller[bolge(32.85, 39.93)], "Ankara");
+assert.equal(iller[bolge(43.8, 38.95)], "Van");
+assert.equal(bolge(23.72, 37.98), YURT_DISI); // Atina
+assert.equal(bolge(44.4, 33.3), YURT_DISI); // Bağdat
+// 30 Ekim 2020 depremi Sisam ile İzmir arasında, denizdedir.
+const izmir = bolge(26.79, 37.9);
+assert.ok(izmir >= ACIK && iller[ilNo(izmir)] === "İzmir");
+assert.equal(bolge(33, 43), ACIK_DENIZ);
+
+// Arşiv
+const dizin = JSON.parse(readFileSync(new URL("arsiv/dizin.json", import.meta.url)));
+const oku = (y) => {
+    const b = readFileSync(new URL(`arsiv/${y}.bin`, import.meta.url));
+    return yilCoz(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), dizin.yillar.find((x) => x.yil === y).ilk);
+};
+const o2023 = oku(2023);
+const izmit = oku(1999).reduce((x, d) => (d.mag > x.mag ? d : x));
+assert.deepEqual([izmit.mag, izmit.usgs, iller[ilNo(izmit.bolge)]], [7.6, true, "Kocaeli"]); // EMSC'de 6,3
+assert.equal(Math.max(...oku(1939).map((d) => d.mag)), 7.8); // Erzincan
+const maras = o2023.reduce((x, d) => (d.mag > x.mag ? d : x));
+assert.equal(new Date(maras.t).toISOString().slice(0, 13), "2023-02-06T01");
+assert.ok(maras.artci > 4000 && o2023.filter((d) => d.anaNo === maras.no).length <= maras.artci);
+assert.ok(dizin.tasan.some((d) => d[0] === maras.no));
 console.log("tamam");

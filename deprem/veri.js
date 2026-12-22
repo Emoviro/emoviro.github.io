@@ -215,25 +215,21 @@ function deprem(kayitlar) {
 export const pencereKm = (m) => 10 ** (0.1238 * m + 0.983);
 export const pencereMs = (m) => (m >= 6.5 ? 10 ** (0.032 * m + 2.7389) : 10 ** (0.5409 * m - 0.547)) * 864e5;
 
-// Yalnızca 4 ve üzeri depremler ana deprem sayılır; daha küçüklerin penceresi rastgele komşuları da toplar.
-export const ANA_EN_AZ = 4;
-
-// Büyükten küçüğe: her ana deprem, kendinden sonra penceresine düşen ve henüz sahipsiz olanları alır.
-// Döner: ana deprem -> olası artçıları (eskiden yeniye).
-export function artciGruplari(depremler) {
-    const alinan = new Set();
-    const gruplar = new Map();
-    const zamanli = [...depremler].sort((a, b) => a.t - b.t);
-    const analar = zamanli.filter((d) => d.mag >= ANA_EN_AZ).sort((a, b) => b.mag - a.mag || a.t - b.t);
-    for (const ana of analar) {
-        if (alinan.has(ana)) continue;
-        const km = pencereKm(ana.mag);
-        const son = ana.t + pencereMs(ana.mag);
-        const l = zamanli.filter((d) => d !== ana && d.t >= ana.t && d.t <= son && d.mag <= ana.mag &&
-            !alinan.has(d) && !gruplar.has(d) && uzaklikKm(ana, d) <= km);
-        if (!l.length) continue;
-        for (const d of l) alinan.add(d);
-        gruplar.set(ana, l);
+// Zamana göre sıralı depremlerde her birinin ana depreminin sırasını verir; artçı değilse -1.
+// Büyükten küçüğe gidilir: her deprem, kendinden sonra penceresine düşen ve henüz sahipsiz olanları alır.
+export function grupla(l) {
+    const ana = new Int32Array(l.length).fill(-1);
+    const sira = l.map((_, i) => i).sort((a, b) => l[b].mag - l[a].mag || a - b);
+    for (const i of sira) {
+        if (ana[i] >= 0) continue;
+        const d = l[i];
+        const km = pencereKm(d.mag);
+        const son = d.t + pencereMs(d.mag);
+        const enlem = km / 111;
+        for (let j = i + 1; j < l.length && l[j].t <= son; j++) {
+            if (ana[j] >= 0 || l[j].mag > d.mag || Math.abs(l[j].lat - d.lat) > enlem) continue;
+            if (uzaklikKm(d, l[j]) <= km) ana[j] = i;
+        }
     }
-    return gruplar;
+    return ana;
 }

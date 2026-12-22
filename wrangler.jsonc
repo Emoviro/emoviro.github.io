@@ -1,6 +1,7 @@
 // Cloudflare Workers ayarı: bu depo derleme gerektirmeyen statik bir site.
 // Dosyalar olduğu gibi yayınlanır; yayınlanmayacak dosyalar .assetsignore'da.
-// Tek sunucu kodu deprem/sunucu.js: /deprem/api adresine yanıt verir.
+// Tek sunucu kodu deprem/sunucu.js: /deprem/api adresine yanıt verir ve
+// günde dört kez kendiliğinden yeni depremleri alır.
 {
   "name": "emircanbaz",
   "compatibility_date": "2026-12-01",
@@ -13,6 +14,7 @@
     "bindings": [{ "name": "DEPO", "class_name": "DepremDeposu" }]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DepremDeposu"] }],
+  "triggers": { "crons": ["17 */6 * * *"] },
   // PR önizlemeleri (wrangler preview) bu blok olmadan çalışmaz.
   // Önizleme kendi ayrı deposunu kullanır.
   "previews": {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Deprem haritası</title>
-<meta name="description" content="Türkiye ve çevresindeki depremler: AFAD, Kandilli ve EMSC kayıtları tek haritada.">
+<meta name="description" content="Türkiye'deki depremler il il, son dakikadan geçmiş yıllara. AFAD, Kandilli ve EMSC kayıtları tek haritada.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 (function () {
@@ -27,9 +27,9 @@
 </header>
 <main>
   <section class="harita" aria-label="Harita">
-    <canvas id="tuval" role="img" aria-label="Türkiye ve çevresindeki depremlerin haritası. Aynı depremler listede de var."></canvas>
+    <canvas id="tuval" role="img" aria-label="Türkiye'deki depremlerin haritası. Aynı depremler ve iller listede de var."></canvas>
     <div class="gosterge">
-      <ul aria-label="Renk: ne kadar önce olduğu">
+      <ul id="yasRenk" aria-label="Renk: ne kadar önce olduğu">
         <li><i class="yeni"></i>Son 1 saat</li>
         <li><i class="orta"></i>1-6 saat</li>
         <li><i class="eski"></i>6-24 saat</li>
@@ -41,39 +41,60 @@
     <div class="yakin">
       <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
       <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
-      <button id="tum" type="button" aria-label="Türkiye'nin tamamını göster" title="Türkiye'nin tamamı"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
+      <button id="tum" type="button" aria-label="Görünümü ortala" title="Görünümü ortala"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
     </div>
     <div id="ipucu" aria-hidden="true" hidden></div>
     <div id="kart" hidden></div>
   </section>
   <section class="zaman" aria-label="Zaman çubuğu">
-    <button id="oynat" type="button">Son 7 günü oynat</button>
+    <button id="oynat" type="button">Oynat</button>
     <div class="sure" role="group" aria-label="Depremden sonraki süre" id="sure" hidden>
-      <button type="button" data-s="1" aria-pressed="false">1 saat</button>
-      <button type="button" data-s="24" aria-pressed="false">24 saat</button>
-      <button type="button" data-s="168" aria-pressed="true">7 gün</button>
+      <button type="button" data-s="1">1 saat</button>
+      <button type="button" data-s="24">24 saat</button>
+      <button type="button" data-s="168">7 gün</button>
+      <button type="button" data-s="0">Tümü</button>
     </div>
     <div class="serit">
       <canvas id="serit" aria-hidden="true"></canvas>
       <input id="an" type="range" aria-label="Zaman">
     </div>
-    <div class="anlik"><output id="anYazi" for="an"></output><button id="canli" type="button" hidden>Şimdiye dön</button></div>
+    <div class="anlik"><output id="anYazi" for="an"></output><button id="sonaDon" type="button" hidden>Sona dön</button></div>
   </section>
-  <section class="liste" aria-labelledby="sayi">
+  <section class="liste" aria-labelledby="baslik">
     <div class="ust">
-      <div class="sirala">
-        <h2 id="sayi">Son 24 saat</h2>
-        <select id="sira" aria-label="Sıralama">
-          <option value="t">En yeni</option>
-          <option value="mag">En büyük</option>
+      <button id="geri" type="button" hidden>Türkiye</button>
+      <div class="ad">
+        <h2 id="baslik">Türkiye</h2>
+        <p id="sayi" role="status">Yükleniyor</p>
+        <p id="gecmis" hidden></p>
+      </div>
+      <div class="secenek" id="donem" role="group" aria-label="Dönem">
+        <button type="button" data-d="24s" aria-pressed="true">24 saat</button>
+        <button type="button" data-d="7g" aria-pressed="false">7 gün</button>
+        <button type="button" data-d="30g" aria-pressed="false">30 gün</button>
+        <select id="yil" aria-label="Yıl">
+          <option value="" disabled selected hidden>Yıl</option>
+          <option value="tum">Tüm yıllar</option>
         </select>
       </div>
-      <p id="gizli" hidden></p>
-      <div class="filtre" role="group" aria-label="En küçük büyüklük" id="filtre">
+      <div class="secenek" role="group" aria-label="En küçük büyüklük" id="filtre">
         <button type="button" data-m="0" aria-pressed="true">Tümü</button>
         <button type="button" data-m="2" aria-pressed="false">2+</button>
         <button type="button" data-m="3" aria-pressed="false">3+</button>
         <button type="button" data-m="4" aria-pressed="false">4+</button>
+        <button type="button" data-m="5" aria-pressed="false">5+</button>
+      </div>
+      <div class="sirala">
+        <div class="sekme" id="sekme" role="group" aria-label="Liste">
+          <button type="button" data-s="deprem" aria-pressed="true">Depremler</button>
+          <button type="button" data-s="il" aria-pressed="false">İller</button>
+        </div>
+        <select id="sira" aria-label="Sıralama">
+          <option value="yeni">En yeni</option>
+          <option value="eski">En eski</option>
+          <option value="buyuk">En büyük</option>
+        </select>
+        <input id="ilAra" type="search" placeholder="İl ara" aria-label="İl ara" autocomplete="off" hidden>
       </div>
     </div>
     <ol id="liste"></ol>
@@ -81,8 +102,8 @@
 </main>
 <footer>
   <p>Resmî uyarı kaynağı değildir. İlk ölçümler sonradan değişebilir. Saatler Türkiye saatidir.</p>
-  <p>Olası artçılar 4 ve üzeri depremler için uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir.</p>
-  <p>Veriler: <a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi</a>, <a href="https://deprem.afad.gov.tr">AFAD Deprem Dairesi Başkanlığı</a>, <a href="https://www.emsc-csem.org">EMSC-CSEM</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Harita: Natural Earth. Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>).</p>
+  <p>Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır.</p>
+  <p>Geçmiş yıllar EMSC ve <a href="https://earthquake.usgs.gov/earthquakes/search/">USGS</a> kataloglarındandır; eski yıllarda küçük depremler eksiktir. Veriler: <a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi</a>, <a href="https://deprem.afad.gov.tr">AFAD Deprem Dairesi Başkanlığı</a>, <a href="https://www.emsc-csem.org">EMSC-CSEM</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Harita: Natural Earth. Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>).</p>
 </footer>
 <p id="duyuru" class="gizli" aria-live="polite"></p>
 </body>
