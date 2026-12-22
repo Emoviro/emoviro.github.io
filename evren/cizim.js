@@ -1,0 +1,236 @@
+// Evren haritasının çizimi. Katmanlar uzaktan yakına doğru üst üste gelir;
+// her katmanın ne zaman göründüğünü kameranın uzaklığı belirler.
+import { YILDIZ, NOKTA, GALAKSI, AG, FON, SAMANYOLU, CISIM, CIZGI } from "./golge.js";
+import { GURULTU } from "../ortak/golge.js";
+import { glAc, programlar, doku, gurultuYap, hdrHatti, kayma } from "../ortak/gl.js";
+import { PC, KPC, MPC, topla, carp, nokta, boy, birim, yumusak, sinirla } from "./konum.js";
+
+const GM = [8.178 * KPC, 0, -0.02 * KPC]; // galaksi merkezi
+
+export async function cizimKur(tuval) {
+  const gl = glAc(tuval);
+  const P = await programlar(gl, {
+    gurultu: GURULTU, yildiz: YILDIZ, nokta: NOKTA, galaksi: GALAKSI, ag: AG, fon: FON, samanyolu: SAMANYOLU, cisim: CISIM, cizgi: CIZGI,
+  });
+  const bos = gl.createVertexArray();
+  gl.bindVertexArray(bos);
+  const gurultu = gurultuYap(gl, P.gurultu), hat = hdrHatti(gl, P);
+
+  const dokular = {};
+  function dokuYukle(ad, resim) {
+    const t = (dokular[ad] = doku(gl, gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, resim);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return t;
+  }
+  const siyah = doku(gl, gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+
+  // Nokta kümeleri: [yer, boyut, tür, düzgelenmiş mi, bayt kayması]; tamsayı alan için son değer true
+  const BICIM = {
+    yildiz: [8, [0, 2, gl.SHORT, true, 0], [1, 1, gl.UNSIGNED_SHORT, false, 4], [2, 2, gl.UNSIGNED_BYTE, false, 6]],
+    galaksi: [20, [0, 3, gl.FLOAT, false, 0], [1, 3, gl.BYTE, true, 12], [2, 1, gl.UNSIGNED_BYTE, false, 15], [3, 1, gl.UNSIGNED_SHORT, false, 16], [4, 1, gl.UNSIGNED_BYTE, false, 18]],
+    ag: [8, [0, 4, gl.SHORT, false, 0, true]],
+    kume: [12, [0, 3, gl.FLOAT, false, 0]],
+  };
+  const kumeler = { yildiz: [], galaksi: [], ag: [], kume: [] };
+  function noktaYukle(tur, veri) {
+    const [adim, ...alan] = BICIM[tur], vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, veri, gl.STATIC_DRAW);
+    for (const [y, n, t, duz, kay, tam] of alan) {
+      gl.enableVertexAttribArray(y);
+      if (tam) gl.vertexAttribIPointer(y, n, t, adim, kay);
+      else gl.vertexAttribPointer(y, n, t, duz, adim, kay);
+    }
+    gl.bindVertexArray(bos);
+    kumeler[tur].push({ vao, n: veri.byteLength / adim });
+  }
+
+  const cizgiVao = gl.createVertexArray(), cizgiB = gl.createBuffer();
+  gl.bindVertexArray(cizgiVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, cizgiB);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
+  gl.bindVertexArray(bos);
+
+  const bagla = (i, t, hedef = gl.TEXTURE_2D) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(hedef, t); };
+  let kare = 0;
+
+  // k: { yer, sag, yukari, ileri, aci, d }  yer metre; d: odağa uzaklık
+  // s: { cisimler, cizgiler, oran, poz, adim }
+  function ciz(k, s) {
+    kare = (kare + 1) % 4096;
+    const W = tuval.width, H = tuval.height, aci = [k.aci * W / H, k.aci];
+    const [kx, ky] = kayma(kare), jit = [(2 * kx) / W, (2 * ky) / H];
+    const K = [...k.sag, ...k.yukari, ...k.ileri];
+    const D = boy(k.yer), lg = Math.log10(Math.max(D, 1));
+    const olcek = Math.max(H / 900, 0.75);
+    const kur = (ad) => {
+      const { p, u } = P[ad];
+      gl.useProgram(p);
+      gl.uniformMatrix3fv(u("uKam"), false, K);
+      gl.uniform2f(u("uAci"), ...aci);
+      gl.uniform2f(u("uKayma"), ...jit);
+      gl.uniform1f(u("uH"), H);
+      gl.uniform1f(u("uOlcek"), olcek);
+      return u;
+    };
+    const topluCiz = (tur) => {
+      for (const q of kumeler[tur]) { gl.bindVertexArray(q.vao); gl.drawArrays(gl.POINTS, 0, q.n); }
+      gl.bindVertexArray(bos);
+    };
+
+    hat.basla();
+    gl.disable(gl.BLEND);
+
+    // En arkada gökyüzü
+    let u = kur("fon");
+    gl.uniform2f(u("uBoyut"), W, H);
+    gl.uniform1f(u("uIc"), dokular.samanyolu ? 1 - yumusak(lg, 18.6, 19.7) : 0);
+    gl.uniform1f(u("uDis"), dokular.arkaPlan ? yumusak(lg, 25.7, 26.5) : 0);
+    gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / (MPC * 1000)));
+    bagla(0, dokular.samanyolu ?? siyah); bagla(1, dokular.arkaPlan ?? siyah);
+    gl.uniform1i(u("uSamanyolu"), 0); gl.uniform1i(u("uArkaPlan"), 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    const agA = yumusak(lg, 23.6, 25);
+    if (agA > 0 && kumeler.ag.length) {
+      u = kur("ag");
+      gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / MPC));
+      gl.uniform1f(u("uD"), D / MPC);
+      const n = kumeler.ag.reduce((t, q) => t + q.n, 0);
+      gl.uniform1f(u("uAgirlik"), agA * 0.032 * (1 - 0.86 * yumusak(lg, 25.3, 26.3)) * (1 - 0.6 * yumusak(lg, 26.3, 27)) * (1e6 / n) ** 0.7 / olcek ** 0.5);
+      topluCiz("ag");
+    }
+
+    const galA = yumusak(lg, 20.3, 21.6);
+    if (galA > 0 && kumeler.galaksi.length) {
+      u = kur("galaksi");
+      gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / MPC));
+      // Galaksilere yakından bakarken de komşular görünür kalsın
+      gl.uniform1f(u("uD"), sinirla(k.d / MPC, 1.5, 900));
+      gl.uniform1f(u("uAgirlik"), galA * (1 - 0.93 * yumusak(lg, 24.2, 25.2)));
+      bagla(0, gurultu, gl.TEXTURE_3D);
+      gl.uniform1i(u("uGurultu"), 0);
+      topluCiz("galaksi");
+    }
+
+    const syA = yumusak(lg, 18.6, 19.9), sy = topla(k.yer, GM, -1), sd = boy(sy);
+    if (syA > 0 && sd < 60 * MPC) {
+      u = kur("samanyolu");
+      // Yalnızca galaksinin ekranda kapladığı kare çizilir
+      const R = 17.5 * KPC, v = carp(sy, -1), z = nokta(v, k.ileri);
+      let kutu = [0, 0, W, H];
+      if (sd > R * 1.3) {
+        const m = [nokta(v, k.sag) / z / aci[0], nokta(v, k.yukari) / z / aci[1]], r = (R / Math.sqrt(sd * sd - R * R)) * (1 + m[0] ** 2 + m[1] ** 2) * 1.15;
+        const x0 = Math.floor((m[0] - r / aci[0] + 1) * W / 2) - 2, y0 = Math.floor((m[1] - r / aci[1] + 1) * H / 2) - 2;
+        const x1 = Math.ceil((m[0] + r / aci[0] + 1) * W / 2) + 2, y1 = Math.ceil((m[1] + r / aci[1] + 1) * H / 2) + 2;
+        kutu = z > 0 ? [sinirla(x0, 0, W), sinirla(y0, 0, H), sinirla(x1, 0, W), sinirla(y1, 0, H)] : [0, 0, 0, 0];
+      }
+      if (kutu[2] > kutu[0] && kutu[3] > kutu[1]) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(kutu[0], kutu[1], kutu[2] - kutu[0], kutu[3] - kutu[1]);
+        gl.uniform2f(u("uBoyut"), W, H);
+        gl.uniform3f(u("uKonum"), ...carp(sy, 1 / KPC));
+        gl.uniform1f(u("uAgirlik"), syA * (0.12 + 0.88 * yumusak(Math.log10(Math.max(sd, 1)), 18.8, 20.6)));
+        gl.uniform1f(u("uKare"), kare % 64);
+        gl.uniform1i(u("uAdim"), s.adim);
+        bagla(0, gurultu, gl.TEXTURE_3D);
+        gl.uniform1i(u("uGurultu"), 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        gl.disable(gl.SCISSOR_TEST);
+      }
+      const kA = syA * (1 - yumusak(lg, 21.8, 22.8));
+      if (kA > 0 && kumeler.kume.length) {
+        u = kur("nokta");
+        gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / KPC));
+        gl.uniform3f(u("uRenk"), 0.34 * kA, 0.27 * kA, 0.19 * kA);
+        gl.uniform1f(u("uBoy"), 1.15);
+        topluCiz("kume");
+      }
+    }
+
+    // Birkaç piksele indiğinde Samanyolu da öbür galaksiler gibi nokta olur
+    const uzA = yumusak(lg, 22.6, 23.4) * (1 - yumusak(lg, 24.3, 25.2));
+    if (uzA > 0) {
+      u = kur("nokta");
+      gl.uniform3f(u("uKonum"), ...carp(sy, 1 / sd));
+      gl.uniform3f(u("uRenk"), 1.6 * uzA, 1.45 * uzA, 1.3 * uzA);
+      gl.uniform1f(u("uBoy"), 2);
+      gl.vertexAttrib3f(0, 0, 0, 0);
+      gl.drawArrays(gl.POINTS, 0, 1);
+    }
+
+    const yA = (1 - yumusak(lg, 19.4, 20.6)) / (1 + (D / (170 * PC)) ** 1.25);
+    if (yA > 0 && kumeler.yildiz.length) {
+      u = kur("yildiz");
+      gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / PC));
+      // Uzaklaştıkça pozlama artar; yoksa yıldızlar birkaç yüz ışık yılı ötede görünmez olur
+      gl.uniform1f(u("uSinir"), 4.6 + 4 * Math.log10(Math.max(1, D / (40 * PC))));
+      gl.uniform1f(u("uAgirlik"), yA);
+      topluCiz("yildiz");
+    }
+
+    // Yörünge çizgileri
+    if (s.cizgiler.length) {
+      u = kur("cizgi");
+      gl.bindVertexArray(cizgiVao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, cizgiB);
+      for (const c of s.cizgiler) {
+        const n = c.noktalar.length, v = new Float32Array(n * 4);
+        c.noktalar.forEach((q, i) => {
+          const r = topla(topla(q, c.merkez), k.yer, -1);
+          v.set([r[0] / k.d, r[1] / k.d, r[2] / k.d, c.a * (0.18 + 0.82 * (i / (n - 1)) ** 1.5)], i * 4);
+        });
+        gl.bufferData(gl.ARRAY_BUFFER, v, gl.STREAM_DRAW);
+        gl.uniform3f(u("uRenk"), ...c.renk);
+        gl.drawArrays(gl.LINE_STRIP, 0, n);
+      }
+      gl.bindVertexArray(bos);
+    }
+
+    // Cisimler uzaktan yakına. Küçücük kalan cisim nokta olarak çizilir.
+    const eksen = (v) => [nokta(v, k.sag), nokta(v, k.yukari), nokta(v, k.ileri)];
+    const pik = (2 * k.aci) / H;
+    const sirali = s.cisimler.map((c) => ({ c, v: topla(c.yer, k.yer, -1) })).map((q) => ({ ...q, u: boy(q.v) })).sort((p, q) => q.u - p.u);
+    for (const { c, v, u: uz } of sirali) {
+      const px = c.r / uz / pik, kv = eksen(v);
+      if (px < 2.5) {
+        const a = c.nokta(uz) * (1 - yumusak(px, 1.2, 2.5));
+        if (a > 0.002 && kv[2] > 0) {
+          u = kur("nokta");
+          const b = carp(birim(v), 1);
+          gl.uniform3f(u("uKonum"), -b[0], -b[1], -b[2]);
+          gl.uniform3f(u("uRenk"), ...carp(c.renk, Math.min(a, 6)));
+          gl.uniform1f(u("uBoy"), 1.6 + 1.5 * Math.sqrt(Math.max(a, 0)));
+          gl.vertexAttrib3f(0, 0, 0, 0);
+          gl.drawArrays(gl.POINTS, 0, 1);
+        }
+        if (px < 1.2) continue;
+      }
+      if (kv[2] < -c.r * 2.4) continue;
+      u = kur("cisim");
+      gl.uniform3f(u("uYer"), ...carp(kv, 1 / c.r));
+      gl.uniform1f(u("uKutu"), c.tip === 3 ? 2.35 : 1.12);
+      gl.uniform3f(u("uIsik"), ...eksen(birim(carp(c.yer, -1))));
+      gl.uniformMatrix3fv(u("uGovde"), false, c.eksen.flatMap(eksen));
+      gl.uniform1i(u("uTip"), c.tip);
+      gl.uniform1f(u("uPiksel"), pik);
+      gl.uniform1f(u("uParlak"), c.parlak ?? 1);
+      gl.uniform3f(u("uRenk"), ...c.renk);
+      bagla(0, dokular[c.doku] ?? siyah); bagla(1, dokular.gece ?? siyah);
+      gl.uniform1i(u("uYuzey"), 0); gl.uniform1i(u("uGece"), 1);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+    gl.disable(gl.BLEND);
+    hat.bitir({ oran: s.oran, poz: s.poz, karart: 1, kare });
+  }
+
+  return { gl, ciz, boyutla: hat.boyutla, sifirla: hat.sifirla, dokuYukle, noktaYukle, varMi: (ad) => ad in dokular };
+}

@@ -1,0 +1,16 @@
+Dosyalar veri-yap.py ile üretildi.
+
+yildiz1.bin, yildiz2.bin   Stellarium 25.4 yıldız kataloğu (Hipparcos, Gaia DR3), Ubuntu stellarium-data paketi. https://stellarium.org (GPL-2.0+)
+                           This work has made use of data from the European Space Agency (ESA) mission Gaia, processed by the Gaia DPAC.
+galaksi.bin, kume.bin      Stellarium 25.4 derin gökyüzü kataloğu, aynı paket (GPL-2.0+)
+desi1-4.bin                DESI DR1 büyük ölçekli yapı katalogları v1.5 (BGS_BRIGHT, LRG, ELG_LOPnotqso, QSO). CC BY 4.0
+                           s3://desidata/dr1/survey/catalogs/dr1/LSS/iron/LSScats/v1.5/   https://data.desi.lbl.gov/doc/releases/dr1/
+                           Değişiklik: rastgele seçim, konum 0,25 Mpc'ye yuvarlandı.
+arka-plan.webp             WMAP 9 yıllık ILC haritası, NASA / WMAP Science Team
+                           https://lambda.gsfc.nasa.gov/data/map/dr5/dfp/ilc/wmap_ilc_9yr_v5.fits
+
+../doku/  dunya: NASA Blue Marble (R. Stöckli). gece: NASA Black Marble. ay: NASA SVS, CGI Moon Kit.
+          gunes, merkur, mars, jupiter, saturn, uranus, neptun: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
+İçeriden Samanyolu: ../../kara-delik/gok/LISANS.txt
+
+Sarmal kolların yeri: Reid ve ark. 2019, ApJ 885, 131.

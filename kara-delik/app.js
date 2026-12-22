@@ -1,4 +1,5 @@
 import { cizimKur } from "./cizim.js";
+import { hizAyari } from "../ortak/gl.js";
 import { metrik, ufuk, icKenar, duran, dusen, karistir, eksenler } from "./fizik.js";
 
 const $ = (id) => document.getElementById(id);
@@ -20,6 +21,9 @@ const GOK = [-0.9556, -0.2948, -0.0007, 0.2382, -0.7707, -0.591, 0.1736, -0.5649
 
 // R: uzaklık, e: diskten yükseklik açısı, f: çevredeki açı (derece)
 const kam = { R: 58, e: 9, f: 0 }, hedef = { ...BAKIS.karsi, f: 0 };
+// Evren haritasının içinde açılınca ?ad=... gelir; dönüş haritaya bildirilir
+const AD = new URLSearchParams(location.search).get("ad");
+const evreneDon = () => parent.postMessage("evrene-don", location.origin);
 let dusus = null, zaman = 500, son = 0, kaydediyor = false, cizim;
 
 /* ---------- Kamera ---------- */
@@ -45,14 +49,14 @@ function kamera(dt) {
   yukari = [-konum[0] * konum[2], -konum[1] * konum[2], konum[0] ** 2 + konum[1] ** 2];
   const u = w >= 1 ? dusen(konum, a, m) : w > 0 ? karistir(m, duran(m), dusen(konum, a, m), w) : duran(m);
   const t = eksenler(m, u, [ileri, sag, yukari]);
-  let [hiz, il, sg, yu] = t;
+  let [u0, il, sg, yu] = t;
   if (dusus) {
     // Düşerken sürükleyince etrafa bakılır
     const don = (p, q, r) => [p.map((v, i) => v * Math.cos(r) + q[i] * Math.sin(r)), q.map((v, i) => v * Math.cos(r) - p[i] * Math.sin(r))];
     [il, sg] = don(il, sg, dusus.yan * RAD);
     [il, yu] = don(il, yu, dusus.dik * RAD);
   }
-  return { konum, m, taban: [hiz, sg, yu, il] };
+  return { konum, m, taban: [u0, sg, yu, il] };
 }
 
 function dus(dt) {
@@ -116,23 +120,7 @@ function durumYaz(m) {
 
 /* ---------- Çizim ve kendini ayarlayan çözünürlük ---------- */
 
-const KADEME = [0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5];
-const kademeTavani = () => KADEME.findLastIndex((k) => k <= Math.max(1, devicePixelRatio));
-let kademe = matchMedia("(pointer: coarse)").matches ? 0 : 1, sureler = [], bekle = 0, yasak = Infinity, yasakSure = 20000;
-
-function hizOlc(ms, simdi) {
-  if (ms > 400) { sureler = []; return; }
-  sureler.push(ms);
-  if (sureler.length < 24) return;
-  const orta = sureler.sort((p, q) => p - q)[12];
-  sureler = [];
-  if (orta > 24 && kademe > 0) {
-    yasak = kademe;
-    bekle = simdi + yasakSure;
-    yasakSure *= 2;
-    kademe -= orta > 45 && kademe > 1 ? 2 : 1;
-  } else if (orta < 18.5 && kademe < kademeTavani() && (kademe + 1 < yasak || simdi > bekle)) kademe++;
-}
+const hiz = hizAyari(matchMedia("(pointer: coarse)").matches ? 0 : 1);
 
 function boyutla(olcek) {
   const w = Math.max(2, Math.round(innerWidth * olcek)), h = Math.max(2, Math.round(innerHeight * olcek));
@@ -152,7 +140,7 @@ function cizKare(dt, oran) {
   }
   cizim.ciz({
     taban: k.taban, konum: k.konum, aci, gok: GOK, oran,
-    icte: k.m.r < ufuk(a) * 1.2, adim: kademe < 2 && !kaydediyor ? 240 : 340,
+    icte: k.m.r < ufuk(a) * 1.2, adim: hiz.dusuk && !kaydediyor ? 240 : 340,
     poz: 1.05 * (dusus ? 1 - 0.68 * yumusak((16 - k.m.r) / 12) : 1), // yakında disk göz kamaştırır, kamera kısılır
     karart: dusus ? dusus.karart : 1,
     sayilar: {
@@ -168,14 +156,14 @@ function dongu(t) {
   if (kaydediyor) return;
   const ms = son ? t - son : 16;
   son = t;
-  hizOlc(ms, t);
+  hiz.olc(ms, t);
   const dt = Math.min(ms / 1000, 0.1);
   if (ayar.hareket) {
     zaman += dt * SAAT;
     if (!dusus && !tutan.size) hedef.f += dt * 0.25;
   }
   tuslarla(dt);
-  boyutla(KADEME[kademe]);
+  boyutla(hiz.olcek);
   durumYaz(cizKare(dt).m);
 }
 
@@ -217,6 +205,7 @@ function cevir(dx, dy) {
 }
 function yaklas(k) {
   if (dusus) return;
+  if (AD && k > 1 && hedef.R >= EN_UZAK) return evreneDon();
   hedef.R = sinirla(hedef.R * k, EN_YAKIN, EN_UZAK);
   isaretle();
 }
@@ -288,6 +277,12 @@ $("ayarlar").addEventListener("input", ayarOku);
 ayarOku();
 
 /* ---------- Başlangıç ---------- */
+
+if (AD) {
+  document.querySelector("h1").textContent = document.title = AD;
+  $("don").hidden = false;
+  $("don").addEventListener("click", evreneDon);
+}
 
 try {
   cizim = await cizimKur(tuval);

@@ -9,6 +9,7 @@ canvas:focus-visible { box-shadow: inset 0 0 0 2px var(--vurgu); }
 header { position: fixed; top: max(1rem, env(safe-area-inset-top)); left: var(--kenar); max-width: 17rem; pointer-events: none; text-shadow: 0 1px 6px #000, 0 0 2px #000; }
 h1 { margin: 0; font-size: 1.125rem; font-weight: 600; letter-spacing: -.01em; }
 #durum { margin: .125rem 0 0; color: var(--soluk); font-size: .8125rem; font-variant-numeric: tabular-nums; white-space: pre-line; }
+#don { margin-top: .5rem; background: rgb(12 11 10 / .78); border: 1px solid rgb(243 238 227 / .25); pointer-events: auto; }
 #haber { position: fixed; left: 50%; bottom: 6.5rem; translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); margin: 0; font-size: 1.125rem; font-weight: 500; text-align: center; text-shadow: 0 1px 8px #000, 0 0 3px #000; pointer-events: none; }
 
 button { min-height: 2.5rem; padding: 0 .9rem; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; }
