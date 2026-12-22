@@ -19,8 +19,8 @@
   <canvas id="hava"></canvas>
   <canvas id="cisim" role="img" aria-label="Tüneldeki şekil. Üstüne parmakla ya da fareyle çizilebilir."></canvas>
   <svg id="oklar" aria-hidden="true">
-    <g id="okS"><path/><text>Sürtünme</text></g>
-    <g id="okK"><path/><text>Kaldırma</text></g>
+    <g id="okS"><path/></g>
+    <g id="okK"><path/></g>
   </svg>
   <h1>Rüzgâr tüneli</h1>
   <div class="dizi" id="kip" role="group" aria-label="Görünüm">
@@ -44,8 +44,8 @@
 
 <section id="masa" aria-label="Ölçüm ve ayarlar">
   <div id="olcum">
-    <p class="buyuk"><span>Sürtünme</span> <b id="surtunme">0 N</b></p>
-    <p><span>Kaldırma</span> <b id="kaldirma">0 N</b></p>
+    <p class="buyuk"><span class="sur"><svg class="im" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M9 3L14 8L9 13"/></svg>Sürtünme</span> <b id="surtunme">0 N</b></p>
+    <p><span class="kal"><svg class="im" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V2M3 7L8 2L13 7"/></svg>Kaldırma</span> <b id="kaldirma">0 N</b></p>
     <p id="durum" role="status"></p>
   </div>
   <div id="sekiller" role="group" aria-label="Şekil"></div>

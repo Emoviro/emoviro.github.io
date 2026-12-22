@@ -5,6 +5,8 @@
   --kutu: #1a2028;
   --sec: #e9edf2;
   --yazi: #e9edf2;
+  --surtunme: #ff4fb8;
+  --kaldirma: #ffe14a;
   --soluk: #a3adb9;
   color-scheme: dark;
 }
@@ -26,11 +28,11 @@ button:disabled { cursor: default; color: #66717e; }
 #cisim { touch-action: none; cursor: crosshair; }
 #oklar { pointer-events: none; }
 #oklar path { stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-#oklar text { font-size: 16px; font-weight: 600; }
-#oklar path { stroke: #fff; }
+#okS path, .sur path { stroke: var(--surtunme); }
+#okK path, .kal path { stroke: var(--kaldirma); }
+.im { width: 16px; height: 16px; margin-right: 7px; vertical-align: -2px; }
+.im path { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 #oklar g { filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000); }
-#oklar text { fill: #fff; }
-#okK text { text-anchor: middle; }
 
 h1 { position: absolute; left: 20px; top: 14px; font-size: 26px; font-weight: 600; line-height: 44px; padding: 0 12px; background: var(--kutu); border-radius: 8px; pointer-events: none; }
 .dizi { display: flex; background: var(--kutu); border-radius: 8px; padding: 3px; }

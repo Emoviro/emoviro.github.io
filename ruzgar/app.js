@@ -133,18 +133,17 @@ function yaz(t) {
 function oklar(v) {
   const x = (ox + 0) * pxm, y = boy - (oy + (sekil().yer ? 0.72 : 0)) * pxm;
   const uz = (k) => Math.sign(k) * Math.min(Math.abs(k) * 0.62, 2.1) * pxm * (hiz / 120) ** 2;
-  const ok = (g, dx, dy, tx, ty) => {
+  const ok = (g, dx, dy) => {
     const l = Math.hypot(dx, dy);
     g.style.display = l < 16 ? "none" : "";
     if (l < 16) return;
     const [a, b] = [dx / l, dy / l], u = 11, X = x + dx, Y = y + dy;
     g.firstElementChild.setAttribute("d", `M${x} ${y}L${X} ${Y}M${X - (a + b) * u} ${Y - (b - a) * u}L${X} ${Y}L${X - (a - b) * u} ${Y - (b + a) * u}`);
-    g.lastElementChild.setAttribute("x", X + tx); g.lastElementChild.setAttribute("y", Y + ty);
   };
   if (!v) { $("#okS").style.display = $("#okK").style.display = "none"; return; }
-  const sx = uz(v.x), ky = Math.max(-Math.min(boy - y - 30, 1.4 * pxm), Math.min(y - 90, 1.4 * pxm, uz(v.y)));
-  ok($("#okS"), sx, 0, sx < 0 ? -80 : 10, 5);
-  ok($("#okK"), 0, -ky, 0, ky < 0 ? 20 : -10);
+  const sx = uz(v.x), ky = Math.max(-Math.min(boy - y - 30, 1.4 * pxm), Math.min(y - 70, 1.4 * pxm, uz(v.y)));
+  ok($("#okS"), sx, 0);
+  ok($("#okK"), 0, -ky);
 }
 
 // --- Çizim ---
