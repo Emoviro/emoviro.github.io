@@ -1,5 +1,5 @@
 /* Proje dizini: satıra tıklanınca ayrıntı açılır; fareyle üzerine gelince
-   imlecin yanında projenin görüntüsü belirir. */
+   imlecin yanında projenin çizim kapağı belirir. */
 (function () {
     "use strict";
 
@@ -50,13 +50,15 @@
             return;
         }
         current = row;
+        // Çizim kapak satırdaki şablonda durur; şablonu olmayan satır kendi kapağını kullanır.
+        const cover = row.querySelector(".row-cover");
         const art = row.querySelector(".row-art");
         preview.innerHTML = "";
-        if (art) {
-            // Ekran görüntüsü bir bağlantının içinde; önizlemeye yalnızca içeriği kopyalanır.
-            const copy = document.createElement("div");
-            copy.className = art.className.replace("row-art", "").trim();
-            copy.append(...Array.from(art.childNodes, (node) => node.cloneNode(true)));
+        if (cover) {
+            preview.appendChild(cover.content.cloneNode(true));
+        } else if (art) {
+            const copy = art.cloneNode(true);
+            copy.classList.remove("row-art");
             preview.appendChild(copy);
         }
         preview.classList.add("is-visible");
@@ -70,7 +72,7 @@
     rows.forEach((row) => {
         const head = row.querySelector(".row-head");
         head.addEventListener("pointerenter", () => {
-            // Açık satırda kapak zaten görünüyor; önizleme gerekmez.
+            // Açık satırda ekran görüntüsü zaten görünüyor; önizleme gerekmez.
             if (!row.classList.contains("is-open")) {
                 showPreview(row);
             }
