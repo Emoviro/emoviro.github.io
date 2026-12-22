@@ -9,3 +9,5 @@ node_modules
 sunucu.js
 arsiv-yap.js
 arazi-yap.js
+uydu-yap.py
+jeoloji-yap.py

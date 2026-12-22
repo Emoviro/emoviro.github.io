@@ -2,6 +2,7 @@
 // Birim km'dir; x doğuya, y güneye, z yukarı. Kamera derinlik.js'ten gelir ve oradaki at() ile aynı izdüşümü kullanır.
 const ORTAK = `#version 300 es
 precision highp float;
+precision highp sampler2D;
 uniform vec4 uDon;      // sin, cos (dönme), sin, cos (eğim)
 uniform vec4 uKam;      // ekran merkezi x, y (px), ölçek (px/km), odak uzaklığı F (px)
 uniform vec3 uEkran;    // en, boy (px), ortalanan yükseklik z0
@@ -51,7 +52,7 @@ uniform vec3 uYer;
 uniform vec4 uKonum;    // odağın boylamı, enlemi, 1 km'nin derecesi (boylam), ortada boş bırakılan yarı en
 uniform vec3 uGor;      // sis, gece, blokta mı
 uniform vec4 uSis;      // renk, sisin tam kapladığı uzaklık (km)
-uniform sampler2D uYuk, uCizgi;
+uniform sampler2D uYuk, uCizgi, uGoruntu;
 uniform float uTexel;   // dokudaki bir örneğin boyu (km)
 uniform float uIc;      // iç katmanın kenarı silinmez: büyük değer
 out vec4 oR;
@@ -64,33 +65,19 @@ void main() {
     vec2 t = 1. / vec2(textureSize(uYuk, 0));
     vec2 g = vec2(texture(uYuk, uv + vec2(t.x, 0)).r - texture(uYuk, uv - vec2(t.x, 0)).r,
                   texture(uYuk, uv + vec2(0, t.y)).r - texture(uYuk, uv - vec2(0, t.y)).r) / (2. * uTexel);
-    vec4 cizgi = texture(uCizgi, (vP - uAlan.xy) / (uAlan.zw - uAlan.xy));
-    float egim = length(g);
+    vec2 yuz = (vP - uAlan.xy) / (uAlan.zw - uAlan.xy);
+    vec4 cizgi = texture(uCizgi, yuz);
     vec2 yer = vP + uKonum.xy * 97.;
-    float n = fbm(yer * .22);
-    float ince = fbm(yer * 1.7);
-    float boylam = uKonum.x + vP.x * uKonum.z;
-    float enlem = uKonum.y - vP.y / 111.2;
-    // Karadeniz kıyısı ve batı daha yeşil, iç kesimler bozkır
-    float nem = clamp(smoothstep(40.1, 41.1, enlem) * .9 + smoothstep(31.5, 27.5, boylam) * .5 + smoothstep(37.6, 36.6, enlem) * smoothstep(37., 33., boylam) * .4 + (n - .5) * .9, 0., 1.);
-    vec3 alcak = mix(vec3(.70, .62, .46), vec3(.40, .50, .27), nem);
-    vec3 orta = mix(vec3(.58, .49, .37), vec3(.24, .36, .20), nem);
-    vec3 r = mix(alcak, orta, smoothstep(.35, 1.3, h + (n - .5) * .5));
-    r = mix(r, vec3(.5, .465, .42), clamp(smoothstep(.22, .55, egim) * .8 + smoothstep(1.9, 2.8, h) * .6, 0., .9));
-    r = mix(r, vec3(.93, .95, .97), smoothstep(2.3, 2.9, h + (n - .5) * 1.1 - egim * .8));
-    r *= .86 + .28 * ince;
+    vec3 r = texture(uGoruntu, yuz).rgb;
+    // Görüntünün çözünürlüğünü aşan yakınlıkta zemin pürüzü
+    r *= .93 + .14 * fbm(yer * 2.6);
     vec3 nor = normalize(vec3(-g * uYer.x, 1.));
-    vec3 isik = normalize(vec3(-.55, -.6, .72));
-    float gol = smoothstep(.3, .7, cizgi.g) * (1. - smoothstep(.004, .02, egim));
-    float su = max(h <= 0. ? 1. : 0., gol);
-    if (su > .5) {
-        float d = gol > .5 ? .25 : -h;
-        r = mix(vec3(.36, .58, .62), vec3(.06, .19, .29), smoothstep(-.05, 1.6, d));
-        nor = normalize(vec3((vec2(gur(yer * 2.3), gur(yer * 2.3 + 40.)) - .5) * .12, 1.));
-    }
-    float a = .4 + .82 * max(0., dot(nor, isik));
-    r *= a;
-    if (su > .5) r += .16 * pow(max(0., dot(nor, normalize(isik + vec3(0, .55, .7)))), 40.);
+    // Işık güneyden gelir: uydu görüntüsündeki gölgeler de öyledir
+    vec3 isik = normalize(vec3(.5, .5, .85));
+    bool su = h <= 0.;
+    if (su) nor = normalize(vec3((vec2(gur(yer * 2.3), gur(yer * 2.3 + 40.)) - .5) * .1, 1.));
+    r *= .5 + .68 * max(0., dot(nor, isik));
+    if (su) r += .1 * pow(max(0., dot(nor, normalize(isik + vec3(0, .55, .7)))), 40.);
     r = mix(r, vec3(1.), cizgi.r * (blokta ? .75 : .5));
     r = mix(r, vec3(.02), cizgi.b * .92);
     if (blokta) r += dalga(vec3(vP, 0.)) * vec3(1., .82, .5) * .85;
@@ -125,32 +112,55 @@ in vec3 vP;
 in float vD;
 uniform vec4 uKenar, uZ;
 uniform vec4 uKaya;     // bloğun boyu D (km, çizimde), eni, derinlik çizgisi aralığı, ışık
+uniform vec2 uDer;      // derinliğin büyütülme katı; 1: duvarın tamamı yüzey birimi (kapağın kenarı)
+uniform sampler2D uJeo; // yüzey birimleri: renk, kayaç grubu / 8
+uniform sampler2D uKabuk; // tortul, üst, orta ve alt kabuğun tabanı (km)
 uniform float uGece;
 out vec4 oR;
-const vec3 PAL[7] = vec3[7](vec3(.62,.52,.38), vec3(.47,.39,.31), vec3(.57,.43,.31), vec3(.40,.36,.33), vec3(.60,.56,.49), vec3(.43,.33,.27), vec3(.52,.46,.38));
+float tane(vec2 q, float a) { return gur(q * a) * .6 + kar(floor(q * a * 2.)) * .4; }
+// Kesitin dokusu kayaç türüne göredir: tortulda ve karbonatta tabaka, volkanikte lav akıntısı, granitte tane, metamorfikte kıvrım
+vec3 yuzeyKaya(vec3 r, float tur, vec2 q) {
+    float dal = (fbm(vec2(q.x * .12, 4.)) - .5) * 2.6;
+    if (tur < 3.5 || tur > 7.5) {
+        float s = (q.y + dal) * (tur > 2.5 && tur < 3.5 ? 2.2 : 3.4);
+        float n = kar(vec2(floor(s), 5.));
+        r *= .84 + .28 * n;
+        r *= .8 + .2 * smoothstep(0., .1, fract(s)) * smoothstep(1., .92, fract(s));
+        if (tur > 2.5 && tur < 3.5) r *= .9 + .1 * smoothstep(0., .06, abs(fract(q.x * .7 + n * 3.) - .5));
+    } else if (tur < 4.5) r *= .72 + .5 * fbm(vec2(q.x * .5, (q.y + dal) * 2.6));
+    else if (tur < 6.5) r *= .78 + .42 * tane(q, 5.);
+    else r *= .74 + .5 * smoothstep(.3, .7, fract((q.y + dal * 1.6 + fbm(q * .4) * 2.5) * 1.6));
+    return r;
+}
 void main() {
     vec2 b = vP.xy / uKaya.y * 40.;
     float boy = b.x + b.y * 1.13;
     float zemin = uZ.z < -.5 ? 1. : 0.;
     vec2 q = zemin > .5 ? b : vec2(boy, vD / uKaya.y * 40.);
     float D = uKaya.x;
-    // Kıvrılmış katmanlar: sınırlar gürültüyle bükülür, kalınlıkları değişir
-    float kivrim = (fbm(vec2(boy * .055, 3.)) - .5) * .3 + (fbm(vec2(boy * .3, vD / D * 3. + 9.)) - .5) * .05;
-    float L = pow(clamp(vD / D + kivrim, 0., 1.2), .8) * 8. + 2.;
-    float id = floor(L);
-    float ic = fract(L);
-    vec3 r = PAL[int(kar(vec2(id, 7.)) * 6.99)];
-    r *= .82 + .3 * gur(vec2(boy * .5, L * 9.));
-    r *= .72 + .28 * smoothstep(0., .07, ic) * smoothstep(1., .96, ic);
-    // Derinde katman yerine taneli kütle
-    float derin = smoothstep(.5, .95, vD / D + kivrim * .6);
-    vec3 granit = vec3(.34, .305, .295) * (.75 + .5 * fbm(q * 3.));
-    r = mix(r, granit, max(derin, zemin));
-    r *= .8 + .4 * fbm(q * 2.4) + .16 * (kar(floor(q * 22.)) - .5);
+    vec2 yer = (vP.xy + uKaya.y * .5) / uKaya.y;
+    vec4 jeo = texture(uJeo, yer);
+    vec4 taban = texture(uKabuk, (yer * 31. + .5) / 32.);
+    float km = vD / uDer.x;
+    float ince = (fbm(vec2(boy * .35, 2.)) - .5) * .012 * D / uDer.x; // sınırlar cetvelle çizilmiş gibi durmasın
+    // Yüzey birimi en az ince bir şerit kadar görünür; altı kabuk modelinin tortul kalınlığıdır.
+    float tortul = max(taban.x, .045 * D / uDer.x);
+    float d = km + ince;
+    vec3 r;
+    if (uDer.y > .5 || d < tortul) r = yuzeyKaya(jeo.rgb, jeo.a * 8., vec2(boy, vD / uKaya.y * 40.));
+    else if (d < taban.y) r = vec3(.57, .48, .44) * (.74 + .5 * tane(q, 3.4));
+    else if (d < taban.z) r = vec3(.43, .41, .44) * (.76 + .46 * fbm(vec2(q.x * .5 + q.y * .3, q.y * 3.)));
+    else if (d < taban.w) r = vec3(.26, .27, .32) * (.78 + .44 * fbm(q * 2.2));
+    else r = vec3(.36, .43, .22) * (.76 + .46 * fbm(q * 1.4));
+    if (uDer.y < .5) {
+        float e = fwidth(km) * 1.2 + 1e-4;
+        vec4 u = abs(vec4(tortul, taban.yzw) - d);
+        r *= .55 + .45 * smoothstep(e, 2.2 * e, min(min(u.x, u.y), min(u.z, u.w)));
+    }
     float catlak = abs(fbm(q * vec2(.5, .32) + 30.) - .5);
-    r *= .62 + .38 * smoothstep(0., .018, catlak);
-    r = mix(vec3(.24, .17, .11), r, smoothstep(.0, .022, vD / uKaya.y + zemin));
-    r *= mix(1., .58, clamp(vD / D, 0., 1.)) * uKaya.w;
+    r *= .72 + .28 * smoothstep(0., .014, catlak);
+    r = mix(vec3(.24, .17, .11), r, smoothstep(.0, .012, vD / uKaya.y + zemin));
+    r *= mix(1.12, .9, clamp(vD / D, 0., 1.)) * uKaya.w;
     if (uKaya.z > 0. && zemin < .5) {
         float c = abs(fract(vD / uKaya.z - .5) - .5) * uKaya.z / fwidth(vD);
         r = mix(r, vec3(.95, .93, .86), .4 * (1. - smoothstep(.4, 1.4, c)) * step(uKaya.z * .5, vD));
@@ -298,13 +308,14 @@ export class Sahne {
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
 
-    // ad: "blok", "cevre" ya da "genis". a: arazi.js'in alanı, cizgi: sınır (kırmızı), göl (yeşil) ve fay (mavi) çizili tuval
+    // ad: "blok", "cevre" ya da "genis". a: arazi.js'in alanı, goruntu: uydu görüntüsü, cizgi: sınır (kırmızı), fay (mavi) çizili tuval
     // alan: [batı, kuzey, doğu, güney], odaktan km
-    alanYukle(ad, a, cizgi, odak, birim, alan) {
+    alanYukle(ad, a, goruntu, cizgi, odak, birim, alan) {
         this.dokuYukle(ad, (gl) => {
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, a.w, a.h, 0, gl.RED, gl.FLOAT, a.v);
         }, this.gl.LINEAR);
+        this.resimYukle(`${ad}Goruntu`, goruntu);
         this.cizgiYukle(ad, cizgi);
         const boy = a.adim / birim;
         this[ad] = {
@@ -314,14 +325,26 @@ export class Sahne {
         };
     }
 
+    // jeo: { n, renk (n x n RGBA), kn, taban (kn x kn x 4 km) }; bloğun karesini kaplar
+    jeolojiYukle(jeo) {
+        const { gl } = this;
+        this.dokuYukle("jeo", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, jeo.n, jeo.n, 0, gl.RGBA, gl.UNSIGNED_BYTE, jeo.renk), gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        this.dokuYukle("kabuk", () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, jeo.kn, jeo.kn, 0, gl.RGBA, gl.FLOAT, jeo.taban), gl.LINEAR);
+    }
+
     cizgiYukle(ad, cizgi) {
-        this.dokuYukle(`${ad}Cizgi`, (gl) => {
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cizgi);
+        this.resimYukle(`${ad}Cizgi`, cizgi);
+    }
+
+    resimYukle(ad, tuval) {
+        this.dokuYukle(ad, (gl) => {
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, tuval);
             gl.generateMipmap(gl.TEXTURE_2D);
         }, this.gl.LINEAR_MIPMAP_LINEAR);
     }
 
-    // K: derinlik.js kamerası (km). g: { yari, icYari (yakın çevre), D, zBlok, zUst, kalin, enAlcak (odağın altında kalan arazi), cukur, kat (yükseklik), h0, cizgi, sis, ufuk, gece, konum, odak, dalga, kureler, secili (son küre seçilen deprem mi), arka }
+    // K: derinlik.js kamerası (km). g: { yari, icYari (yakın çevre), D, zBlok, zUst, kalin, enAlcak (odağın altında kalan arazi), cukur, derKat (derinlik), kat (yükseklik), h0, cizgi, sis, ufuk, gece, konum, odak, dalga, kureler, secili (son küre seçilen deprem mi), arka }
     ciz(K, g) {
         const { gl, tuval } = this;
         const dpr = Math.min(devicePixelRatio || 1, 2) * this.incelik;
@@ -353,6 +376,7 @@ export class Sahne {
             const a = this[ad];
             doku(0, ad, u.uYuk);
             doku(1, `${ad}Cizgi`, u.uCizgi);
+            doku(2, `${ad}Goruntu`, u.uGoruntu);
             gl.uniform4fv(u.uAlan, a.alan);
             gl.uniform4fv(u.uDoku, a.doku);
             gl.uniform1f(u.uTexel, a.texel);
@@ -366,9 +390,12 @@ export class Sahne {
         };
         const { yari: r } = g;
         const kose = [[-r, -r], [r, -r], [r, r], [-r, r]];
-        const duvar = (l, ust, alt, izle, indir, cizgi, isik) => {
+        const duvar = (l, ust, alt, izle, indir, cizgi, isik, kapak = 0) => {
             const u = kur(this.kaya);
             doku(0, "blok", u.uYuk);
+            doku(1, "jeo", u.uJeo);
+            doku(2, "kabuk", u.uKabuk);
+            gl.uniform2f(u.uDer, g.derKat, kapak);
             gl.uniform4fv(u.uDoku, this.blok.doku);
             gl.uniform3f(u.uYer, g.kat, g.h0, 0);
             gl.uniform4f(u.uZ, ust, alt, izle, indir);
@@ -382,6 +409,9 @@ export class Sahne {
         };
         const zemin = (ust, alt, indir, isik) => {
             const u = kur(this.kaya);
+            doku(1, "jeo", u.uJeo);
+            doku(2, "kabuk", u.uKabuk);
+            gl.uniform2f(u.uDer, g.derKat, 0);
             gl.uniform4f(u.uZ, ust, alt, -1, indir);
             gl.uniform4f(u.uKaya, g.D, 2 * r, 0, isik);
             gl.uniform1f(u.uGece, g.gece);
@@ -400,10 +430,10 @@ export class Sahne {
             zemin(0, dip, 0, 0.3);
             // Bloğun arka yüzleri ve tabanı; ön yüzleri açıktır
             duvar(g.arka, g.zBlok, g.zBlok - g.D, 0, g.zBlok, g.cizgi, 1);
-            zemin(g.zBlok, g.zBlok - g.D, g.zBlok, 1.5);
+            zemin(g.zBlok, g.zBlok - g.D, g.zBlok, 0.95);
         }
         this.kureleriCiz(g.kureler, kur);
-        if (K.k > 0.001) duvar(on, g.zUst, g.zUst - g.kalin * K.k, 1, g.zUst, 0, 1.05);
+        if (K.k > 0.001) duvar(on, g.zUst, g.zUst - g.kalin * K.k, 1, g.zUst, 0, 1.05, 1);
         yuzey("blok", g.zUst, 0);
         // Seçilen deprem kapağın ya da başka bir depremin arkasında kalmaz.
         gl.disable(gl.DEPTH_TEST);

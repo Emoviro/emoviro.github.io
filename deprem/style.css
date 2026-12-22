@@ -81,6 +81,10 @@ header{display:flex;align-items:center;gap:20px;padding:8px 16px 8px 20px;positi
 main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 372px}
 .harita{position:relative;min-height:0;overflow:hidden}
 #tuval{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+/* Harita uydu görüntüsüdür: üstündeki yazı ve çizgiler iki temada da açık renktir. */
+#tuval{--yazi:#fff;--yazi2:#e4edee;--golge:#08131a;--deniz:#164560;--perde:rgb(255 255 255/.06);--il:rgb(255 255 255/.42);--sinir:rgb(255 255 255/.9);
+  --vurguCizgi:#8ff4f0;--ink:#fff;--sonuk:#c3d0d5;--halka:#fff}
+:root[data-theme=dark] #tuval{--perde:rgb(7 16 22/.42);--halka:#0a1215;--sonuk:#a9bcc3}
 #derin,#derinAlt{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 #derinAlt{pointer-events:none}
 #derin:focus-visible{outline-offset:-4px}

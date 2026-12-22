@@ -2,8 +2,10 @@
 // depremler bloğun içinde kendi derinliklerinde durur. Araziyi, kayayı ve küreleri sahne.js (WebGL2) çizer; yazılar ve
 // seçilen depremin çizgisi üstteki tuvaldedir. WebGL2 yoksa ya da arazi inmezse her şey tuvale düz renklerle çizilir.
 // Düzlem, haritayla aynı Mercator düzlemidir (x, y: konum()); z aynı birimde yukarı doğrudur.
-import { konum, sinifi, yaricap, yasi } from "./harita.js";
+import { enlemi, konum, sinifi, yaricap, yasi } from "./harita.js";
 import { siklastir, yukseklik, yukseklikte } from "./arazi.js";
+import { birimi, blokJeolojisi, jeolojiAl, tabanlar } from "./jeoloji.js";
+import { uyduTuvali } from "./uydu.js";
 import { Sahne, renge } from "./sahne.js";
 import { pencereKm } from "./veri.js";
 
@@ -14,6 +16,8 @@ const EN_COK = 4000;        // aynı anda çizilen deprem
 // Kataloglarda derinliği ölçülemeyen depreme çoğu zaman bu değerlerden biri yazılır.
 export const VARSAYILAN = new Set([0, 2, 5, 7, 10, 33]);
 const BEKLE = 6000;         // arazi bu sürede inmezse düz çizim açılır (ms)
+const KATMAN = ["Tortul", "Üst kabuk", "Orta kabuk", "Alt kabuk", "Manto"];
+const GORUNTU = { blok: 1024, cevre: 2048, genis: 1536 }; // katmanların uydu görüntüsünün kenarı (piksel)
 const ORNEK = 1100;         // bir arazi katmanının kenarındaki en çok örnek
 const GENIS = 900;          // uzak çevrenin yarı eni (km)
 const VERI = [22.6, 32.1, 47.7, 45]; // yükseklik karolarının kapladığı yer: batı, güney, doğu, kuzey
@@ -48,23 +52,6 @@ export function kirp(h, ic) {
     return s;
 }
 const kareyeKirp = (h, r) => [(x) => x + r, (x) => r - x, (x, y) => y + r, (x, y) => r - y].reduce(kirp, h);
-
-// İki çokgenin paylaştığı kenarlar: il ve ülke sınırları. Kıyılar tek çokgendedir, buraya girmez.
-function icSinirlar({ ulke, il }) {
-    const say = new Map();
-    for (const h of [...ulke, ...il]) {
-        for (let i = 0; i < h.length; i += 2) {
-            const j = (i + 2) % h.length;
-            const [a, b] = [[h[i], h[i + 1]], [h[j], h[j + 1]]].map((n) => n.map((v) => v.toFixed(3)).join());
-            if (a === b) continue;
-            const ad = a < b ? `${a} ${b}` : `${b} ${a}`;
-            const v = say.get(ad);
-            if (v) v.n++;
-            else say.set(ad, { n: 1, k: [h[i], h[i + 1], h[j], h[j + 1]] });
-        }
-    }
-    return [...say.values()].filter((v) => v.n > 1).flatMap((v) => v.k);
-}
 
 export class Derinlik {
     // olay: { secildi(deprem), uzerinde(deprem | null, x, y), kapandi() }
@@ -133,23 +120,27 @@ export class Derinlik {
         const sinir = [b.x, g.y, g.x, b.y].map((v, i) => (v - [odak.x, odak.y][i % 2]) / birim);
         const kis = (y) => [Math.max(-y, sinir[0]), Math.max(-y, sinir[1]), Math.min(y, sinir[2]), Math.min(y, sinir[3])];
         const alanlar = { blok: kis(yarim), cevre: kis(icYari), genis: kis(GENIS) };
+        const jeoloji = jeolojiAl();
         const l = await Promise.all(Object.entries(alanlar).map(async ([ad, k]) => {
-            const a = await yukseklik(odak.x + k[0] * birim, odak.y + k[1] * birim, odak.x + k[2] * birim, odak.y + k[3] * birim, ORNEK);
-            return [ad, siklastir(a, Math.min(4, Math.floor(ORNEK / Math.max(a.w, a.h)))), k];
+            const d = [odak.x + k[0] * birim, odak.y + k[1] * birim, odak.x + k[2] * birim, odak.y + k[3] * birim];
+            const [a, g] = await Promise.all([yukseklik(...d, ORNEK), uyduTuvali(...d, GORUNTU[ad])]);
+            return [ad, siklastir(a, Math.min(4, Math.floor(ORNEK / Math.max(a.w, a.h)))), k, g];
         }));
+        const jeo = await jeoloji;
         if (this.yukleme !== is || !this.sahne) return null;
+        this.sahne.jeolojiYukle(blokJeolojisi(jeo, odak.x, odak.y, this.r, enlemi));
         const blok = l[0][1].v;
         let [enAz, enCok] = [Infinity, 0];
         for (const v of blok) { enAz = Math.min(enAz, Math.max(0, v)); enCok = Math.max(enCok, v); }
         this.alanlar = alanlar;
         this.fayCizgi = this.harita.gorunenFay;
-        for (const [ad, a, k] of l) this.sahne.alanYukle(ad, a, this.cizgiler(ad), odak, birim, k);
+        for (const [ad, a, k, g] of l) this.sahne.alanYukle(ad, a, g, this.cizgiler(ad), odak, birim, k);
         const h0 = Math.max(0, yukseklikte(l[0][1], odak.x, odak.y));
         const kat = Math.min(2.6, Math.max(1.2, (0.06 * en) / Math.max(0.3, enCok - enAz)));
-        return { icYari, kat, h0, cukurluk: (h0 - enAz) * kat, tepe: (enCok - h0) * kat, yer: (x, y) => (Math.max(0, yukseklikte(l[0][1], x, y)) - h0) * kat };
+        return { icYari, kat, h0, jeo, yuzey: birimi(jeo, odak.x, odak.y)[2], cukurluk: (h0 - enAz) * kat, tepe: (enCok - h0) * kat, yer: (x, y) => (Math.max(0, yukseklikte(l[0][1], x, y)) - h0) * kat };
     }
 
-    // Bir katmanın sınır, göl ve fay çizgileri. Kıyı çizilmez: denizi yükseklik verisi zaten gösterir.
+    // Bir katmanın sınır ve fay çizgileri. Kıyı çizilmez: denizi yükseklik verisi zaten gösterir.
     cizgiler(ad) {
         const k = this.alanlar[ad];
         const t = document.createElement("canvas");
@@ -166,16 +157,8 @@ export class Derinlik {
         // Çizgi kalınlıkları katmanın ekrandaki boyuna göre
         const px = { blok: 3.2, cevre: 2.6, genis: 1.6 }[ad] / m;
         const cizgi = (h) => { for (let i = 0; i < h.length; i += 2) c[i ? "lineTo" : "moveTo"](h[i], h[i + 1]); };
-        c.beginPath();
-        for (const h of this.harita.duzlem.gol) { cizgi(h); c.closePath(); }
-        c.fillStyle = "#0f0";
-        c.fill("evenodd");
-        this.icSinir ||= icSinirlar(this.harita.duzlem);
-        c.beginPath();
-        for (let i = 0; i < this.icSinir.length; i += 4) { c.moveTo(this.icSinir[i], this.icSinir[i + 1]); c.lineTo(this.icSinir[i + 2], this.icSinir[i + 3]); }
         c.strokeStyle = "#f00";
-        c.lineWidth = px;
-        c.stroke();
+        for (const [yol, en] of [[this.harita.ilSinir, 1], [this.harita.ulkeSinir, 2]]) { c.lineWidth = px * en; c.stroke(yol); }
         c.beginPath();
         for (const f of this.harita.gorunenFay || []) cizgi(f.p);
         c.strokeStyle = "#00f";
@@ -317,7 +300,7 @@ export class Derinlik {
         if (!K.w || !this.l || !this.hazir) return;
         const { c } = this;
         const { sa, ca, se, ce, F, s, cx, cy, z0 } = K;
-        const renk = this.harita.renk;
+        const renk = this.harita.duz;
         const dpr = Math.min(devicePixelRatio || 1, 2);
         const [pw, ph] = [Math.round(K.w * dpr), Math.round(K.h * dpr)];
         if (this.tuval.width !== pw || this.tuval.height !== ph) Object.assign(this.tuval, { width: pw, height: ph });
@@ -511,7 +494,7 @@ export class Derinlik {
         this.sahne.ciz({ ...K, s: S, z0: K.z0 / birim }, {
             yari: yarim, icYari: arazi.icYari, D: K.D / birim, zBlok: K.L / birim, zUst: ust / birim,
             kalin: arazi.cukurluk + 0.035 * this.en, enAlcak: arazi.cukurluk, cukur: 0.1 * this.en,
-            kat: arazi.kat, h0: arazi.h0, cizgi: adim * this.kat,
+            derKat: this.kat, kat: arazi.kat, h0: arazi.h0, cizgi: adim * this.kat,
             sis: renge(renk.sis), ufuk: (2.1 * Math.max(K.w, K.h)) / S, gece: document.documentElement.dataset.theme === "dark" ? 1 : 0,
             konum: [odak.lon, odak.lat, birim],
             odak: icinde ? [(o.x - odak.x) / birim, (o.y - odak.y) / birim, -o.der * this.kat] : [0, 0, 0],
@@ -537,6 +520,23 @@ export class Derinlik {
             const u = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => at(x, y, K.L - km * this.kat * birim)).reduce((x, y) => (y[0] < x[0] ? y : x));
             this.yaz(`${Math.round(km)} km`, u[0] - 7, u[1], renk, ink);
         }
+        // Kabuk katmanlarının adları bloğun sağ köşesinde, o köşedeki derinliklerinde
+        const sag = [[-r, -r], [r, -r], [r, r], [-r, r]].reduce((m, n) => (at(...n, K.L)[0] > at(...m, K.L)[0] ? n : m));
+        const sinir = [0, ...tabanlar(arazi.jeo, odak.x + sag[0], enlemi(odak.y + sag[1])), Infinity];
+        c.textAlign = "left";
+        let son = -Infinity;
+        KATMAN.forEach((ad, i) => {
+            const [a, b] = [sinir[i], Math.min(this.derin, sinir[i + 1])];
+            if (b - a < 0.04 * this.derin) return;
+            const u = at(...sag, K.L - ((a + b) / 2) * this.kat * birim);
+            const g = c.measureText(ad).width;
+            if (u[1] - son < 16) return;
+            son = u[1];
+            // Sağda yer yoksa yazı bloğun içine döner
+            const ic = u[0] + g + 10 > K.w - (this.pay.sagKutu || 0);
+            c.textAlign = ic ? "right" : "left";
+            this.yaz(ad, u[0] + (ic ? -8 : 8), u[1], renk, ink);
+        });
         if (!icinde) { c.globalAlpha = 1; return; }
         // Odaktan yer yüzüne çıkan çizgi ve merkez üssü
         const [x, y] = [o.x - odak.x, o.y - odak.y];
@@ -561,7 +561,7 @@ export class Derinlik {
     }
 
     ton(d, eski) {
-        const { renk } = this.harita;
+        const renk = this.harita.duz;
         return eski ? renk.sonuk : this.renkli ? [renk.yeni, renk.orta, renk.eski, renk.sonuk][yasi(d.t, this.an)] : renk[`b${sinifi(d.mag)}`];
     }
 
@@ -612,7 +612,7 @@ export class Derinlik {
 
     fayCiz(at, on, z) {
         const { c } = this;
-        const { gorunenFay, renk } = this.harita;
+        const { gorunenFay, duz: renk } = this.harita;
         if (!gorunenFay?.length) return;
         const { x, y } = this.odak;
         c.beginPath();
@@ -634,7 +634,7 @@ export class Derinlik {
     // İl adları; yalnızca ekranda duran ve birbirine binmeyenler
     adlar(at, K, uygun, z, dolgu) {
         const { c } = this;
-        const renk = this.harita.renk;
+        const renk = this.harita.duz;
         const dolu = [];
         c.font = `600 13px ${this.harita.font}`;
         c.textAlign = "center";

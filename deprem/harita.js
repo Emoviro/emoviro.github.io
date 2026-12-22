@@ -1,4 +1,6 @@
 // Türkiye ve çevresi: karo sunucusu kullanmayan, tuvale çizilen harita.
+import { uyduCiz } from "./uydu.js";
+
 const RAD = Math.PI / 180;
 const px = (lon) => lon;
 const py = (lat) => -Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
@@ -19,7 +21,7 @@ export const konum = (d) => { d.x = px(d.lon); d.y = py(d.lat); return d; };
 // 5'ten sonra daha yavaş büyür, yoksa 7'lik bir deprem bütün ili kapatır.
 export const yaricap = (mag) => (mag > 5 ? 15.4 + (mag - 5) * 7 : Math.max(2.6, 1.9 * 1.52 ** mag));
 
-const enlemi = (y) => (2 * Math.atan(Math.exp(-y * RAD)) - Math.PI / 2) / RAD;
+export const enlemi = (y) => (2 * Math.atan(Math.exp(-y * RAD)) - Math.PI / 2) / RAD;
 
 function yol(parcalar) {
     const p = new Path2D();
@@ -28,6 +30,32 @@ function yol(parcalar) {
         p.closePath();
     }
     return p;
+}
+
+// Kara sınırları: iki çokgenin paylaştığı kenarlar. Kıyılar tek çokgendedir, buraya girmez; kıyıyı uydu görüntüsü gösterir.
+function karaSinirlari({ ulke, il }) {
+    const say = new Map();
+    for (const [l, tur] of [[ulke, 1], [il, 10]]) {
+        for (const h of l) {
+            for (let i = 0; i < h.length; i += 2) {
+                const j = (i + 2) % h.length;
+                const [a, b] = [[h[i], h[i + 1]], [h[j], h[j + 1]]].map((n) => n.map((v) => v.toFixed(3)).join());
+                if (a === b) continue;
+                const ad = a < b ? `${a} ${b}` : `${b} ${a}`;
+                const v = say.get(ad);
+                if (v) v.n += tur;
+                else say.set(ad, { n: tur, k: [h[i], h[i + 1], h[j], h[j + 1]] });
+            }
+        }
+    }
+    const [ic, dis] = [new Path2D(), new Path2D()];
+    for (const { n, k } of say.values()) {
+        if (n === 1 || n === 10) continue;
+        const p = n === 20 ? ic : dis;
+        p.moveTo(k[0], k[1]);
+        p.lineTo(k[2], k[3]);
+    }
+    return [ic, dis];
 }
 
 export class Harita {
@@ -52,6 +80,7 @@ export class Harita {
         // Aynı şekiller düzlem koordinatlarıyla; üç boyutlu görünüm bunları eğerek çizer.
         const duz = (h) => h.map((v, i) => (i % 2 ? py(v) : px(v)));
         this.duzlem = { ulke: veri.ulke.flatMap((u) => u.h).map(duz), il: veri.il.flatMap((u) => u.h).map(duz), gol: veri.gol.map(duz) };
+        [this.ilSinir, this.ulkeSinir] = karaSinirlari(this.duzlem);
         this.ulkeler = veri.ulke.filter((u) => u.ad && u.n);
         this.noktalar = [];
         this.an = 0;
@@ -67,9 +96,14 @@ export class Harita {
     }
 
     renkOku() {
+        // Harita uydu görüntüsü olduğu için kendi renkleri vardır; duz: sayfanın renkleri, görüntüsüz çizim için
         const s = getComputedStyle(this.tuval);
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi", "yer1", "yer2", "sis"])
+        const kok = getComputedStyle(document.documentElement);
+        this.duz = {};
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi", "yer1", "yer2", "sis", "golge", "perde"]) {
             this.renk[a] = s.getPropertyValue("--" + a).trim();
+            this.duz[a] = kok.getPropertyValue("--" + a).trim();
+        }
         this.font = s.fontFamily;
         this.ciz();
     }
@@ -333,43 +367,51 @@ export class Harita {
         c.fillStyle = renk.deniz;
         c.fillRect(0, 0, this.w, this.h);
         const s = k * dpr;
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        const goruntu = uyduCiz(c, this.x - this.w / 2 / k, this.y - this.h / 2 / k, this.tuval.width, this.tuval.height, s, () => this.ciz());
+        if (goruntu) {
+            c.fillStyle = renk.perde;
+            c.fillRect(0, 0, this.tuval.width, this.tuval.height);
+        }
         c.setTransform(s, 0, 0, s, (this.w / 2 - this.x * k) * dpr, (this.h / 2 - this.y * k) * dpr);
-        c.lineJoin = "round";
-        c.fillStyle = renk.komsu;
-        c.fill(this.ulke);
-        c.lineWidth = 1 / k;
-        c.strokeStyle = renk.sinir;
-        c.stroke(this.ulke);
-        c.lineWidth = 2.6 / k;
-        c.strokeStyle = renk.kiyi;
-        c.stroke(this.il);
-        c.fillStyle = renk.kara;
-        c.fill(this.il);
+        c.lineJoin = c.lineCap = "round";
+        // Görüntü inene kadar düz harita
+        if (!goruntu) {
+            for (const [yol, r] of [[this.ulke, renk.komsu], [this.il, renk.kara], [this.gol, renk.deniz]]) { c.fillStyle = r; c.fill(yol); }
+        }
         const secim = this.iller.find((u) => u.no === this.seciliIl);
         if (secim) {
-            c.fillStyle = renk.komsu;
-            c.fill(this.il);
-            c.fillStyle = renk.kara;
-            c.fill(secim.yol);
+            const dis = new Path2D();
+            dis.rect(this.x - this.w / k, this.y - this.h / k, (2 * this.w) / k, (2 * this.h) / k);
+            dis.addPath(secim.yol);
+            c.fillStyle = "rgb(6 14 18/.5)";
+            c.fill(dis, "evenodd");
         }
         // Artçılar açıkken il boyanmaz, yoksa noktalar seçilmez olur; yalnızca sınırı belirir.
         const ustte = !this.mod && this.ilUstte !== this.seciliIl && this.iller.find((u) => u.no === this.ilUstte);
         if (ustte && !this.ana) {
-            c.fillStyle = renk.vurgu;
+            c.fillStyle = "rgb(255 255 255/.2)";
             c.fill(ustte.yol);
         }
-        c.lineWidth = 1 / k;
-        c.strokeStyle = renk.il;
-        c.stroke(this.il);
-        c.fillStyle = renk.deniz;
-        c.fill(this.gol);
+        for (const [yol, en, r] of [[this.ilSinir, 1, renk.il], [this.ulkeSinir, 2, renk.sinir]]) {
+            c.lineWidth = en / k;
+            c.strokeStyle = r;
+            c.stroke(yol);
+        }
         if (this.fay) {
             c.strokeStyle = renk.fay;
             // Küçük faylar uzaktan silik, yaklaştıkça belirgin.
             const y = Math.min(0.9, 0.5 + Math.log2(k / this.enAz) * 0.2) * (this.w < 560 ? 0.75 : 1);
             for (const [p, en, buyuk] of this.fay) {
-                c.globalAlpha = buyuk ? 0.95 : y;
-                c.lineWidth = (en * (this.w < 560 ? 0.75 : 1)) / k;
+                const g = (en * (this.w < 560 ? 0.75 : 1)) / k;
+                // İnce açık kenar, siyah çizgiyi koyu ormanın üstünde de gösterir.
+                c.globalAlpha = buyuk ? 0.55 : y * 0.3;
+                c.lineWidth = g + 1.8 / k;
+                c.strokeStyle = "#fff";
+                c.stroke(p);
+                c.globalAlpha = buyuk ? 1 : y;
+                c.lineWidth = g;
+                c.strokeStyle = renk.fay;
                 c.stroke(p);
             }
             c.globalAlpha = 1;
@@ -450,7 +492,7 @@ export class Harita {
                 dolu.push(q);
                 this.yazilan++;
                 c.lineWidth = 3;
-                c.strokeStyle = renk.kara;
+                c.strokeStyle = renk.golge;
                 c.globalAlpha = 0.85;
                 c.strokeText(ad, a, b);
                 c.globalAlpha = 1;
