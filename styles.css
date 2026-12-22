@@ -750,136 +750,6 @@ main {
 
 /* Kapak çizimleri: her proje kendi motifini taşır */
 
-.cover-anadil {
-    background:
-        radial-gradient(90% 80% at 100% 0%, var(--forest-700), transparent 60%),
-        var(--forest-950);
-}
-
-.cover-code {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    translate: -50% -50%;
-    color: var(--on-dark-soft);
-    font-family: var(--font);
-    font-size: clamp(0.8rem, 1.2vw, 1rem);
-    line-height: 1.7;
-    transform-origin: center;
-    font-size: clamp(0.85rem, 1.5vw, 1.2rem);
-}
-
-.cover-code b {
-    color: var(--accent);
-    font-weight: 600;
-}
-
-.cover-code i {
-    color: #ffb08a;
-    font-style: normal;
-}
-
-.cover-os {
-    background: radial-gradient(70% 70% at 50% 45%, var(--forest-700), var(--forest-950));
-}
-
-.cover-rings {
-    position: absolute;
-    left: 50%;
-    top: 42%;
-    width: 0;
-    height: 0;
-}
-
-.cover-rings i {
-    position: absolute;
-    border: 1px solid rgb(217 84 30 / 0.45);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    animation: pulse 4.5s ease-in-out infinite;
-}
-
-.cover-rings i:nth-child(1) { width: 6rem; height: 6rem; }
-.cover-rings i:nth-child(2) { width: 11rem; height: 11rem; animation-delay: 0.4s; border-color: rgb(217 84 30 / 0.28); }
-.cover-rings i:nth-child(3) { width: 16rem; height: 16rem; animation-delay: 0.8s; border-color: rgb(217 84 30 / 0.14); }
-
-@keyframes pulse {
-    50% {
-        transform: translate(-50%, -50%) scale(1.06);
-    }
-}
-
-.cover-shop {
-    background: linear-gradient(160deg, var(--forest-800), var(--forest-950) 70%);
-}
-
-.cover-bars {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    translate: -50% 0;
-    display: flex;
-    align-items: flex-end;
-    gap: 0.5rem;
-    height: 55%;
-}
-
-.cover-bars i {
-    width: 1.5rem;
-    border-radius: 6px 6px 2px 2px;
-    background: linear-gradient(to top, rgb(217 84 30 / 0.15), rgb(217 84 30 / 0.75));
-    transform-origin: bottom;
-    animation: grow 3.2s var(--ease-out) infinite alternate;
-}
-
-.cover-bars i:nth-child(1) { height: 35%; }
-.cover-bars i:nth-child(2) { height: 60%; animation-delay: 0.2s; }
-.cover-bars i:nth-child(3) { height: 45%; animation-delay: 0.4s; }
-.cover-bars i:nth-child(4) { height: 85%; animation-delay: 0.6s; }
-.cover-bars i:nth-child(5) { height: 70%; animation-delay: 0.8s; }
-
-@keyframes grow {
-    from {
-        transform: scaleY(0.75);
-    }
-}
-
-.cover-vet {
-    background: var(--forest-950);
-}
-
-.cover-grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgb(217 84 30 / 0.12) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(217 84 30 / 0.12) 1px, transparent 1px);
-    background-size: 2.5rem 2.5rem;
-    mask-image: radial-gradient(80% 80% at 70% 30%, #000, transparent 75%);
-}
-
-.cover-rows {
-    position: absolute;
-    left: 12%;
-    right: 12%;
-    top: 50%;
-    display: grid;
-    gap: 0.6rem;
-    transform: translateY(-50%);
-}
-
-.cover-rows i {
-    height: 2.25rem;
-    border: 1px solid rgb(217 84 30 / 0.25);
-    border-radius: 10px;
-    background: linear-gradient(90deg, rgb(217 84 30 / 0.22) 0 18%, rgb(243 238 227 / 0.04) 18%);
-    backdrop-filter: blur(3px);
-}
-
-.cover-rows i:nth-child(2) { margin-right: 12%; }
-.cover-rows i:nth-child(3) { margin-right: 4%; }
-.cover-rows i:nth-child(4) { margin-right: 22%; opacity: 0.6; }
-
 .cover-site {
     background: radial-gradient(90% 90% at 0% 100%, var(--forest-700), var(--forest-950) 70%);
 }
@@ -1215,7 +1085,7 @@ main {
 
 /* ============ Proje dizini ============
    Projeler temalara ayrılmış büyük puntolu bir liste. Satırın üzerine gelince
-   imlecin yanında projenin kapak çizimi belirir; tıklayınca satır açılır ve
+   imlecin yanında projenin görüntüsü belirir; tıklayınca satır açılır ve
    açıklama, teknolojiler ve bağlantı görünür. */
 
 .index {
@@ -1425,7 +1295,7 @@ main {
 
 @media (min-width: 48rem) {
     .row-inner {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
         align-items: start;
         gap: 2.5rem;
     }
@@ -1461,10 +1331,6 @@ main {
     color: var(--on-dark);
 }
 
-.index-preview .cover-code {
-    font-size: 0.7rem;
-}
-
 /* Dar ekran: satır iki sütun, önizleme yok */
 @media (max-width: 47.99rem) {
     .row-head {
@@ -1496,13 +1362,61 @@ main {
     }
 }
 
-/* Kapaktaki kod örneği kutuya sığsın */
+/* Portfolyo satırının çizim kapağı; ekran görüntüleri kendi oranını korur. */
 .row-art {
     min-height: 15rem;
 }
 
-.row-art .cover-code {
-    font-size: clamp(0.7rem, 0.55rem + 0.4vw, 0.85rem);
+/* ============ Ekran görüntüsü ve proje hikâyesi ============ */
+
+.row-shot {
+    margin: 0;
+}
+
+.row-shot .row-art {
+    display: block;
+    min-height: 0;
+    border: 1px solid var(--line);
+}
+
+.row-shot .row-art:focus-visible {
+    outline-offset: -3px;
+}
+
+.row-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.row-shot figcaption {
+    margin-top: 0.75rem;
+    color: var(--ink-soft);
+    font-size: var(--t-xs);
+    line-height: 1.5;
+}
+
+.index-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: left top;
+}
+
+.story {
+    display: grid;
+    gap: 1rem;
+}
+
+.story dt {
+    color: var(--accent-ink);
+    font-size: var(--t-sm);
+    font-weight: 600;
+}
+
+.story dd {
+    margin-top: 0.25rem;
+    color: var(--ink-soft);
+    font-size: var(--t-sm);
     line-height: 1.6;
-    white-space: pre;
 }

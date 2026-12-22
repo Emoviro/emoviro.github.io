@@ -204,18 +204,26 @@
           </button>
           <div class="row-body" id="p-anadil" hidden>
             <div class="row-inner">
-              <div class="row-art cover-anadil" aria-hidden="true">
-                <pre class="cover-code" aria-hidden="true"><b>Topla</b>(a: <i>sayı</i>, b: <i>sayı</i>) -&gt; <i>sayı</i> {
-    <b>dön</b> a + b;
-}
-
-<b>Ana</b>() {
-    sonuc: <i>sayı</i> = Topla(10, 20);
-    <b>yazdır</b>(sonuc);
-}</pre>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/anadil-ide.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/anadil-ide.webp" width="1600" height="1023" loading="lazy" decoding="async"
+                       alt="Anadil IDE: fonksiyon.ana dosyası açık, program derlenip çalıştırılmış ve çıktı panelinde 25 yazıyor."
+                       data-en-alt="Anadil IDE with fonksiyon.ana open; the program has been compiled and run, and the output panel shows 25." />
+                </a>
+                <figcaption data-en="Anadil IDE: the example program compiled to an .exe and ran, printing 25.">Anadil IDE: örnek program .exe olarak derlendi ve çalıştı, çıktı 25.</figcaption>
+              </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A small Rust-based programming language and compiler MVP built around Turkish keywords. It includes a lexer, parser, semantic analysis, typed AST, and a Windows x64 native executable pipeline.">Türkçe anahtar kelimelerle yazılan, Rust tabanlı küçük bir programlama dili ve compiler MVP'si. Lexer, parser, semantic analiz, typed AST ve Windows x64 native executable üretim hattı içerir.</p>
+                <dl class="story">
+                  <div>
+                    <dt data-en="The hard part">Zor kısım</dt>
+                    <dd data-en="Producing a working .exe without a ready-made backend like LLVM or the C runtime. The compiler writes the x64 assembly itself, so stack alignment and the Windows calling convention are its job too. Tests run the example programs both interpreted and compiled, then compare the output.">LLVM gibi hazır bir altyapı ya da C kütüphanesi kullanmadan çalışan bir .exe üretmek. Derleyici x64 assembly kodunu kendisi yazıyor; yığın hizası ve Windows çağrı kuralı da ona ait. Testler örnek programları hem yorumlayıcıda hem derlenmiş hâliyle çalıştırıp çıktıları karşılaştırıyor.</dd>
+                  </div>
+                  <div>
+                    <dt data-en="My role">Rolüm</dt>
+                    <dd data-en="A two-person course project. I wrote the native compiler, the assembly runtime, the interpreter, the desktop IDE, and the tests.">İki kişilik bir ders projesi. Native derleyiciyi, assembly ile yazılan çalışma zamanını, yorumlayıcıyı, masaüstü IDE'yi ve testleri ben yazdım.</dd>
+                  </div>
+                </dl>
                 <ul class="chips" role="list"><li>Rust</li><li>Compiler</li><li>IDE</li></ul>
                 <a class="pill pill-dark" href="https://github.com/Emoviro/anadil" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
@@ -235,11 +243,26 @@
           </button>
           <div class="row-body" id="p-akemiros" hidden>
             <div class="row-inner">
-              <div class="row-art cover-os" aria-hidden="true">
-                <span class="cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/akemiros-kabuk.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/akemiros-kabuk.webp" width="1504" height="864" loading="lazy" decoding="async"
+                       alt="AkemirOS kabuğu: mem, heap, vec, str, mapdemo, echo ve uptime komutlarının çıktıları siyah ekranda açık mavi yazıyla görünüyor."
+                       data-en-alt="The AkemirOS shell: output of the mem, heap, vec, str, mapdemo, echo, and uptime commands in light blue text on a black screen." />
+                </a>
+                <figcaption data-en="The October 2025 version of AkemirOS in the QEMU virtual machine: boot and shell commands.">AkemirOS'un Ekim 2025 sürümü QEMU sanal makinesinde: açılış ve kabuk komutları.</figcaption>
+              </figure>
               <div class="row-copy">
-                <p class="row-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, a file system, and multitasking.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, dosya sistemi ve multitasking içerir.</p>
+                <p class="row-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, an in-memory file system, and a command shell.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, bellekte duran bir dosya sistemi ve komut kabuğu içerir.</p>
+                <dl class="story">
+                  <div>
+                    <dt data-en="The hard part">Zor kısım</dt>
+                    <dd data-en="Getting to the first command with no operating system underneath. Reading a key needs interrupts, keeping time needs a timer, and holding a list needs a memory allocator, all set up inside the kernel. The mapdemo command in the screenshot maps a virtual address to physical memory, writes to it, and reads it back.">Altta bir işletim sistemi yokken ilk komutu çalıştırabilmek. Klavyeden tuş okumak için kesmeler, saat için zamanlayıcı, liste tutmak için bellek ayırıcı gerekiyor ve hepsi çekirdeğin içinde kuruluyor. Görüntüdeki mapdemo komutu sanal bir adresi fiziksel belleğe bağlayıp oraya yazıyor ve geri okuyor.</dd>
+                  </div>
+                  <div>
+                    <dt data-en="Team">Ekip</dt>
+                    <dd data-en="A two-person course project.">İki kişilik bir ders projesi.</dd>
+                  </div>
+                </dl>
                 <ul class="chips" role="list"><li>Rust</li><li>x86-64</li><li>Paging</li></ul>
                 <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/akemir_os" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
@@ -262,11 +285,26 @@
           </button>
           <div class="row-body" id="p-smartyshop" hidden>
             <div class="row-inner">
-              <div class="row-art cover-shop" aria-hidden="true">
-                <span class="cover-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/smartyshop-arayuz.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/smartyshop-arayuz.webp" width="1600" height="1013" loading="lazy" decoding="async"
+                       alt="SmartyShop açılış ekranı: ortada ürün arama kutusu, sol üstte açık duran sesli okuma seçenekleri menüsü."
+                       data-en-alt="SmartyShop start screen: a product search box in the center and the open screen reader options menu at the top left." />
+                </a>
+                <figcaption data-en="The SmartyShop start screen with the screen reader menu open.">SmartyShop açılış ekranı ve sesli okuma menüsü.</figcaption>
+              </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A shopping assistant built with a Go backend and React frontend, with AI-assisted recommendations for comparing products and price-performance.">Go backend ve React frontend ile geliştirilmiş alışveriş asistanı. Ürün karşılaştırma ve fiyat-performans için yapay zekâ destekli öneriler sunar.</p>
+                <dl class="story">
+                  <div>
+                    <dt data-en="The hard part">Zor kısım</dt>
+                    <dd data-en="Trendyol, Teknosa, MediaMarkt, and Amazon all structure their pages differently. Each site has its own scraper, and all of them convert products to one shared format. The four sites are searched at the same time, and if one fails, results from the others still arrive.">Trendyol, Teknosa, MediaMarkt ve Amazon'un sayfa yapıları birbirinden farklı. Her site için ayrı bir toplayıcı var ve hepsi ürünü aynı biçime çeviriyor. Dört site aynı anda aranıyor; biri yanıt vermezse diğerlerinin sonuçları yine geliyor.</dd>
+                  </div>
+                  <div>
+                    <dt data-en="My role">Rolüm</dt>
+                    <dd data-en="A team project. I added the accessibility menu and text-to-speech: it can read the whole page or the text under the cursor aloud.">Bir ekip projesi. Erişilebilirlik menüsünü ve sesli okumayı ben ekledim: sayfanın tamamı ya da imlecin üzerine geldiği metin sesli okunabiliyor.</dd>
+                  </div>
+                </dl>
                 <ul class="chips" role="list"><li>Go</li><li>React</li><li>AI</li></ul>
                 <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/SmartyShop" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
@@ -286,12 +324,22 @@
           </button>
           <div class="row-body" id="p-vetpanel" hidden>
             <div class="row-inner">
-              <div class="row-art cover-vet" aria-hidden="true">
-                <span class="cover-grid" aria-hidden="true"></span>
-          <span class="cover-rows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/vetpanel-recete.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/vetpanel-recete.webp" width="1600" height="1000" loading="lazy" decoding="async"
+                       alt="VetPanel reçete ekranı: hasta numarası, reçete tarihi ve açıklama alanları."
+                       data-en-alt="The VetPanel prescription screen with fields for patient ID, prescription date, and description." />
+                </a>
+                <figcaption data-en="The VetPanel screen for writing a prescription.">VetPanel'in reçete yazma ekranı.</figcaption>
+              </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A database-driven management panel for patient records and treatment processes in veterinary clinics.">Veteriner kliniklerinde hasta kayıtları ve tedavi süreçleri için veritabanı tabanlı yönetim paneli.</p>
+                <dl class="story">
+                  <div>
+                    <dt data-en="The hard part">Zor kısım</dt>
+                    <dd data-en="Patient registration, writing prescriptions, and past prescriptions are separate screens, but they share one API and one session. The token received at login is attached to every request these screens make.">Hasta kaydı, reçete yazma ve geçmiş reçeteler ayrı ekranlar, ama hepsi aynı API'ye ve aynı oturuma bağlı. Girişte alınan jeton bu ekranların her isteğine ekleniyor.</dd>
+                  </div>
+                </dl>
                 <ul class="chips" role="list"><li>C#</li><li>SQL</li><li>Desktop</li></ul>
                 <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/VetPanel" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>

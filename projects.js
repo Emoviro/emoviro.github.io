@@ -1,5 +1,5 @@
 /* Proje dizini: satıra tıklanınca ayrıntı açılır; fareyle üzerine gelince
-   imlecin yanında projenin kapak çizimi belirir. */
+   imlecin yanında projenin görüntüsü belirir. */
 (function () {
     "use strict";
 
@@ -53,9 +53,10 @@
         const art = row.querySelector(".row-art");
         preview.innerHTML = "";
         if (art) {
-            const copy = art.cloneNode(true);
-            copy.removeAttribute("class");
+            // Ekran görüntüsü bir bağlantının içinde; önizlemeye yalnızca içeriği kopyalanır.
+            const copy = document.createElement("div");
             copy.className = art.className.replace("row-art", "").trim();
+            copy.append(...Array.from(art.childNodes, (node) => node.cloneNode(true)));
             preview.appendChild(copy);
         }
         preview.classList.add("is-visible");
