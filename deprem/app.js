@@ -5,7 +5,7 @@ import { araAl, emscAkis, kayitlariAl } from "./kaynak.js";
 import { Harita, konum, py, sinifi, yasi } from "./harita.js";
 import { Derinlik, VARSAYILAN } from "./derinlik.js";
 import { HIKAYELER } from "./hikaye.js";
-import { RENKLER, ROMA, sarsintiAl, sarsintiBul, sarsintiDizini } from "./sarsinti.js";
+import { RENKLER, ROMA, sarsintiAl, sarsintiBul, sarsintiDizini, yeniSarsintilar } from "./sarsinti.js";
 
 const $ = (id) => document.getElementById(id);
 const SAAT = 3600e3;
@@ -169,6 +169,7 @@ function yenile() {
     secili = guncel(secili);
     ana = guncel(ana);
     surum++;
+    yeniSarsintiBak();
     // Hiçbir kaydı önceden bilinmeyen ve taze olan deprem yenidir.
     if (!ilkYukleme) {
         const yeni = canli.filter((d) => Date.now() - d.t < SAAT && d.kayitlar && !d.kayitlar.some((k) => bilinen.has(k.id)));
@@ -711,7 +712,7 @@ async function sarsintiAc(d, adres = true) {
     if (!s) return;
     dur();
     try {
-        const resim = await sarsintiAl(s, py);
+        const resim = await sarsintiAl(s, py, bolgeBul);
         // İnerken başka bir deprem seçilmiş olabilir.
         if (secili !== d || derin.acik) return;
         sarsinti = { deprem: d, iller: s.iller, resim };
@@ -726,6 +727,23 @@ async function sarsintiAc(d, adres = true) {
     goster();
     if (adres) adresYaz(false);
 }
+// Dizin yayımlandıktan sonraki büyük depremlerin haritası çıkmış mı, on dakikada bir bakılır.
+// USGS 5,5 ve üzerini hazırlar; kurumların büyüklüğü biraz farklı olabildiği için eşik daha düşüktür.
+let sarsintiBakis = 0;
+let sarsintiIs = null;        // süren ya da son bakış
+function yeniSarsintiBak() {
+    if (Date.now() - sarsintiBakis < 10 * 60e3 || !sarsintilar.length) return sarsintiIs;
+    const son = sarsintilar.at(-1).t + 60e3;
+    if (!canli.some((d) => d.mag >= 5.2 && d.t > son && !sarsintiBul(sarsintilar, d))) return sarsintiIs;
+    sarsintiBakis = Date.now();
+    sarsintiIs = yeniSarsintilar().then((l) => {
+        const yeni = l.filter((s) => !sarsintilar.some((x) => x.id === s.id));
+        sarsintilar.push(...yeni);
+        if (yeni.length) goster();
+    }).catch(console.warn);
+    return sarsintiIs;
+}
+
 // Telefonda kart büyür; harita da uzar ki sarsıntı alanı görünsün.
 function sarsintiBoyu(acik) {
     document.querySelector(".harita").classList.toggle("sarsintili", acik);
@@ -1081,7 +1099,7 @@ async function adresOku() {
     if (x?.artci) await diziAc(x, false);
     else if (x) { secili = x; harita.goster(x); goster(); }
     if (x && uc && Number.isFinite(x.der)) derinAc(x, false);
-    else if (x && sars) { await dizinHazir; sarsintiAc(x, false); }
+    else if (x && sars) { await dizinHazir; await yeniSarsintiBak(); sarsintiAc(x, false); }
 }
 addEventListener("popstate", adresOku);
 $("geri").addEventListener("click", geri);
@@ -1407,7 +1425,7 @@ derin = new Derinlik($("derin"), $("derinAlt"), harita, {
         adresYaz(false);
     }
 });
-const dizinHazir = sarsintiDizini().then((l) => { sarsintilar = l; goster(); }, console.warn);
+const dizinHazir = sarsintiDizini().then((l) => { sarsintilar = l; yeniSarsintiBak(); goster(); }, console.warn);
 json("fay.json").then((f) => {
     harita.fayYukle(f);
 });

@@ -3,6 +3,7 @@
 // Kayıtlar tek bir Durable Object'te birikir ve silinmez. Daha eskisi arsiv/ klasöründeki dosyalardadır.
 import { DurableObject } from "cloudflare:workers";
 import dizin from "./arsiv/dizin.json";
+import sarsintiDizin from "./sarsinti/dizin.json";
 import { SINIR, afadKaydi, emscKaydi, kandilliListesi } from "./veri.js";
 
 const SAAT = 3600e3;
@@ -189,11 +190,41 @@ function yedekOku(env) {
     return yedek.is;
 }
 
+// Sarsıntı haritaları (USGS ShakeMap). Boş kimlik: yayımlanan dizinden sonraki depremlerin listesi. Yanıt olduğu gibi aktarılır.
+const USGS = "https://earthquake.usgs.gov/fdsnws/event/1/query";
+async function sarsinti(kimlik) {
+    const cf = { cacheEverything: true, cacheTtlByStatus: { "200-299": 600, "400-599": 0 } };
+    const usgs = (q) => fetch(`${USGS}?${new URLSearchParams({ format: "geojson", ...q })}`, { cf, signal: AbortSignal.timeout(15e3) });
+    if (!kimlik) {
+        return usgs({
+            producttype: "shakemap", minmagnitude: "5.5", limit: "50", starttime: utc(sarsintiDizin.at(-1).t + DAKIKA),
+            minlatitude: SINIR.guney, maxlatitude: SINIR.kuzey, minlongitude: SINIR.bati, maxlongitude: SINIR.dogu
+        });
+    }
+    const y = await usgs({ eventid: kimlik });
+    if (!y.ok) return y;
+    const l = (await y.json()).properties.products.shakemap || [];
+    const url = l.reduce((a, b) => (b.preferredWeight > (a?.preferredWeight ?? -1) ? b : a), null)?.contents["download/coverage_mmi_low_res.covjson"]?.url;
+    return url ? fetch(url, { cf, signal: AbortSignal.timeout(15e3) }) : new Response(null, { status: 404 });
+}
+
 export default {
     async fetch(istek, env) {
         const u = new URL(istek.url);
         if (u.pathname !== "/deprem/api") return env.ASSETS.fetch(istek);
         if (istek.method !== "GET") return new Response(null, { status: 405 });
+        if (u.searchParams.has("sarsinti")) {
+            const kimlik = u.searchParams.get("sarsinti");
+            if (kimlik && !/^[a-z]{2,12}[a-z0-9]{4,16}$/.test(kimlik)) return new Response(null, { status: 400 });
+            try {
+                const y = await sarsinti(kimlik);
+                if (!y.ok) return new Response(null, { status: y.status === 404 ? 404 : 502 });
+                return new Response(y.body, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=600" } });
+            } catch (e) {
+                console.error(String(e));
+                return new Response(null, { status: 502 });
+            }
+        }
         const ara = u.searchParams.has("ara");
         let govde;
         try {

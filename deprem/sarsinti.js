@@ -1,17 +1,23 @@
 // Büyük depremlerin tahmini sarsıntı şiddeti (USGS ShakeMap). Dosyaları sarsinti-yap.js üretir.
 import { uzaklikKm } from "./veri.js";
 import { enlemi } from "./harita.js";
+import { izgaraOku } from "./izgara.js";
 
 // Şiddet (MMI) renkleri, 4'ten 10'a. Tek yönlü koyulaşır; depremlerin yaş ve büyüklük renklerinden ayrılır.
 export const RENKLER = { 4: [255, 243, 199], 5: [254, 222, 140], 6: [253, 187, 88], 7: [247, 139, 61], 8: [226, 84, 46], 9: [178, 31, 43], 10: [112, 8, 36] };
 const SAYDAM = { 4: 70, 5: 125, 6: 165, 7: 185, 8: 200, 9: 210, 10: 215 };
 export const ROMA = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
 
-let dizin = null;
-export const sarsintiDizini = () => (dizin ||= fetch("sarsinti/dizin.json").then((r) => {
-    if (!r.ok) throw new Error(`sarsinti: ${r.status}`);
+const json = async (u) => {
+    const r = await fetch(u);
+    if (!r.ok) throw new Error(`${u}: ${r.status}`);
     return r.json();
-}).catch((e) => { dizin = null; throw e; }));
+};
+export const sarsintiDizini = () => json("sarsinti/dizin.json");
+// Dizinden sonraki depremler: { id, t, lat, lon }. Sunucu USGS'den alır, ziyaretçinin tarayıcısı USGS'ye bağlanmaz.
+export const yeniSarsintilar = async () => (await json("api?sarsinti")).features.map((f) => ({
+    id: f.id, t: f.properties.time, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1]
+}));
 
 // Kurumlar aynı depremin zamanını ve yerini biraz farklı verir.
 export const sarsintiBul = (l, d) => l.reduce((en, s) => {
@@ -19,15 +25,23 @@ export const sarsintiBul = (l, d) => l.reduce((en, s) => {
     return fark < 20e3 && uzaklikKm(s, d) < 80 && (!en || fark < Math.abs(en.t - d.t)) ? s : en;
 }, null);
 
-// Döner: { tuval, kutu: [batı, güney, doğu, kuzey] }. Satırlar haritanın Mercator düzlemine göre dizilir.
-export async function sarsintiAl(s, py) {
+async function izgarasi(s, bolgeBul) {
+    if (!s.iller) {
+        const { x, y, v, iller, kutu } = izgaraOku(await json(`api?sarsinti=${s.id}`), bolgeBul);
+        Object.assign(s, { iller, kutu });
+        return { bati: x.start, guney: y.start, dogu: x.stop, kuzey: y.stop, nx: x.num, ny: y.num, v: v.map((m) => (m || 0) * 20) };
+    }
     const r = await fetch(`sarsinti/${s.id}.gz`);
     if (!r.ok) throw new Error(`${s.id}: ${r.status}`);
     const b = await new Response((await r.blob()).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
     const bas = new DataView(b);
     const [bati, guney, dogu, kuzey] = [0, 4, 8, 12].map((i) => bas.getFloat32(i, true));
-    const [nx, ny] = [bas.getUint16(16, true), bas.getUint16(18, true)];
-    const v = new Uint8Array(b, 20);
+    return { bati, guney, dogu, kuzey, nx: bas.getUint16(16, true), ny: bas.getUint16(18, true), v: new Uint8Array(b, 20) };
+}
+
+// Döner: { tuval, x, y, en, boy }. Satırlar haritanın Mercator düzlemine göre dizilir. Yeni depremde s'nin il şiddetlerini de doldurur.
+export async function sarsintiAl(s, py, bolgeBul) {
+    const { bati, guney, dogu, kuzey, nx, ny, v } = await izgarasi(s, bolgeBul);
     const en = Math.min(900, nx * 4);
     const [ust, alt] = [py(kuzey), py(guney)];
     const boy = Math.round((en * (alt - ust)) / (dogu - bati));
