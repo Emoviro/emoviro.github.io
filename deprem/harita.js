@@ -1,0 +1,311 @@
+// Türkiye ve çevresi: karo sunucusu kullanmayan, tuvale çizilen harita.
+const RAD = Math.PI / 180;
+const px = (lon) => lon;
+const py = (lat) => -Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
+const GORUS = { x0: px(25.4), x1: px(45.1), y0: py(42.4), y1: py(35.5) };
+const UC = { x0: px(24), x1: px(46.5), y0: py(43.8), y1: py(33.7) };
+// Yer darken önce yazılacak iller.
+const ONCE = ["İstanbul", "Ankara", "İzmir", "Antalya", "Adana", "Diyarbakır", "Van", "Erzurum", "Trabzon",
+    "Samsun", "Konya", "Gaziantep", "Malatya", "Sivas", "Kayseri", "Bursa", "Balıkesir", "Denizli", "Muğla",
+    "Hatay", "Şanlıurfa", "Eskişehir", "Kastamonu", "Çanakkale", "Kütahya", "Manisa", "Elâzığ", "Kahramanmaraş"];
+
+export const yaricap = (mag) => Math.max(2.6, 1.9 * 1.62 ** mag);
+
+function yol(parcalar) {
+    const p = new Path2D();
+    for (const h of parcalar) {
+        for (let i = 0; i < h.length; i += 2) p[i ? "lineTo" : "moveTo"](px(h[i]), py(h[i + 1]));
+        p.closePath();
+    }
+    return p;
+}
+
+export class Harita {
+    constructor(tuval, veri, secildi) {
+        this.tuval = tuval;
+        this.c = tuval.getContext("2d");
+        this.secildi = secildi;
+        this.ulke = yol(veri.ulke.flatMap((u) => u.h));
+        this.il = yol(veri.il.flatMap((u) => u.h));
+        this.gol = yol(veri.gol);
+        const sira = (a) => { const i = ONCE.indexOf(a.ad); return i < 0 ? 99 : i; };
+        this.iller = veri.il.filter((u) => u.n).sort((a, b) => sira(a) - sira(b));
+        this.ulkeler = veri.ulke.filter((u) => u.ad && u.n);
+        this.noktalar = [];
+        this.halkalar = new Map();
+        this.secili = null;
+        this.renk = {};
+        this.renkOku();
+        new ResizeObserver(() => this.boyutla()).observe(tuval);
+        this.boyutla();
+        this.isaretci();
+    }
+
+    renkOku() {
+        const s = getComputedStyle(this.tuval);
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "halka", "ink"])
+            this.renk[a] = s.getPropertyValue("--" + a).trim();
+        this.font = s.fontFamily;
+        this.ciz();
+    }
+
+    boyutla() {
+        const r = this.tuval.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const ilk = !this.w;
+        this.w = r.width;
+        this.h = r.height;
+        this.dpr = Math.min(window.devicePixelRatio || 1, 3);
+        this.tuval.width = Math.round(this.w * this.dpr);
+        this.tuval.height = Math.round(this.h * this.dpr);
+        const eski = this.enAz;
+        this.enAz = Math.min(this.w / (GORUS.x1 - GORUS.x0), this.h / (GORUS.y1 - GORUS.y0));
+        if (ilk || this.k <= eski * 1.001) this.sifirla();
+        else this.sinirla();
+        this.ciz();
+    }
+
+    sifirla() {
+        this.k = this.enAz;
+        this.x = (GORUS.x0 + GORUS.x1) / 2;
+        this.y = (GORUS.y0 + GORUS.y1) / 2;
+    }
+
+    sinirla() {
+        this.k = Math.min(Math.max(this.k, this.enAz), this.enAz * 40);
+        const tut = (v, a, b, yari) => (b - a <= 2 * yari ? (a + b) / 2 : Math.min(Math.max(v, a + yari), b - yari));
+        this.x = tut(this.x, UC.x0, UC.x1, this.w / 2 / this.k);
+        this.y = tut(this.y, UC.y0, UC.y1, this.h / 2 / this.k);
+    }
+
+    ekran(lon, lat) {
+        return [(px(lon) - this.x) * this.k + this.w / 2, (py(lat) - this.y) * this.k + this.h / 2];
+    }
+
+    yakinlas(kat, ex = this.w / 2, ey = this.h / 2) {
+        const dx = ex - this.w / 2;
+        const dy = ey - this.h / 2;
+        const wx = this.x + dx / this.k;
+        const wy = this.y + dy / this.k;
+        this.k = Math.min(Math.max(this.k * kat, this.enAz), this.enAz * 40);
+        this.x = wx - dx / this.k;
+        this.y = wy - dy / this.k;
+        this.sinirla();
+        this.ciz();
+    }
+
+    // Noktanın içinde kaldığı il; Türkiye dışında boş döner.
+    ilBul(lon, lat) {
+        const c = this.c;
+        c.setTransform(1, 0, 0, 1, 0, 0);
+        for (const u of this.iller) {
+            u.yol ||= yol(u.h);
+            if (c.isPointInPath(u.yol, px(lon), py(lat))) return u.ad;
+        }
+        return "";
+    }
+
+    // Seçilen nokta görünmüyorsa haritayı ona kaydırır.
+    goster(d) {
+        const [a, b] = this.ekran(d.lon, d.lat);
+        if (a > 40 && b > 40 && a < this.w - 40 && b < this.h - 40 && !this.ortuyor(a, b)) return;
+        this.x = px(d.lon);
+        this.y = py(d.lat);
+        this.sinirla();
+        this.ciz();
+    }
+
+    // Açık bilgi kartı bu noktanın üstünü kapatıyor mu?
+    ortuyor(a, b) {
+        const k = this.kart?.getBoundingClientRect();
+        const t = this.tuval.getBoundingClientRect();
+        return !!k?.width && a + t.left > k.left - 12 && a + t.left < k.right + 12 && b + t.top > k.top - 12;
+    }
+
+    // noktalar: { d, yas } ; yas 0 yeni, 1 orta, 2 eski
+    ayarla(noktalar, secili) {
+        this.noktalar = [...noktalar].sort((a, b) => b.d.mag - a.d.mag);
+        this.secili = secili;
+        this.ciz();
+    }
+
+    halka(id) {
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        this.halkalar.set(id, performance.now());
+        this.ciz();
+    }
+
+    ciz() {
+        if (this.bekliyor) return;
+        this.bekliyor = requestAnimationFrame(() => { this.bekliyor = 0; this.cizim(); });
+    }
+
+    cizim() {
+        if (!this.w) return;
+        const { c, k, dpr, renk } = this;
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.fillStyle = renk.deniz;
+        c.fillRect(0, 0, this.w, this.h);
+        const s = k * dpr;
+        c.setTransform(s, 0, 0, s, (this.w / 2 - this.x * k) * dpr, (this.h / 2 - this.y * k) * dpr);
+        c.lineJoin = "round";
+        c.fillStyle = renk.komsu;
+        c.fill(this.ulke);
+        c.lineWidth = 1 / k;
+        c.strokeStyle = renk.sinir;
+        c.stroke(this.ulke);
+        c.lineWidth = 2.6 / k;
+        c.strokeStyle = renk.kiyi;
+        c.stroke(this.il);
+        c.fillStyle = renk.kara;
+        c.fill(this.il);
+        c.lineWidth = 0.8 / k;
+        c.strokeStyle = renk.sinir;
+        c.stroke(this.il);
+        c.fillStyle = renk.deniz;
+        c.fill(this.gol);
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        this.yazilar();
+        this.depremler();
+    }
+
+    yazilar() {
+        const { c, renk } = this;
+        const dolu = [];
+        const yaz = (u, boy, r, harf) => {
+            const [a, b] = this.ekran(u.n[0], u.n[1]);
+            c.font = `500 ${boy}px ${this.font}`;
+            c.letterSpacing = harf;
+            const g = c.measureText(u.ad).width / 2 + 5;
+            const q = [a - g, b - boy * 0.8, a + g, b + boy * 0.8];
+            if (q[0] < 2 || q[2] > this.w - 2 || q[1] < 2 || q[3] > this.h - 2) return;
+            if (dolu.some((o) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) return;
+            dolu.push(q);
+            c.fillStyle = r;
+            c.fillText(u.ad, a, b);
+        };
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        const yakin = this.k / this.enAz;
+        const say = this.w < 560 && yakin < 1.6 ? 6 : yakin < 1.5 ? 24 : 81;
+        this.iller.slice(0, say).forEach((u) => yaz(u, 12, renk.yazi, "0px"));
+        this.ulkeler.forEach((u) => yaz(u, 12, renk.yazi2, "1px"));
+        c.letterSpacing = "0px";
+    }
+
+    depremler() {
+        const { c, renk } = this;
+        const tonlar = [renk.yeni, renk.orta, renk.eski];
+        const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1);
+        this.kat = buyut;
+        let secili = null;
+        const simdi = performance.now();
+        // Eskiler altta, yeniler üstte.
+        for (const yas of [2, 1, 0]) {
+            for (const n of this.noktalar) {
+                if (n.yas !== yas) continue;
+                const [a, b] = this.ekran(n.d.lon, n.d.lat);
+                const r = yaricap(n.d.mag) * buyut;
+                if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
+                c.beginPath();
+                c.arc(a, b, r, 0, 7);
+                c.globalAlpha = 0.62;
+                c.fillStyle = tonlar[yas];
+                c.fill();
+                c.globalAlpha = 1;
+                c.lineWidth = 1;
+                c.strokeStyle = renk.halka;
+                c.stroke();
+                if (n.d.id === this.secili) secili = [a, b, r];
+                const t0 = this.halkalar.get(n.d.id);
+                if (t0 !== undefined) {
+                    const f = (simdi - t0) / 2200;
+                    if (f >= 1) this.halkalar.delete(n.d.id);
+                    else {
+                        c.beginPath();
+                        c.arc(a, b, r + 34 * (1 - (1 - f) ** 3), 0, 7);
+                        c.globalAlpha = 1 - f;
+                        c.lineWidth = 2;
+                        c.strokeStyle = renk.yeni;
+                        c.stroke();
+                        c.globalAlpha = 1;
+                    }
+                }
+            }
+        }
+        if (secili) {
+            c.beginPath();
+            c.arc(secili[0], secili[1], secili[2] + 4, 0, 7);
+            c.lineWidth = 2.5;
+            c.strokeStyle = renk.ink;
+            c.stroke();
+        }
+        if (this.halkalar.size) {
+            for (const [id, t] of this.halkalar) if (simdi - t > 2200) this.halkalar.delete(id);
+            this.ciz();
+        }
+    }
+
+    bul(ex, ey, pay) {
+        let en = null;
+        let enD = Infinity;
+        for (const n of this.noktalar) {
+            const [a, b] = this.ekran(n.d.lon, n.d.lat);
+            const m = Math.hypot(a - ex, b - ey);
+            if (m <= yaricap(n.d.mag) * this.kat + pay && m < enD) { en = n.d; enD = m; }
+        }
+        return en;
+    }
+
+    isaretci() {
+        const t = this.tuval;
+        const parmak = new Map();
+        let gezdi = 0;
+        let aralik = 0;
+        const yer = (e) => { const r = t.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+        t.addEventListener("pointerdown", (e) => {
+            t.setPointerCapture(e.pointerId);
+            parmak.set(e.pointerId, yer(e));
+            if (parmak.size === 1) gezdi = 0;
+            aralik = 0;
+        });
+        t.addEventListener("pointermove", (e) => {
+            const [a, b] = yer(e);
+            const o = parmak.get(e.pointerId);
+            if (!o) {
+                t.style.cursor = this.bul(a, b, 4) ? "pointer" : "grab";
+                return;
+            }
+            const eski = [...parmak.values()].map((v) => [...v]);
+            parmak.set(e.pointerId, [a, b]);
+            const yeni = [...parmak.values()];
+            const ort = (v, i) => v.reduce((x, y) => x + y[i], 0) / v.length;
+            gezdi += Math.hypot(a - o[0], b - o[1]);
+            if (gezdi < 5) return;
+            this.x -= (ort(yeni, 0) - ort(eski, 0)) / this.k;
+            this.y -= (ort(yeni, 1) - ort(eski, 1)) / this.k;
+            if (yeni.length === 2) {
+                const u = Math.hypot(yeni[0][0] - yeni[1][0], yeni[0][1] - yeni[1][1]);
+                if (aralik && u) this.yakinlas(u / aralik, ort(yeni, 0), ort(yeni, 1));
+                aralik = u;
+            }
+            this.sinirla();
+            this.ciz();
+        });
+        const birak = (e) => {
+            if (!parmak.delete(e.pointerId)) return;
+            aralik = 0;
+            if (e.type === "pointerup" && gezdi < 5 && !parmak.size) {
+                const [a, b] = yer(e);
+                this.secildi(this.bul(a, b, e.pointerType === "touch" ? 14 : 5));
+            }
+        };
+        t.addEventListener("pointerup", birak);
+        t.addEventListener("pointercancel", birak);
+        t.addEventListener("wheel", (e) => {
+            e.preventDefault();
+            const [a, b] = yer(e);
+            this.yakinlas(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.003), a, b);
+        }, { passive: false });
+    }
+}

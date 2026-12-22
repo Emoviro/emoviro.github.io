@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Deprem haritası</title>
+<meta name="description" content="Türkiye ve çevresindeki depremler: AFAD, Kandilli ve EMSC kayıtları tek haritada.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Deprem haritası</h1>
+  <p id="durum" role="status">Yükleniyor</p>
+  <button id="tema" type="button">Koyu tema</button>
+</header>
+<main>
+  <section class="harita" aria-label="Harita">
+    <canvas id="tuval" role="img" aria-label="Türkiye ve çevresindeki depremlerin haritası. Aynı depremler listede de var."></canvas>
+    <ul class="gosterge" aria-label="Renkler">
+      <li><i class="yeni"></i>Son 1 saat</li>
+      <li><i class="orta"></i>1-6 saat</li>
+      <li><i class="eski"></i>6-24 saat</li>
+    </ul>
+    <div class="yakin">
+      <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
+      <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
+    </div>
+    <div id="kart" hidden></div>
+  </section>
+  <section class="zaman" aria-label="Son 7 gün">
+    <button id="oynat" type="button">Oynat</button>
+    <div class="serit">
+      <canvas id="serit" aria-hidden="true"></canvas>
+      <input id="an" type="range" aria-label="Zaman">
+    </div>
+    <div class="anlik"><output id="anYazi" for="an"></output><button id="canli" type="button" hidden>Şimdiye dön</button></div>
+  </section>
+  <section class="liste" aria-labelledby="sayi">
+    <div class="ust">
+      <h2 id="sayi">Son 24 saat</h2>
+      <div class="filtre" role="group" aria-label="En küçük büyüklük" id="filtre">
+        <button type="button" data-m="0" aria-pressed="true">Tümü</button>
+        <button type="button" data-m="2" aria-pressed="false">2+</button>
+        <button type="button" data-m="3" aria-pressed="false">3+</button>
+        <button type="button" data-m="4" aria-pressed="false">4+</button>
+      </div>
+    </div>
+    <ol id="liste"></ol>
+  </section>
+</main>
+<footer>
+  <p>Resmî uyarı kaynağı değildir. İlk ölçümler sonradan değişebilir.</p>
+  <p>Deprem verileri <a href="https://github.com/orhanayd/kandilli-rasathanesi-api">Kandilli Rasathanesi API</a> tarafından sağlanmaktadır. AFAD verileri de bu API'den gelir. EMSC verileri: <a href="https://www.emsc-csem.org">EMSC-CSEM</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>. Harita: Natural Earth.</p>
+</footer>
+<p id="duyuru" class="gizli" aria-live="polite"></p>
+</body>
+</html>
