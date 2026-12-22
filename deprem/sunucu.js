@@ -49,19 +49,28 @@ const KAYNAK = {
 
 const gunNo = (t) => Math.floor(t / GUN);
 
-// Her satır bir kaynağın bir günlük kayıtlarıdır (JSON dizisi). Yalnızca değişen günler yazılır:
-// ücretsiz planda günde 100 bin satır yazılabilir, kayıt başına satır bunu bir saatte doldururdu.
+const DAKIKA = 60e3;
+const YAZ_ARA = 10 * DAKIKA;
+
+// Güncel veri bellekte durur, tabloya en çok on dakikada bir ve yalnızca değişen günler yazılır.
+// Ücretsiz planda günde 100 bin satır yazılabilir; sınır dolup yazma hata verse de harita bellekten çalışır.
+// Bellek silinirse en son yazılandan sonrası kaynakların listesinden yeniden alınır.
 export class DepremDeposu extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env);
         this.sql = ctx.storage.sql;
-        this.sql.exec(`CREATE TABLE IF NOT EXISTS gunluk (gun INTEGER, kaynak TEXT, veri TEXT, PRIMARY KEY (gun, kaynak)) WITHOUT ROWID;
-            CREATE TABLE IF NOT EXISTS durum (kaynak TEXT PRIMARY KEY, alindi INTEGER, denendi INTEGER);`);
         this.suren = new Map();
-    }
-
-    durum(kaynak) {
-        return this.sql.exec("SELECT alindi, denendi FROM durum WHERE kaynak = ?", kaynak).toArray()[0] || { alindi: 0, denendi: 0 };
+        // kaynak -> { gunler: gün -> JSON dizisi, kirli: yazılmamış günler, alindi, denendi, yazildi }
+        this.bellek = new Map(Object.keys(KAYNAK).map((k) => [k, { gunler: new Map(), kirli: new Set(), alindi: 0, denendi: 0, yazildi: 0 }]));
+        try {
+            // Her satır bir kaynağın bir günlük kayıtlarıdır.
+            this.sql.exec(`CREATE TABLE IF NOT EXISTS gunluk (gun INTEGER, kaynak TEXT, veri TEXT, PRIMARY KEY (gun, kaynak)) WITHOUT ROWID;
+                CREATE TABLE IF NOT EXISTS durum (kaynak TEXT PRIMARY KEY, alindi INTEGER, denendi INTEGER);`);
+            for (const s of this.sql.exec("SELECT gun, kaynak, veri FROM gunluk WHERE gun >= ?", gunNo(Date.now() - HAFTA) - 2)) this.bellek.get(s.kaynak)?.gunler.set(s.gun, s.veri);
+            for (const s of this.sql.exec("SELECT kaynak, alindi FROM durum")) if (this.bellek.has(s.kaynak)) Object.assign(this.bellek.get(s.kaynak), { alindi: s.alindi, yazildi: s.alindi });
+        } catch (e) {
+            console.error(String(e));
+        }
     }
 
     tazele(kaynak) {
@@ -72,55 +81,83 @@ export class DepremDeposu extends DurableObject {
     }
 
     async tazeleyen(kaynak) {
-        const { alindi } = this.durum(kaynak);
-        this.sql.exec("INSERT OR REPLACE INTO durum VALUES (?, ?, ?)", kaynak, alindi, Date.now());
-        let l;
+        const b = this.bellek.get(kaynak);
+        b.denendi = Date.now();
         try {
-            l = (await KAYNAK[kaynak].getir(this.env, alindi)).filter(Boolean);
+            const l = (await KAYNAK[kaynak].getir(this.env, b.alindi)).filter(Boolean);
             // Boş liste bir arıza ya da biçim değişikliğidir; eldeki kayıtlar silinmez.
             if (!l.length) throw new Error(`${kaynak}: kayıt okunamadı`);
+            this.birlestir(kaynak, l);
+            b.alindi = Date.now();
         } catch (e) {
             console.error(String(e));
             return;
         }
-        this.ctx.storage.transactionSync(() => {
-            this.yaz(kaynak, l);
-            this.sql.exec("INSERT OR REPLACE INTO durum VALUES (?, ?, ?)", kaynak, Date.now(), Date.now());
-        });
+        // Değişiklik yoksa alım zamanı saatte bir yazılır.
+        if (Date.now() - b.yazildi >= (b.kirli.size ? YAZ_ARA : SAAT)) this.yaz(kaynak);
     }
 
-    // Düzeltilen ve geri çekilen kayıtlar için gelen listenin kapsadığı aralık baştan yazılır.
-    yaz(kaynak, l) {
+    // Düzeltilen ve geri çekilen kayıtlar için gelen listenin kapsadığı aralık baştan kurulur.
+    birlestir(kaynak, l) {
+        const { gunler, kirli } = this.bellek.get(kaynak);
         const bas = l.reduce((a, o) => Math.min(a, o.t), Infinity);
-        const gunler = Map.groupBy(l, (o) => gunNo(o.t));
-        const eski = new Map(this.sql.exec("SELECT gun, veri FROM gunluk WHERE kaynak = ? AND gun >= ?", kaynak, gunNo(bas))
-            .toArray().map((s) => [s.gun, s.veri]));
-        for (const gun of new Set([...gunler.keys(), ...eski.keys()])) {
-            const kalan = gun === gunNo(bas) && eski.has(gun) ? JSON.parse(eski.get(gun)).filter((o) => o.t < bas) : [];
-            const veri = JSON.stringify([...kalan, ...(gunler.get(gun) || [])].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)));
-            if (veri !== eski.get(gun)) this.sql.exec("INSERT OR REPLACE INTO gunluk VALUES (?, ?, ?)", gun, kaynak, veri);
+        const yeni = Map.groupBy(l, (o) => gunNo(o.t));
+        // Uzun bir aradan sonra bellekte olmayan eski günler de gelebilir.
+        for (const gun of yeni.keys()) {
+            if (gunler.has(gun)) continue;
+            try {
+                const s = this.sql.exec("SELECT veri FROM gunluk WHERE gun = ? AND kaynak = ?", gun, kaynak).toArray()[0];
+                if (s) gunler.set(gun, s.veri);
+            } catch (e) {
+                console.error(String(e));
+            }
+        }
+        for (const gun of new Set([...yeni.keys(), ...[...gunler.keys()].filter((g) => g >= gunNo(bas))])) {
+            const eski = gunler.get(gun);
+            const kalan = gun === gunNo(bas) && eski ? JSON.parse(eski).filter((o) => o.t < bas) : [];
+            const veri = JSON.stringify([...kalan, ...(yeni.get(gun) || [])].sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1)));
+            if (veri === eski) continue;
+            gunler.set(gun, veri);
+            kirli.add(gun);
+        }
+    }
+
+    yaz(kaynak) {
+        const b = this.bellek.get(kaynak);
+        b.yazildi = Date.now();
+        try {
+            this.ctx.storage.transactionSync(() => {
+                for (const gun of b.kirli) this.sql.exec("INSERT OR REPLACE INTO gunluk VALUES (?, ?, ?)", gun, kaynak, b.gunler.get(gun));
+                this.sql.exec("INSERT OR REPLACE INTO durum VALUES (?, ?, ?)", kaynak, b.alindi, b.denendi);
+            });
+            b.kirli.clear();
+            for (const gun of b.gunler.keys()) if (gun < gunNo(Date.now() - HAFTA) - 2) b.gunler.delete(gun);
+        } catch (e) {
+            // Günlük sınır dolmuş olabilir; değişiklikler bellekte kalır, sonraki turda yeniden denenir.
+            console.error(String(e));
         }
     }
 
     async hepsiniTazele() {
         await Promise.all(Object.keys(KAYNAK).map((k) => this.tazele(k)));
+        for (const [k, b] of this.bellek) if (b.kirli.size) this.yaz(k);
     }
 
     async oku(saat) {
         const simdi = Date.now();
         const bekle = [];
-        for (const k of Object.keys(KAYNAK)) {
-            const d = this.durum(k);
-            if (simdi - d.denendi < KAYNAK[k].ara && !this.suren.has(k)) continue;
+        for (const [k, b] of this.bellek) {
+            if (simdi - b.denendi < KAYNAK[k].ara && !this.suren.has(k)) continue;
             const is = this.tazele(k);
             // Eldeki veri tazeyse ziyaretçi bekletilmez.
-            if (simdi - d.alindi < 3 * 60e3) this.ctx.waitUntil(is);
+            if (simdi - b.alindi < 3 * DAKIKA) this.ctx.waitUntil(is);
             else bekle.push(is);
         }
         await Promise.all(bekle);
-        const satir = this.sql.exec("SELECT veri FROM gunluk WHERE gun >= ?", gunNo(simdi - saat * SAAT)).toArray();
-        const alindi = JSON.stringify(Object.fromEntries(Object.keys(KAYNAK).map((k) => [k, this.durum(k).alindi])));
-        return `{"alindi":${alindi},"kayitlar":[${satir.map((s) => s.veri.slice(1, -1)).filter(Boolean).join()}]}`;
+        const ilk = gunNo(simdi - saat * SAAT);
+        const satir = [...this.bellek.values()].flatMap((b) => [...b.gunler].filter(([gun]) => gun >= ilk).map(([, veri]) => veri.slice(1, -1)));
+        const alindi = JSON.stringify(Object.fromEntries([...this.bellek].map(([k, b]) => [k, b.alindi])));
+        return `{"alindi":${alindi},"kayitlar":[${satir.filter(Boolean).join()}]}`;
     }
 
     // Arşiv ile son hafta arasında kalan günler, arşiv gibi yalnızca EMSC: [kimlik, t, enlem, boylam, büyüklük, derinlik]
@@ -133,13 +170,39 @@ export class DepremDeposu extends DurableObject {
 
 const depo = (env) => env.DEPO.get(env.DEPO.idFromName("tek"), { locationHint: "weur" });
 
+// Depo hiç yanıt vermezse (günlük sınır dolunca olabilir) kayıtlar biriktirilmeden doğrudan kaynaklardan alınır.
+let yedek = { t: 0, is: null };
+function yedekOku(env) {
+    if (Date.now() - yedek.t > DAKIKA) {
+        yedek = {
+            t: Date.now(),
+            is: Promise.all(Object.entries(KAYNAK).map(async ([k, v]) => {
+                try {
+                    return [k, Date.now(), (await v.getir(env, Date.now())).filter(Boolean)];
+                } catch (e) {
+                    console.error(String(e));
+                    return [k, 0, []];
+                }
+            })).then((l) => JSON.stringify({ alindi: Object.fromEntries(l.map(([k, t]) => [k, t])), kayitlar: l.flatMap(([, , o]) => o) }))
+        };
+    }
+    return yedek.is;
+}
+
 export default {
     async fetch(istek, env) {
         const u = new URL(istek.url);
         if (u.pathname !== "/deprem/api") return env.ASSETS.fetch(istek);
         if (istek.method !== "GET") return new Response(null, { status: 405 });
         const ara = u.searchParams.has("ara");
-        const govde = ara ? await depo(env).ara() : await depo(env).oku(u.searchParams.get("saat") === "168" ? 168 : 24);
+        let govde;
+        try {
+            govde = ara ? await depo(env).ara() : await depo(env).oku(u.searchParams.get("saat") === "168" ? 168 : 24);
+        } catch (e) {
+            console.error(String(e));
+            if (ara) return new Response(null, { status: 503 });
+            govde = await yedekOku(env);
+        }
         return new Response(govde, {
             headers: {
                 "Content-Type": "application/json; charset=utf-8",
