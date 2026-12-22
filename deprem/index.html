@@ -36,7 +36,9 @@
         <li id="dahaEski" hidden><i class="sonuk"></i>Daha eski</li>
       </ul>
       <ul class="boy" id="boy" aria-label="Boyut: büyüklük"></ul>
+      <ul id="buyRenk" aria-label="Renk ve boyut: büyüklük" hidden></ul>
     </div>
+    <button id="kalabalik" type="button" hidden></button>
     <button id="fay" type="button" aria-pressed="true">Fay hatları</button>
     <div class="yakin">
       <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
@@ -68,26 +70,12 @@
         <p id="sayi" role="status">Yükleniyor</p>
         <p id="gecmis" hidden></p>
       </div>
-      <div class="secenek" id="donem" role="group" aria-label="Dönem">
-        <button type="button" data-d="24s" aria-pressed="true">24 saat</button>
-        <button type="button" data-d="7g" aria-pressed="false">7 gün</button>
-        <button type="button" data-d="30g" aria-pressed="false">30 gün</button>
-        <select id="yil" aria-label="Yıl">
-          <option value="" disabled selected hidden>Yıl</option>
-          <option value="tum">Tüm yıllar</option>
-        </select>
-      </div>
-      <div class="secenek" role="group" aria-label="En küçük büyüklük" id="filtre">
-        <button type="button" data-m="0" aria-pressed="true">Tümü</button>
-        <button type="button" data-m="2" aria-pressed="false">2+</button>
-        <button type="button" data-m="3" aria-pressed="false">3+</button>
-        <button type="button" data-m="4" aria-pressed="false">4+</button>
-        <button type="button" data-m="5" aria-pressed="false">5+</button>
-      </div>
+      <div class="etkin" id="etkin" role="group" aria-label="Seçili filtreler"></div>
       <div class="sirala">
         <div class="sekme" id="sekme" role="group" aria-label="Liste">
           <button type="button" data-s="deprem" aria-pressed="true">Depremler</button>
           <button type="button" data-s="il" aria-pressed="false">İller</button>
+          <button type="button" data-s="filtre" aria-pressed="false">Filtreler</button>
         </div>
         <select id="sira" aria-label="Sıralama">
           <option value="yeni">En yeni</option>
@@ -98,6 +86,66 @@
       </div>
     </div>
     <ol id="liste"></ol>
+    <form id="filtreler" hidden>
+      <fieldset id="donemAlani">
+        <legend>Dönem</legend>
+        <div class="secenek" id="donem">
+          <button type="button" data-d="24s">24 saat</button>
+          <button type="button" data-d="7g">7 gün</button>
+          <button type="button" data-d="30g">30 gün</button>
+          <button type="button" data-d="tum">Tüm yıllar</button>
+        </div>
+        <label>Yıl <select id="yil"><option value="">Seç</option></select></label>
+        <div class="cift">
+          <label>Başlangıç <input id="tarihBas" type="date"></label>
+          <label>Bitiş <input id="tarihSon" type="date"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Büyüklük</legend>
+        <div class="secenek" id="filtre">
+          <button type="button" data-m="0">Tümü</button>
+          <button type="button" data-m="2">2+</button>
+          <button type="button" data-m="3">3+</button>
+          <button type="button" data-m="4">4+</button>
+          <button type="button" data-m="5">5+</button>
+        </div>
+        <div class="cift">
+          <label>En az <select id="enAz"></select></label>
+          <label>En çok <select id="enCok"></select></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Derinlik</legend>
+        <div class="secenek" data-f="der">
+          <button type="button" data-v="">Tümü</button>
+          <button type="button" data-v="0-10">0-10 km</button>
+          <button type="button" data-v="10-30">10-30 km</button>
+          <button type="button" data-v="30-">30+ km</button>
+        </div>
+      </fieldset>
+      <fieldset id="artciAlani">
+        <legend>Olası artçılar</legend>
+        <div class="secenek" data-f="artci">
+          <button type="button" data-v="">Toplu</button>
+          <button type="button" data-v="ayri">Ayrı ayrı</button>
+          <button type="button" data-v="gizle">Gizli</button>
+        </div>
+        <label class="kutu"><input id="artcili" type="checkbox"> Yalnızca artçısı olan depremler</label>
+      </fieldset>
+      <fieldset>
+        <legend>Yer</legend>
+        <div class="secenek" data-f="yer">
+          <button type="button" data-v="">Tümü</button>
+          <button type="button" data-v="kara">Karada</button>
+          <button type="button" data-v="deniz">Denizde</button>
+        </div>
+      </fieldset>
+      <div class="bitir">
+        <button id="temizle" type="button">Filtreleri temizle</button>
+        <button id="uygula" type="button"></button>
+      </div>
+    </form>
   </section>
 </main>
 <footer>

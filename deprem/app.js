@@ -2,7 +2,7 @@ import { KAYNAKLAR, eslestir, grupla, pencereMs } from "./veri.js";
 import { BOS, yilCoz } from "./arsiv.js";
 import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, denizAdi, ilNo } from "./bolge.js";
 import { araAl, emscAkis, kayitlariAl } from "./kaynak.js";
-import { Harita, konum, yaricap, yasi } from "./harita.js";
+import { Harita, konum, sinifi, yaricap, yasi } from "./harita.js";
 
 const $ = (id) => document.getElementById(id);
 const SAAT = 3600e3;
@@ -10,6 +10,7 @@ const GUN = 24 * SAAT;
 const YOKLA = 60e3;
 const SAYFA = 100;
 const ADLAR = { afad: "AFAD", kandilli: "Kandilli", emsc: "EMSC", usgs: "USGS" };
+const OZEL = /^\d{4}-\d\d-\d\d_\d{4}-\d\d-\d\d$/;
 const DONEMLER = { "24s": ["Son 24 saat", GUN], "7g": ["Son 7 gün", 7 * GUN], "30g": ["Son 30 gün", 30 * GUN] };
 
 const bicim = (o) => new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", ...o });
@@ -17,6 +18,7 @@ const saatB = bicim({ hour: "2-digit", minute: "2-digit" });
 const gunSaatB = bicim({ day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 const gunSaatYilB = bicim({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const tarihB = bicim({ day: "numeric", month: "long", year: "numeric" });
+const kisaGunB = bicim({ day: "numeric", month: "short", year: "numeric" });
 const gunB = bicim({ weekday: "short", day: "numeric" });
 const gunAyB = bicim({ day: "numeric", month: "short" });
 const ayB = bicim({ month: "short" });
@@ -41,8 +43,10 @@ let bolgeBul = null;
 let surum = 0;                // veri değiştikçe artar
 
 let il = -1;                  // seçili ilin sırası, -1: Türkiye
-let donem = "24s";            // "24s", "7g", "30g", "2011" gibi bir yıl ya da "tum"
-let enAz = 0;
+let donem = "24s";            // "24s", "7g", "30g", "tum", "2011" gibi bir yıl ya da "2011-10-01_2011-12-31"
+// artci: "" ana depremin altında toplu, "ayri", "gizle". der: "0-10" gibi km aralığı. yer: "kara", "deniz"
+const BOS_FILTRE = { enAz: 0, enCok: Infinity, der: "", artci: "", yer: "", artcili: false };
+let filtre = { ...BOS_FILTRE };
 let sira = "yeni";
 let sekme = "deprem";
 let an = null;                // null: dönemin sonu
@@ -195,6 +199,10 @@ function aralik() {
     if (ana) return [ana.t, Math.min(ana.t + Math.min(sure, pencereMs(ana.mag)), son)];
     if (donem === "tum") return [yilBasi(dizin.yillar[0].yil), son];
     if (DONEMLER[donem]) return [son - DONEMLER[donem][1], son];
+    if (OZEL.test(donem)) {
+        const [a, b] = donem.split("_").map((g) => Date.parse(`${g}T00:00:00+03:00`));
+        return [a, Math.min(b + GUN - 1, son)];
+    }
     return [yilBasi(Number(donem)), Math.min(yilBasi(Number(donem) + 1) - 1, son)];
 }
 const simdi = () => (an === null ? aralik()[1] : an);
@@ -202,9 +210,18 @@ const ildeMi = (d) => il < 0 || ilNo(d.bolge) === il;
 
 // Dönemde görünen depremler. Artçılar ana depremin altında sayılır; ana deprem dönemden eskiyse de durur.
 // İl seçiliyken ana depremi başka ilde olan artçı kendi başına görünür.
+function gecer(d) {
+    if (d.mag < filtre.enAz || d.mag > filtre.enCok) return false;
+    if (filtre.der) {
+        const [a, b] = filtre.der.split("-");
+        if (!Number.isFinite(d.der) || d.der < Number(a) || (b && d.der >= Number(b))) return false;
+    }
+    return !filtre.yer || (filtre.yer === "kara") === (d.bolge < ACIK);
+}
+
 let bellek = {};
 function adaylar() {
-    const anahtar = [surum, il, donem, enAz, sure, ana?.t, Math.floor(Date.now() / 15e3)].join();
+    const anahtar = [surum, il, donem, JSON.stringify(filtre), filtre.enCok, sure, ana?.t, Math.floor(Date.now() / 15e3)].join();
     if (bellek.anahtar === anahtar) return bellek;
     const [bas, son] = dizin ? aralik() : [0, 0];
     const gorunen = [];
@@ -213,14 +230,14 @@ function adaylar() {
     let gizli = 0;
     if (dizin) for (const d of aralikta(bas, son)) {
         if (ana) {
-            if (d === ana || (d.ana === ana && d.mag >= enAz)) gorunen.push(d);
+            if (d === ana || (d.ana === ana && gecer(d))) gorunen.push(d);
             continue;
         }
-        if (d.mag < enAz) continue;
+        if (!gecer(d) || (filtre.artcili && !d.artci) || (filtre.artci === "gizle" && d.ana)) continue;
         const no = ilNo(d.bolge);
         if (no >= 0) ilSay[no]++;
         if (!ildeMi(d)) continue;
-        if (d.ana && ildeMi(d.ana)) {
+        if (!filtre.artci && d.ana && ildeMi(d.ana) && gecer(d.ana)) {
             gizli++;
             if (d.ana.t < bas) eski.add(d.ana);
         } else gorunen.push(d);
@@ -249,7 +266,8 @@ function goster() {
     const a = adaylar();
     const s = simdi();
     if (secili && (secili.t > s || !a.gorunen.includes(secili))) secili = null;
-    harita.ayarla(a.gorunen, { secili, an: s, rozet: !ana && an === null, renkli: renkli() });
+    harita.ayarla(a.gorunen, { secili, an: s, rozet: !ana && an === null && !filtre.artci, renkli: renkli(), ana });
+    kalabalikYaz(a);
     baslikYaz(a, s);
     zamanYaz();
     seritCiz();
@@ -277,23 +295,83 @@ function durumYaz() {
     if ($("durum").textContent !== m) $("durum").textContent = m;
 }
 
-const donemAdi = () => (DONEMLER[donem]?.[0] || (donem === "tum" ? "Tüm yıllar" : donem));
+const donemAdi = () => (DONEMLER[donem]?.[0] || (donem === "tum" ? "Tüm yıllar" : OZEL.test(donem) ? donem.split("_").map((g) => kisaGunB.format(Date.parse(`${g}T12:00:00Z`))).join(" - ") : donem));
+
+// Çok sık görünümde küçükleri tek basışla ayıklama önerisi
+function kalabalikYaz(a) {
+    const esik = a.gorunen.length > 3000 && an === null && [2, 3, 4, 5].find((m) => m > filtre.enAz && a.gorunen.findIndex((d) => d.mag < m) <= 1500);
+    $("kalabalik").hidden = !esik;
+    if (esik) {
+        $("kalabalik").textContent = `Çok kalabalık: yalnızca ${esik}+ göster`;
+        $("kalabalik").onclick = () => filtreSec({ enAz: esik });
+    }
+}
+
+const magYazi = () => (filtre.enCok === Infinity ? `${filtre.enAz.toLocaleString("tr-TR")}+` : filtre.enAz ? `${filtre.enAz.toLocaleString("tr-TR")}-${filtre.enCok.toLocaleString("tr-TR")}` : `En çok ${filtre.enCok.toLocaleString("tr-TR")}`);
+// Seçili filtrelerin özeti: basınca o filtre kalkar, döneme basınca Filtreler açılır.
+function etkinYaz() {
+    const l = [];
+    const ekle = (ad, sil) => l.push(el("button", { type: "button", className: "sil", textContent: ad, ariaLabel: `${ad} filtresini kaldır`, onclick: () => filtreSec(sil) }));
+    if (!ana) l.push(el("button", { type: "button", textContent: donemAdi(), onclick: () => sekmeSec("filtre") }));
+    if (filtre.enAz || filtre.enCok !== Infinity) ekle(magYazi(), { enAz: 0, enCok: Infinity });
+    if (filtre.der) ekle(filtre.der.endsWith("-") ? `${filtre.der.slice(0, -1)}+ km derin` : `${filtre.der} km derin`, { der: "" });
+    if (filtre.yer) ekle(filtre.yer === "kara" ? "Karada" : "Denizde", { yer: "" });
+    if (!ana && filtre.artci) ekle(filtre.artci === "ayri" ? "Artçılar ayrı" : "Artçılar gizli", { artci: "" });
+    if (!ana && filtre.artcili) ekle("Artçısı olanlar", { artcili: false });
+    $("etkin").replaceChildren(...l);
+    $("etkin").hidden = !l.length;
+}
+
+function filtreYaz() {
+    const bas = (kap, ad, v) => { for (const b of kap.children) b.setAttribute("aria-pressed", b.dataset[ad] === v); };
+    bas($("donem"), "d", donem);
+    $("yil").value = /^\d{4}$/.test(donem) ? donem : "";
+    const [a, b] = OZEL.test(donem) ? donem.split("_") : ["", ""];
+    $("tarihBas").value = a;
+    $("tarihSon").value = b;
+    bas($("filtre"), "m", filtre.enCok === Infinity ? String(filtre.enAz) : "yok");
+    $("enAz").value = String(filtre.enAz);
+    $("enCok").value = filtre.enCok === Infinity ? "" : String(filtre.enCok);
+    for (const k of document.querySelectorAll("[data-f]")) bas(k, "v", filtre[k.dataset.f]);
+    $("artcili").checked = filtre.artcili;
+    etkinYaz();
+}
+
+function filtreSec(yeni) {
+    dur();
+    an = null;
+    filtre = { ...filtre, ...yeni };
+    if (filtre.enCok < filtre.enAz) filtre["enAz" in yeni ? "enCok" : "enAz"] = "enAz" in yeni ? Infinity : 0;
+    sayfa = SAYFA;
+    filtreYaz();
+    goster();
+    adresYaz(false);
+}
+
+function sekmeSec(s) {
+    sekme = s;
+    for (const x of $("sekme").children) x.setAttribute("aria-pressed", x.dataset.s === s);
+    goster();
+    $("liste").scrollTop = 0;
+}
 
 function baslikYaz(a, s) {
     $("geri").hidden = !ana && il < 0;
     $("geri").textContent = ana && il >= 0 ? illerAd[il] : "Türkiye";
     $("baslik").textContent = ana ? `${sayiB.format(ana.mag)} ${yerYaz(ana)}` : il >= 0 ? illerAd[il] : "Türkiye";
-    $("donem").hidden = Boolean(ana);
-    $("sekme").hidden = Boolean(ana) || il >= 0;
-    const iller = sekme === "il" && !ana && il < 0;
+    const iller = sekme === "il";
+    $("filtreler").hidden = sekme !== "filtre";
+    $("liste").hidden = sekme === "filtre";
+    $("donemAlani").hidden = $("artciAlani").hidden = Boolean(ana);
     $("ilAra").hidden = !iller;
-    $("sira").hidden = iller;
+    $("sira").hidden = sekme !== "deprem";
 
     const say = an === null ? a.adet : a.gorunen.reduce((n, d) => n + (d.t <= s && d.t >= a.bas), 0);
     let ozet;
     if (yukleniyor) ozet = "Yükleniyor";
     else if (ana) ozet = `${adetB.format(say - 1)} olası artçı`;
-    else ozet = `${donemAdi()}: ${adetB.format(say)} deprem${a.gizli && an === null ? ` ve ${adetB.format(a.gizli)} olası artçı` : ""}`;
+    else ozet = `${adetB.format(say)} deprem${a.gizli && an === null ? ` ve ${adetB.format(a.gizli)} olası artçı` : ""}`;
+    $("uygula").textContent = ana ? "Depremleri göster" : `${adetB.format(a.adet + a.gizli)} depremi göster`;
     if ($("sayi").textContent !== ozet) $("sayi").textContent = ozet;
 
     const g = $("gecmis");
@@ -319,7 +397,8 @@ function listeYaz(a, s) {
     // Oynatırken liste saniyede en çok iki kez yazılır.
     if (oynuyor && performance.now() - listeZamani < 500) return;
     listeZamani = performance.now();
-    const iller = sekme === "il" && !ana && il < 0;
+    if (sekme === "filtre") return;
+    const iller = sekme === "il";
     const aranan = $("ilAra").value.trim().toLocaleLowerCase("tr");
     const anahtar = [a.anahtar, iller, aranan, sira, sayfa, an === null ? "" : Math.floor(s / 1000), secili?.t, yukleniyor, ilkYukleme].join();
     if (anahtar === listeAnahtar) return;
@@ -341,7 +420,7 @@ function listeYaz(a, s) {
         const l = a.gorunen.filter((d) => d.t <= s).sort(SIRALAR[sira]);
         $("liste").replaceChildren(...l.slice(0, sayfa).map((d) => {
             const b = el("button", { type: "button", onclick: () => { harita.goster(d); sec(d); } },
-                el("i", { className: ["yeni", "orta", "", "sonuk"][renkli() ? yasi(d.t, s) : 3] }),
+                el("i", { className: renkli() ? ["yeni", "orta", "", "sonuk"][yasi(d.t, s)] : `b${sinifi(d.mag)}` }),
                 el("b", { textContent: sayiB.format(d.mag) }),
                 el("span", {}, yerYaz(d),
                     el("small", { textContent: an === null && Date.now() - d.t < GUN ? `${saatB.format(d.t)}, ${gecen(d.t)}` : zamanYazi(d.t) }),
@@ -446,6 +525,8 @@ async function diziAc(d, adres = true) {
     temizle();
     ana = d;
     secili = d;
+    if (sekme === "il") sekmeSec("deprem");
+    etkinYaz();
     sure = Infinity;
     sureYaz();
     if (adres) adresYaz(true);
@@ -459,6 +540,8 @@ function ilAc(no, adres = true) {
     il = no;
     ana = secili = null;
     $("ilAra").value = "";
+    if (sekme === "il" && no >= 0) sekmeSec("deprem");
+    etkinYaz();
     harita.ilSec(no);
     if (no >= 0) harita.ileGit(no, pay());
     else harita.tumu();
@@ -476,9 +559,7 @@ async function donemSec(d, adres = true) {
     temizle();
     donem = d;
     secili = null;
-    for (const b of $("donem").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.d === d);
-    $("yil").value = DONEMLER[d] ? "" : d;
-    $("yil").classList.toggle("secili", !DONEMLER[d]);
+    filtreYaz();
     if (adres) adresYaz(false);
     goster();
     await getir(...aralik());
@@ -497,6 +578,10 @@ function adresYaz(yeni) {
     const q = new URLSearchParams();
     if (il >= 0) q.set("il", illerAd[il]);
     if (donem !== "24s") q.set("donem", donem);
+    if (filtre.enAz) q.set("enaz", filtre.enAz);
+    if (filtre.enCok !== Infinity) q.set("encok", filtre.enCok);
+    for (const k of ["der", "artci", "yer"]) if (filtre[k]) q.set(k, filtre[k]);
+    if (filtre.artcili) q.set("artcili", 1);
     if (ana || secili) q.set("d", Math.floor((ana || secili).t / 1000));
     const u = `${location.pathname}${q.size ? `?${q}` : ""}`;
     if (u !== location.pathname + location.search) history[yeni ? "pushState" : "replaceState"](null, "", u);
@@ -504,8 +589,13 @@ function adresYaz(yeni) {
 async function adresOku() {
     const q = new URLSearchParams(location.search);
     ilAc(illerAd.indexOf(q.get("il")), false);
+    const secenek = (k) => (document.querySelector(`[data-f="${k}"] [data-v="${CSS.escape(q.get(k) || "")}"]`) ? q.get(k) || "" : "");
+    filtre = {
+        enAz: Number(q.get("enaz")) || 0, enCok: Number(q.get("encok")) || Infinity,
+        der: secenek("der"), artci: secenek("artci"), yer: secenek("yer"), artcili: q.has("artcili")
+    };
     const d = q.get("donem");
-    const gecerli = DONEMLER[d] || d === "tum" || dizin.yillar.some((y) => String(y.yil) === d) || d === String(yilNo(Date.now()));
+    const gecerli = DONEMLER[d] || (OZEL.test(d) && d.split("_").every((g) => Date.parse(g))) || d === "tum" || dizin.yillar.some((y) => String(y.yil) === d) || d === String(yilNo(Date.now()));
     await donemSec(gecerli ? d : "24s", false);
     const t = Number(q.get("d")) * 1000;
     if (!t) return;
@@ -584,9 +674,9 @@ function seritCiz() {
         const p = Math.round(x(d.t));
         if (!(sutun.get(p)?.mag >= d.mag)) sutun.set(p, d);
     }
-    const tonlar = [v("--yeni"), v("--orta"), v("--eski-serit"), v("--soft")];
+    const tonlar = renkli() ? [v("--yeni"), v("--orta"), v("--eski-serit"), v("--soft")] : [v("--b0"), v("--b1"), v("--b2"), v("--b3")];
     for (const [p, d] of sutun) {
-        sc.fillStyle = d.t <= s ? tonlar[renkli() ? yasi(d.t, s) : 3] : v("--sonuk");
+        sc.fillStyle = d.t <= s ? tonlar[renkli() ? yasi(d.t, s) : sinifi(d.mag)] : v("--sonuk");
         const b = Math.max(3, Math.min(1, (d.mag / 7.5) ** 1.6) * (taban - 2));
         sc.fillRect(p - 0.75, taban - b, 1.5, b);
     }
@@ -611,14 +701,15 @@ function zamanYaz() {
     const [bas, son] = aralik();
     const s = simdi();
     surgu.value = Math.round(((s - bas) / (son - bas)) * 1000);
-    const yazi = an !== null || ana && Date.now() - son > 60e3 ? zamanYazi(s) : Date.now() - son < 60e3 ? "Şimdi" : `${donem} sonu`;
+    const yazi = an !== null || ana && Date.now() - son > 60e3 ? zamanYazi(s) : Date.now() - son < 60e3 ? "Şimdi" : `${/^\d{4}$/.test(donem) ? donem : kisaGunB.format(son)} sonu`;
     if ($("anYazi").value !== yazi) {
         $("anYazi").value = yazi;
         surgu.setAttribute("aria-valuetext", yazi);
     }
     $("sonaDon").hidden = an === null;
     $("sure").hidden = !ana;
-    $("yasRenk").hidden = !renkli();
+    $("yasRenk").hidden = $("boy").hidden = !renkli();
+    $("buyRenk").hidden = renkli();
     $("dahaEski").hidden = donem === "24s" && !ana && !adaylar().gorunen.some((d) => yasi(d.t, s) === 3);
     oynatYaz();
 }
@@ -701,22 +792,38 @@ $("donem").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) donemSec(b.dataset.d);
 });
-$("yil").addEventListener("change", () => donemSec($("yil").value));
+$("yil").addEventListener("change", () => donemSec($("yil").value || "24s"));
+for (const id of ["tarihBas", "tarihSon"]) $(id).addEventListener("change", () => {
+    let [a, b] = [$("tarihBas").value, $("tarihSon").value];
+    if (!a || !b) return;
+    if (a > b) [a, b] = [b, a];
+    donemSec(`${a}_${b}`);
+});
 $("filtre").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    enAz = Number(b.dataset.m);
-    sayfa = SAYFA;
-    for (const x of $("filtre").children) x.setAttribute("aria-pressed", x === b);
-    goster();
+    if (b) filtreSec({ enAz: Number(b.dataset.m), enCok: Infinity });
 });
+const buyuklukler = Array.from({ length: 15 }, (_, i) => 1 + i / 2);
+const secenekler = (l) => l.map((m) => el("option", { value: String(m), textContent: m.toLocaleString("tr-TR") }));
+$("enAz").append(el("option", { value: "0", textContent: "Sınır yok" }), ...secenekler(buyuklukler));
+$("enCok").append(el("option", { value: "", textContent: "Sınır yok" }), ...secenekler(buyuklukler));
+$("enAz").addEventListener("change", () => filtreSec({ enAz: Number($("enAz").value) }));
+$("enCok").addEventListener("change", () => filtreSec({ enCok: Number($("enCok").value) || Infinity }));
+for (const k of document.querySelectorAll("[data-f]")) k.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) filtreSec({ [k.dataset.f]: b.dataset.v });
+});
+$("artcili").addEventListener("change", () => filtreSec({ artcili: $("artcili").checked }));
+$("temizle").addEventListener("click", () => {
+    filtre = { ...BOS_FILTRE };
+    if (ana) filtreSec({});
+    else donemSec("24s");
+});
+$("uygula").addEventListener("click", () => sekmeSec("deprem"));
+$("filtreler").addEventListener("submit", (e) => e.preventDefault());
 $("sekme").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    sekme = b.dataset.s;
-    for (const x of $("sekme").children) x.setAttribute("aria-pressed", x === b);
-    goster();
-    $("liste").scrollTop = 0;
+    if (b) sekmeSec(b.dataset.s);
 });
 $("ilAra").addEventListener("input", goster);
 $("sira").addEventListener("change", () => { sira = $("sira").value; sayfa = SAYFA; goster(); $("liste").scrollTop = 0; });
@@ -771,10 +878,9 @@ dizinKur(arsivDizini);
 harita = new Harita($("tuval"), sinirlar, {
     secildi: sec,
     ilSecildi(no) {
-        // Artçılar açıkken boş yere basmak görünümü bozmaz.
-        if (ana) return;
         if (no >= 0 && no !== il) ilAc(no);
-        else if (secili) kartKapat();
+        // Artçılar açıkken aynı ilde boş yere basmak görünümü bozmaz.
+        else if (secili && !ana) kartKapat();
     },
     uzerinde: ipucuYaz,
     varinca: kartYaz,
@@ -784,6 +890,11 @@ harita = new Harita($("tuval"), sinirlar, {
             const i = el("i");
             i.style.width = i.style.height = `${yaricap(m) * 2 * kat}px`;
             return el("li", {}, i, String(m));
+        }));
+        $("buyRenk").replaceChildren(...[["3'ten küçük", 2.5], ["3-4", 3.5], ["4-5", 4.5], ["5+", 5]].map(([ad, m], n) => {
+            const i = el("i", { className: `b${n}` });
+            i.style.width = i.style.height = `${Math.max(7, yaricap(m) * 2 * kat)}px`;
+            return el("li", {}, i, ad);
         }));
     }
 });

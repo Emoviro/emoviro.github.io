@@ -12,6 +12,8 @@ const ONCE = ["İstanbul", "Ankara", "İzmir", "Antalya", "Adana", "Diyarbakır"
 const SAAT = 3600e3;
 // 0: son 1 saat, 1: 1-6 saat, 2: 6-24 saat, 3: daha eski
 export const yasi = (t, an) => (an - t < SAAT ? 0 : an - t < 6 * SAAT ? 1 : an - t < 24 * SAAT ? 2 : 3);
+// Geçmişe bakarken renk büyüklüğü gösterir. 0: 3'ten küçük, 1: 3-4, 2: 4-5, 3: 5 ve üzeri
+export const sinifi = (mag) => (mag < 3 ? 0 : mag < 4 ? 1 : mag < 5 ? 2 : 3);
 export const konum = (d) => { d.x = px(d.lon); d.y = py(d.lat); return d; };
 
 // 5'ten sonra daha yavaş büyür, yoksa 7'lik bir deprem bütün ili kapatır.
@@ -61,7 +63,7 @@ export class Harita {
 
     renkOku() {
         const s = getComputedStyle(this.tuval);
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "il", "vurgu", "vurguCizgi"])
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi"])
             this.renk[a] = s.getPropertyValue("--" + a).trim();
         this.font = s.fontFamily;
         this.ciz();
@@ -247,8 +249,10 @@ export class Harita {
     }
 
     // noktalar: büyükten küçüğe sıralı depremler (x, y: konum()). an: bu andan sonrakiler çizilmez.
-    // rozet: artçı sayıları yazılsın mı. renkli: ne kadar yeni olduğu renkle gösterilsin mi
-    ayarla(noktalar, { secili = null, an, rozet, renkli }) {
+    // rozet: artçı sayıları yazılsın mı. renkli: renk ne kadar yeni olduğunu mu (true) büyüklüğü mü göstersin.
+    // ana: artçıları açık olan deprem
+    ayarla(noktalar, { secili = null, an, rozet, renkli, ana = null }) {
+        this.ana = ana;
         this.noktalar = noktalar;
         this.secili = secili;
         this.an = an;
@@ -294,8 +298,9 @@ export class Harita {
             c.fillStyle = renk.kara;
             c.fill(secim.yol);
         }
+        // Artçılar açıkken il boyanmaz, yoksa noktalar seçilmez olur; yalnızca sınırı belirir.
         const ustte = this.ilUstte !== this.seciliIl && this.iller.find((u) => u.no === this.ilUstte);
-        if (ustte) {
+        if (ustte && !this.ana) {
             c.fillStyle = renk.vurgu;
             c.fill(ustte.yol);
         }
@@ -441,43 +446,48 @@ export class Harita {
 
     depremler() {
         const { c, renk, an } = this;
-        const tonlar = [renk.yeni, renk.orta, renk.eski, renk.sonuk];
         const n = this.noktalar.length;
-        const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1) * (n > 4000 ? 0.55 : n > 500 ? 0.75 : 1);
+        const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1) * (n > 20000 ? 0.35 : n > 4000 ? 0.55 : n > 500 ? 0.75 : 1);
         if (this.kat !== buyut) this.olay.boyut(buyut);
         this.kat = buyut;
         let secili = null;
         const simdi = performance.now();
-        // On binlerce depremde küçükler çerçevesiz kare olarak çizilir, yoksa harita takılır.
-        const kalabalik = n > 4000;
+        // Yaş renginde eskiler, büyüklük renginde küçükler altta kalır. Ana deprem hepsinin altındadır.
+        const tonlar = this.renkli ? [renk.sonuk, renk.eski, renk.orta, renk.yeni] : [renk.b0, renk.b1, renk.b2, renk.b3];
+        // Binlerce depremde 3'ten küçükler zemin gibi duran küçük, çerçevesiz noktalardır.
+        const kalabalik = n > 1500;
         const izgaraEn = (this.w >> 1) + 2;
         const izgara = kalabalik ? new Uint8Array(izgaraEn * ((this.h >> 1) + 2)) : null;
         const kova = [[], [], [], []];
-        c.fillStyle = renk.sonuk;
+        const kucuk = Math.max(1.6, 2.6 * buyut);
+        c.fillStyle = tonlar[0];
+        c.globalAlpha = 0.65;
         for (const d of this.noktalar) {
             if (d.t > an) continue;
             const [a, b] = this.yeri(d);
             const r = yaricap(d.mag) * buyut;
             if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
-            const yas = this.renkli ? yasi(d.t, an) : 3;
-            if (kalabalik && yas === 3 && d.mag < 3.5 && d !== this.secili) {
+            const kat = this.renkli ? 3 - yasi(d.t, an) : sinifi(d.mag);
+            if (kalabalik && kat === 0 && d.mag < 3 && d !== this.secili) {
                 // Aynı 2 piksellik göze düşenlerden ilki, yani en büyüğü çizilir.
                 const goz = (b >> 1) * izgaraEn + (a >> 1);
                 if (izgara[goz]) continue;
                 izgara[goz] = 1;
-                c.fillRect(a - r * 0.6, b - r * 0.6, r * 1.2, r * 1.2);
-            } else kova[yas].push([d, a, b, r]);
+                c.fillRect(a - kucuk / 2, b - kucuk / 2, kucuk, kucuk);
+            } else if (d === this.ana) kova[0].unshift([d, a, b, r]);
+            else kova[kat].push([d, a, b, r]);
         }
-        // Eskiler altta, yeniler üstte; aynı yaşta büyükler altta.
-        c.lineWidth = 1;
-        for (const yas of [3, 2, 1, 0]) {
-            for (const [d, a, b, r] of kova[yas]) {
+        c.globalAlpha = 1;
+        for (let kat = 0; kat < 4; kat++) {
+            for (const [d, a, b, r] of kova[kat]) {
+                const anaMi = d === this.ana;
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
-                c.globalAlpha = yas === 3 ? 0.75 : 0.9;
-                c.fillStyle = tonlar[yas];
+                c.globalAlpha = anaMi ? 0.35 : 0.88;
+                c.fillStyle = tonlar[anaMi ? (this.renkli ? 3 - yasi(d.t, an) : 3) : kat];
                 c.fill();
                 c.globalAlpha = 1;
+                c.lineWidth = 1;
                 c.strokeStyle = renk.halka;
                 c.stroke();
                 if (d === this.secili) secili = [a, b, r];
@@ -580,14 +590,15 @@ export class Harita {
                 // Türkiye görünümünde parmak payı küçüktür, yoksa ile basmak zorlaşır.
                 const d = this.bul(a, b, dokunma ? (this.seciliIl < 0 ? 5 : 14) : 5);
                 if (d) return this.olay.secildi(d);
-                // Dokunmatik ekranda fay bilgisi, il seçiliyken faya basınca çıkar.
-                const f = dokunma && this.seciliIl >= 0 ? this.fayBul(a, b, 12) : null;
+                const il = this.ilBul(a, b);
+                // Dokunmatik ekranda fay bilgisi, seçili ildeki faya basınca çıkar; başka ile basınca o il açılır.
+                const f = dokunma && this.seciliIl >= 0 && (il < 0 || il === this.seciliIl) ? this.fayBul(a, b, 12) : null;
                 if (f) {
                     this.fayVurgula(f);
                     this.olay.uzerinde({ fay: f }, a, b);
                     return undefined;
                 }
-                this.olay.ilSecildi(this.ilBul(a, b));
+                this.olay.ilSecildi(il);
             }
             return undefined;
         };
