@@ -1,7 +1,9 @@
 // node deprem/veri.test.js
 import assert from "node:assert/strict";
+import { HIKAYELER } from "./hikaye.js";
+import { izdusum } from "./veri.js";
 import { readFileSync } from "node:fs";
-import { yilCoz } from "./arsiv.js";
+import { BOS, SECME, secmeCoz, yilCoz } from "./arsiv.js";
 import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, ilNo } from "./bolge.js";
 import { afadKaydi, kandilliListesi, emscKaydi, eslestir, yerAdi, grupla, pencereKm, pencereMs } from "./veri.js";
 
@@ -108,4 +110,30 @@ const maras = o2023.reduce((x, d) => (d.mag > x.mag ? d : x));
 assert.equal(new Date(maras.t).toISOString().slice(0, 13), "2023-02-06T01");
 assert.ok(maras.artci > 4000 && o2023.filter((d) => d.anaNo === maras.no).length <= maras.artci);
 assert.ok(dizin.tasan.some((d) => d[0] === maras.no));
+
+// Seçme: 4 ve üzeri depremler, ana depremleriyle birlikte
+const sb = readFileSync(new URL("arsiv/secme.bin", import.meta.url));
+const secme = secmeCoz(sb.buffer.slice(sb.byteOffset, sb.byteOffset + sb.length));
+const secmeNo = new Set(secme.map((d) => d.no));
+assert.ok(secme.every((d) => d.mag >= SECME && (d.anaNo === BOS || secmeNo.has(d.anaNo))));
+assert.deepEqual(secme.filter((d) => new Date(d.t + 3 * 3600e3).getUTCFullYear() === 2023), o2023.filter((d) => d.mag >= SECME));
+
+// Anlatılarda adı geçen depremler arşivde ve anlatının kutusunda
+for (const h of HIKAYELER) {
+    const k = {
+        say: () => 1,
+        km: (a, b) => {
+            for (const t of [a, b]) {
+                const d = secme.find((x) => Math.abs(x.t - Date.parse(t)) < 2000);
+                assert.ok(d && d.lon > h.kutu[0] && d.lon < h.kutu[2] && d.lat > h.kutu[1] && d.lat < h.kutu[3], `${h.id} ${t}`);
+            }
+            return 1;
+        }
+    };
+    h.adimlar.forEach((a, i) => { a.yazi(k); assert.ok(!i || Date.parse(a.t) > Date.parse(h.adimlar[i - 1].t)); });
+}
+
+// Kesit: hattın ortasının 0,1 derece kuzeyi
+const iz = izdusum({ a: { lat: 39, lon: 30 }, b: { lat: 39, lon: 32 } }, { lat: 39.1, lon: 31 });
+assert.ok(Math.abs(iz.boy - iz.uzunluk / 2) < 0.1 && Math.abs(Math.abs(iz.yan) - 11.1) < 0.1);
 console.log("tamam");

@@ -126,7 +126,18 @@
 <main>
   <section class="harita" aria-label="Harita">
     <canvas id="tuval" role="img" aria-label="Türkiye'deki depremlerin haritası. Aynı depremler ve iller listede de var."></canvas>
-    <button id="kalabalik" type="button" hidden></button>
+    <div class="solUst">
+      <div class="arac" id="arac">
+        <button id="noktaSec" type="button">Yerin geçmişi</button>
+        <button id="hatSec" type="button">Kesit al</button>
+      </div>
+      <div class="yonerge" id="yonerge" hidden>
+        <p id="yonergeYazi" role="status"></p>
+        <button id="yonergeKisa" type="button"></button>
+        <button id="yonergeKapat" type="button">Vazgeç</button>
+      </div>
+      <button id="kalabalik" type="button" hidden></button>
+    </div>
     <div class="yakin">
       <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
       <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
@@ -135,7 +146,18 @@
     </div>
     <p id="bildirim" role="status" hidden></p>
     <div id="ipucu" aria-hidden="true" hidden></div>
-    <div id="kart" hidden></div>
+    <div id="kart" class="kart" hidden></div>
+    <div id="anlati" class="kart" role="group" aria-label="Adım adım anlatım" hidden>
+      <h2 id="anlatiAd"></h2>
+      <div aria-live="polite"><h3 id="adimAd"></h3><p id="adimYazi"></p></div>
+      <div class="adimlar"><button id="adimGeri" type="button">Önceki</button><button id="adimIleri" type="button">Sonraki</button><span id="adimNo"></span></div>
+      <button class="kapat" id="anlatiKapat" type="button" aria-label="Anlatımı kapat">×</button>
+    </div>
+  </section>
+  <section class="kesit" id="kesit" aria-labelledby="kesitAd" hidden>
+    <div class="kesitUst"><h2 id="kesitAd">Yer altı kesiti</h2><p id="kesitYazi"></p><button id="kesitKapat" type="button">Kapat</button></div>
+    <canvas id="kesitTuval" role="img" aria-labelledby="kesitAd kesitYazi"></canvas>
+    <div class="kesitAlt"><p id="kesitNot"></p><button id="kesitTum" type="button">Tüm yılların 4+ depremleri</button></div>
   </section>
   <section class="zaman" aria-label="Zaman çubuğu">
     <button id="oynat" type="button">Oynat</button>
@@ -163,7 +185,7 @@
         <div class="sekme" id="sekme" role="group" aria-label="Liste">
           <button type="button" data-s="deprem" aria-pressed="true">Depremler</button>
           <button type="button" data-s="il" aria-pressed="false">İller</button>
-          <button type="button" data-s="buyuk" aria-pressed="false">Büyükler</button>
+          <button type="button" data-s="gecmis" aria-pressed="false">Geçmiş</button>
         </div>
         <select id="sira" aria-label="Sıralama">
           <option value="yeni">En yeni</option>
@@ -187,7 +209,7 @@
   <h3>Renkler</h3>
   <p>Son 1 saat kırmızı, 1-6 saat turuncu, 6-24 saat sarı, daha eskisi gri. Geçmiş dönemlerde depremler mordur ve büyüklük arttıkça belirginleşir.</p>
   <h3>Yöntem</h3>
-  <p>Saatler Türkiye saatidir. Aynı depremin farklı kurumlardaki kayıtları birleştirilir, her kurumun ölçümü depremin kartında ayrı durur. Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır. Eski yıllarda küçük depremler eksiktir.</p>
+  <p>Saatler Türkiye saatidir. Aynı depremin farklı kurumlardaki kayıtları birleştirilir, her kurumun ölçümü depremin kartında ayrı durur. Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır. Eski yıllarda küçük depremler eksiktir. Kesitte 0, 2, 5, 7, 10 ve 33 km derinlikler soluk çizilir: ölçülemeyen derinliklere kataloglarda çoğu zaman bu değerler yazılır.</p>
   <h3>Kaynaklar</h3>
   <ul>
     <li><a href="https://deprem.afad.gov.tr">T.C. İçişleri Bakanlığı Afet ve Acil Durum Yönetimi Başkanlığı Deprem Dairesi Başkanlığı</a></li>
@@ -199,7 +221,7 @@
     <li>Yazı tipi: Archivo, <a href="yazi/OFL.txt">SIL Open Font License</a>.</li>
   </ul>
   <h3>Gizlilik</h3>
-  <p>Çerez ve ziyaretçi takibi yoktur. Konumunuz yalnızca siz isterseniz alınır ve tarayıcınızdan çıkmaz. Tema seçiminiz tarayıcınızda saklanır. Canlı veri için tarayıcınız EMSC'ye doğrudan bağlanır, site Cloudflare üzerinden sunulur; ikisi de IP adresinizi görür.</p>
+  <p>Çerez ve ziyaretçi takibi yoktur. Konumunuz yalnızca siz isterseniz alınır ve tarayıcınızdan çıkmaz; adres çubuğuna da yazılmaz. Tema seçiminiz tarayıcınızda saklanır. Canlı veri için tarayıcınız EMSC'ye doğrudan bağlanır, site Cloudflare üzerinden sunulur; ikisi de IP adresinizi görür.</p>
   <form method="dialog"><button>Kapat</button></form>
 </dialog>
 <p id="duyuru" class="gizli" aria-live="polite"></p>

@@ -8,6 +8,15 @@ export const BOYLAM = { bas: 20, kat: 2000 };
 export const DERINLIK_YOK = 255;
 export const BOY = 18;
 
+// secme.bin: 4 ve üzeri bütün depremler. Başında arşiv sıraları (u32), ardından yıl dosyasıyla aynı sütunlar.
+// Ana deprem artçısından küçük olamayacağı için her artçının ana depremi de içindedir.
+export const SECME = 4;
+export function secmeCoz(tampon) {
+    const n = tampon.byteLength / (BOY + 4);
+    const no = new Uint32Array(tampon, 0, n);
+    return yilCoz(tampon.slice(4 * n), 0).map((d, i) => Object.assign(d, { no: no[i] }));
+}
+
 export function yilCoz(tampon, ilk) {
     const n = tampon.byteLength / BOY;
     const t = new Uint32Array(tampon, 0, n);

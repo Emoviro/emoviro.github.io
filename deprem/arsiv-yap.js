@@ -4,7 +4,7 @@
 // çünkü EMSC'nin eski kayıtları büyük depremleri küçük gösterir (17 Ağustos 1999 için 6,3).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { SINIR, grupla, pencereMs, uzaklikKm } from "./veri.js";
-import { BOS, BOY, BOYLAM, DERINLIK_YOK, ENLEM, SIFIR } from "./arsiv.js";
+import { BOS, BOY, BOYLAM, DERINLIK_YOK, ENLEM, SECME, SIFIR } from "./arsiv.js";
 import { YURT_DISI, bolgeBulucu, ilNo } from "./bolge.js";
 
 const [ham, sonGun = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10)] = process.argv.slice(2);
@@ -98,24 +98,31 @@ rmSync(klasor, { recursive: true, force: true });
 mkdirSync(klasor);
 // Yıllar Türkiye saatine göre ayrılır.
 const yil = (t) => new Date(t + 3 * 3600e3).getUTCFullYear();
+// Verilen sıralardaki depremleri arsiv.js'teki sütun düzeninde yazar.
+function sutunla(siralar) {
+    const n = siralar.length;
+    const b = Buffer.alloc(n * BOY);
+    siralar.forEach((i, k) => {
+        const d = l[i];
+        b.writeUInt32LE((d.t - SIFIR) / 1000, 4 * k);
+        b.writeUInt32LE(ana[i] < 0 ? BOS : ana[i], 4 * n + 4 * k);
+        b.writeUInt16LE(Math.round((d.lat - ENLEM.bas) * ENLEM.kat), 8 * n + 2 * k);
+        b.writeUInt16LE(Math.round((d.lon - BOYLAM.bas) * BOYLAM.kat), 10 * n + 2 * k);
+        b.writeUInt16LE(Math.min(65535, artci[i]), 12 * n + 2 * k);
+        b.writeUInt8(Math.round(d.mag * 10), 14 * n + k);
+        b.writeUInt8(d.der, 15 * n + k);
+        b.writeUInt8(d.bolge, 16 * n + k);
+        b.writeUInt8(d.usgs ? 1 : 0, 17 * n + k);
+    });
+    return b;
+}
 const yillar = [];
 for (let i = 0; i < l.length;) {
     const y = yil(l[i].t);
     let j = i;
     while (j < l.length && yil(l[j].t) === y) j++;
     const n = j - i;
-    const b = Buffer.alloc(n * BOY);
-    l.slice(i, j).forEach((d, k) => {
-        b.writeUInt32LE((d.t - SIFIR) / 1000, 4 * k);
-        b.writeUInt32LE(ana[i + k] < 0 ? BOS : ana[i + k], 4 * n + 4 * k);
-        b.writeUInt16LE(Math.round((d.lat - ENLEM.bas) * ENLEM.kat), 8 * n + 2 * k);
-        b.writeUInt16LE(Math.round((d.lon - BOYLAM.bas) * BOYLAM.kat), 10 * n + 2 * k);
-        b.writeUInt16LE(Math.min(65535, artci[i + k]), 12 * n + 2 * k);
-        b.writeUInt8(Math.round(d.mag * 10), 14 * n + k);
-        b.writeUInt8(d.der, 15 * n + k);
-        b.writeUInt8(d.bolge, 16 * n + k);
-        b.writeUInt8(d.usgs ? 1 : 0, 17 * n + k);
-    });
+    const b = sutunla(Array.from({ length: n }, (_, k) => i + k));
     writeFileSync(new URL(`${y}.bin`, klasor), b);
     yillar.push({ yil: y, ilk: i, n });
     i = j;
@@ -140,9 +147,10 @@ for (const d of l) {
     o.n++;
     if (d.mag > o.mag) { o.mag = d.mag; o.t = d.t; }
 }
-// "Büyükler" sekmesi yıl dosyalarını indirmeden açılsın diye 6 ve üzeri depremler ayrıca yazılır.
-const buyuk = l.map((d, i) => [d.t, d.lat, d.lon, d.mag, d.bolge, artci[i]]).filter((d) => d[3] >= 6);
+// Geçmiş özeti ve 4+ görünümler yıl dosyalarını indirmeden açılsın diye ayrıca yazılır.
+const secme = l.flatMap((d, i) => (d.mag >= SECME ? [i] : []));
+writeFileSync(new URL("secme.bin", klasor), Buffer.concat([Buffer.from(Uint32Array.from(secme).buffer), sutunla(secme)]));
 writeFileSync(new URL("dizin.json", klasor), JSON.stringify({
-    kaynak: "EMSC-CSEM, https://www.seismicportal.eu, CC BY 4.0; USGS, https://earthquake.usgs.gov", son: SON, yillar, tasan, iller, buyuk
+    kaynak: "EMSC-CSEM, https://www.seismicportal.eu, CC BY 4.0; USGS, https://earthquake.usgs.gov", son: SON, yillar, tasan, iller
 }));
 console.log(`${l.length} deprem, ${hepsi.length - l.length} yurt dışı, ${yillar.length} yıl, ${tasan.length} taşan`);

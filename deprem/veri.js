@@ -151,6 +151,16 @@ export function uzaklikKm(a, b) {
     return Math.hypot(x, y) * 6371;
 }
 
+// Hatta göre konum: { boy: A'dan uzaklık, yan: hattan sapma }
+export function izdusum(h, d) {
+    const c = Math.cos(((h.a.lat + h.b.lat) / 2) * Math.PI / 180);
+    const v = (p) => [(p.lon - h.a.lon) * c * 111.195, (p.lat - h.a.lat) * 111.195];
+    const [bx, by] = v(h.b);
+    const [x, y] = v(d);
+    const u = Math.hypot(bx, by) || 1;
+    return { boy: (x * bx + y * by) / u, yan: (x * by - y * bx) / u, uzunluk: u };
+}
+
 // Kandilli adları Türkçe harfsiz gelir; aynı ilçe AFAD kayıtlarında varsa yazımı oradan alınır.
 function yazimDuzelt(kayitlar) {
     const dogru = new Map(kayitlar.filter((o) => o.kaynak === "afad").map((o) => [sade(o.yer), o.yer]));
