@@ -126,6 +126,9 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,
 /* Tek ölçümde yer vardır; yan yana üç kurumda yalnızca kilometre yazar. */
 #kart dl>:not(:only-child) dd span{display:none}
 #kart dl:has(>:only-child){grid-template-columns:1fr}
+.siddet{display:flex;margin-top:12px}
+.siddet li{flex:1;padding-top:12px;text-align:center;font-size:13px;color:var(--soft);background:linear-gradient(var(--r),var(--r)) top/100% 8px no-repeat}
+#kart .sarsinti p{font-size:13px;margin-top:6px}
 .artci{margin-top:10px;font-size:15px}
 .artci:empty{display:none}
 #kart .ilk{margin-top:8px;color:var(--ink)}
@@ -241,6 +244,8 @@ footer a,#bilgiAc{color:inherit}
   main{display:block}
   .harita{height:min(48svh,100vw);position:sticky;top:0;z-index:2}
   .harita.ucBoyut{height:74svh}
+  .harita.sarsintili{height:68svh}
+  .sarsintili .artci{display:none}
   #derinNot{left:10px;top:10px;right:64px;max-width:none;font-size:13px}
   .zaman{padding:10px 16px 6px;flex-wrap:wrap;gap:6px 14px}
   .sure{order:2;flex:0 0 100%}.sure button{padding:0;min-height:40px}

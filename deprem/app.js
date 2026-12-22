@@ -2,9 +2,10 @@ import { KAYNAKLAR, eslestir, grupla, pencereMs, uzaklikKm } from "./veri.js";
 import { BOS, SECME, secmeCoz, yilCoz } from "./arsiv.js";
 import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, denizAdi, ilNo } from "./bolge.js";
 import { araAl, emscAkis, kayitlariAl } from "./kaynak.js";
-import { Harita, konum, sinifi, yasi } from "./harita.js";
+import { Harita, konum, py, sinifi, yasi } from "./harita.js";
 import { Derinlik, VARSAYILAN } from "./derinlik.js";
 import { HIKAYELER } from "./hikaye.js";
+import { RENKLER, ROMA, sarsintiAl, sarsintiBul, sarsintiDizini } from "./sarsinti.js";
 
 const $ = (id) => document.getElementById(id);
 const SAAT = 3600e3;
@@ -49,6 +50,8 @@ let surum = 0;                // veri değiştikçe artar
 let il = -1;                  // seçili ilin sırası, -1: Türkiye
 let nokta = null;             // geçmişine bakılan yer { lat, lon, ben (kullanıcının yeri mi) }; il ile birlikte seçilmez
 let derin = null;             // üç boyutlu görünüm (Derinlik); derin.acik iken açık
+let sarsintilar = [];         // sarsıntı haritası olan depremler
+let sarsinti = null;          // açık sarsıntı haritası { deprem, iller, resim }; yalnızca depremin kartıyla birlikte durur
 let hikaye = null;            // açık anlatım { h, no }
 let onceki = null;            // nokta ya da anlatım kapanınca dönülecek { donem, filtre }
 let donem = "24s";            // "24s", "7g", "30g", "tum", "2011" gibi bir yıl ya da "2011-10-01_2011-12-31"
@@ -339,6 +342,7 @@ function goster() {
     const a = adaylar();
     const s = simdi();
     if (secili && (secili.t > s || !a.gorunen.includes(secili))) secili = null;
+    if (sarsinti && secili !== sarsinti.deprem) sarsintiKapat();
     harita.ayarla(a.gorunen, { secili, an: s, renkli: renkli(), ana });
     kalabalikYaz(a);
     baslikYaz(a, s);
@@ -673,6 +677,7 @@ function derinAc(d, adres = true) {
     ipucuYaz(null);
     harita.fayVurgula(null);
     harita.gecis = null;
+    if (sarsinti) sarsintiKapat();
     // Telefonda harita bu görünümde büyür; ölçüler çizimden önce yenilensin.
     document.querySelector(".harita").classList.add("ucBoyut");
     if (dar()) scrollTo({ top: document.querySelector(".harita").offsetTop, behavior: "instant" });
@@ -697,6 +702,47 @@ function derinYaz(a, s) {
     const not = $("derinNot").querySelector("p");
     const yazi = derin.hazir ? m : "Yer şekilleri yükleniyor.";
     if (not.textContent !== yazi) not.textContent = yazi;
+}
+
+/* ---------- Sarsıntı ---------- */
+
+async function sarsintiAc(d, adres = true) {
+    const s = sarsintiBul(sarsintilar, d);
+    if (!s) return;
+    dur();
+    try {
+        const resim = await sarsintiAl(s, py);
+        // İnerken başka bir deprem seçilmiş olabilir.
+        if (secili !== d || derin.acik) return;
+        sarsinti = { deprem: d, iller: s.iller, resim };
+        sarsintiBoyu(true);
+    } catch (e) {
+        console.warn(e);
+        bildir("Sarsıntı haritası alınamadı.");
+        return;
+    }
+    harita.sarsintiAyarla(sarsinti);
+    harita.kutuyuGoster(s.kutu, dar() ? { sol: 10, sag: 10, ust: 20, alt: 215 } : { sol: 350, sag: 70, ust: 20, alt: 20 });
+    goster();
+    if (adres) adresYaz(false);
+}
+// Telefonda kart büyür; harita da uzar ki sarsıntı alanı görünsün.
+function sarsintiBoyu(acik) {
+    document.querySelector(".harita").classList.toggle("sarsintili", acik);
+    harita.boyutla();
+}
+function sarsintiKapat() {
+    sarsinti = null;
+    sarsintiBoyu(false);
+    harita.sarsintiAyarla(null);
+}
+function sarsintiAciklama() {
+    const olcek = el("ol", { className: "siddet" }, ...Object.entries(RENKLER).map(([m, r]) => {
+        const li = el("li", { textContent: ROMA[m] });
+        li.style.setProperty("--r", `rgb(${r})`);
+        return li;
+    }));
+    return el("div", { className: "sarsinti" }, olcek, el("p", { textContent: "USGS'nin şiddet tahmini, her ilde en yüksek değer" }));
 }
 
 /* ---------- Adım adım anlatım ---------- */
@@ -861,6 +907,7 @@ function kartYaz() {
     const uc = derin.acik;
     const islem = el("div", { className: "islem" },
         ...(!uc && Number.isFinite(d.der) ? [el("button", { type: "button", id: "derinAc", textContent: "Yer altında göster", onclick: () => derinAc(d) })] : []),
+        ...(!uc && sarsintiBul(sarsintilar, d) ? [el("button", { type: "button", id: "sarsintiAc", textContent: sarsinti ? "Sarsıntıyı gizle" : "Sarsıntıyı göster", onclick: () => (sarsinti ? (sarsintiKapat(), goster(), adresYaz(false)) : sarsintiAc(d)) })] : []),
         ...(d.artci && !ana ? [el("button", { type: "button", textContent: "Olası artçılarını aç", onclick: () => diziAc(d) })] : []),
         ...(d.ana && !ana ? [el("button", { type: "button", textContent: "Ana depremi aç", onclick: () => diziAc(d.ana) })] : []));
     const kopya = el("button", { type: "button", id: "paylas", className: "kapat", ariaLabel: "Bağlantıyı kopyala", title: "Bağlantıyı kopyala", onclick: paylas });
@@ -873,6 +920,7 @@ function kartYaz() {
         ...(ilkOlcum(d) ? [el("p", { className: "ilk", textContent: "İlk ölçüm. AFAD ve Kandilli kaydı henüz yok, büyüklük değişebilir." })] : []),
         ...(uc && VARSAYILAN.has(d.der) ? [el("p", { textContent: `Derinliği ölçülmemiş olabilir; ${d.der} km kataloglarda sık yazılan varsayılan bir değerdir.` })] : []),
         ek,
+        ...(sarsinti ? [sarsintiAciklama()] : []),
         ...(islem.childNodes.length ? [islem] : []),
         kopya,
         el("button", { type: "button", className: "kapat", ariaLabel: "Kapat", textContent: "×", onclick: () => (d === ana && !derin.acik ? geri() : kartKapat()) }));
@@ -1000,6 +1048,7 @@ function adresYaz(yeni) {
     if (filtre.artcili) q.set("artcili", 1);
     if (ana || secili) q.set("d", Math.floor((ana || secili).t / 1000));
     if (derin?.acik && secili) q.set("derin", 1);
+    if (sarsinti) q.set("sarsinti", 1);
     const u = `${location.pathname}${q.size ? `?${q}` : ""}`;
     if (u !== location.pathname + location.search) history[yeni ? "pushState" : "replaceState"](null, "", u);
 }
@@ -1007,6 +1056,7 @@ async function adresOku() {
     const q = new URLSearchParams(location.search);
     const sayilar = (k, n) => { const l = (q.get(k) || "").split(",").map(Number); return l.length === n && q.has(k) && l.every((x) => x > 20 && x < 50) ? l : null; };
     const uc = q.has("derin");
+    const sars = q.has("sarsinti");
     const yer = sayilar("nokta", 2);
     ilAc(yer ? -1 : illerAd.indexOf(q.get("il")), false, yer && { lat: yer[0], lon: yer[1] });
     onceki = null;
@@ -1031,6 +1081,7 @@ async function adresOku() {
     if (x?.artci) await diziAc(x, false);
     else if (x) { secili = x; harita.goster(x); goster(); }
     if (x && uc && Number.isFinite(x.der)) derinAc(x, false);
+    else if (x && sars) { await dizinHazir; sarsintiAc(x, false); }
 }
 addEventListener("popstate", adresOku);
 $("geri").addEventListener("click", geri);
@@ -1170,6 +1221,7 @@ function dur() {
     oynatYaz();
 }
 function oynat() {
+    if (sarsinti) sarsintiKapat();
     const [bas, son] = aralik();
     // Sondaysa baştan başlar.
     let t = an === null ? bas : an;
@@ -1297,6 +1349,7 @@ addEventListener("keydown", (e) => {
     if (e.key !== "Escape" || !harita || $("bilgi").open) return;
     if (sayfaKapat()) return;
     if (derin.acik) derinKapat();
+    else if (sarsinti) { sarsintiKapat(); goster(); adresYaz(false); }
     else if (harita.mod) { modSec(null); $("noktaSec")?.focus(); }
     else if (secili && secili !== ana) kartKapat();
     else geri();
@@ -1354,6 +1407,7 @@ derin = new Derinlik($("derin"), $("derinAlt"), harita, {
         adresYaz(false);
     }
 });
+const dizinHazir = sarsintiDizini().then((l) => { sarsintilar = l; goster(); }, console.warn);
 json("fay.json").then((f) => {
     harita.fayYukle(f);
 });

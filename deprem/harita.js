@@ -1,9 +1,10 @@
 // Türkiye ve çevresi: karo sunucusu kullanmayan, tuvale çizilen harita.
+import { ROMA } from "./sarsinti.js";
 import { uyduCiz } from "./uydu.js";
 
 const RAD = Math.PI / 180;
 const px = (lon) => lon;
-const py = (lat) => -Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
+export const py = (lat) => -Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
 const GORUS = { x0: px(25.4), x1: px(45.1), y0: py(42.4), y1: py(35.5) };
 const UC = { x0: px(24), x1: px(46.5), y0: py(43.8), y1: py(33.7) };
 // Yer darken önce yazılacak iller.
@@ -349,6 +350,12 @@ export class Harita {
         this.ciz();
     }
 
+    // { deprem, iller: { il: şiddet }, resim } ya da null. Açıkken yalnızca o deprem çizilir.
+    sarsintiAyarla(s) {
+        this.sarsinti = s;
+        this.ciz();
+    }
+
     halka(d) {
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         this.halkalar.set(d, performance.now());
@@ -386,6 +393,10 @@ export class Harita {
             dis.addPath(secim.yol);
             c.fillStyle = "rgb(6 14 18/.5)";
             c.fill(dis, "evenodd");
+        }
+        if (this.sarsinti) {
+            const { tuval, x, y, en, boy } = this.sarsinti.resim;
+            c.drawImage(tuval, x, y, en, boy);
         }
         // Artçılar açıkken il boyanmaz, yoksa noktalar seçilmez olur; yalnızca sınırı belirir.
         const ustte = !this.mod && this.ilUstte !== this.seciliIl && this.iller.find((u) => u.no === this.ilUstte);
@@ -474,6 +485,7 @@ export class Harita {
     yazilar() {
         const { c, renk, dpr } = this;
         const dolu = [];
+        let ara = 0;
         this.yazilan = 0;
         // Yazı sığmazsa komşu konumlar denenir; hiçbirine sığmayan yakınlaşınca görünür.
         const yaz = (ad, yer, boy, kalin, r, harf) => {
@@ -488,7 +500,7 @@ export class Harita {
                 const b = yer[1] + dy * boy;
                 const q = [a - g, b - v, a + g, b + v];
                 if (q[0] < 2 || q[2] > this.w - 2 || q[1] < 2 || q[3] > this.h - 2) continue;
-                if (dolu.some((o) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue;
+                if (dolu.some((o) => q[0] - ara < o[2] && q[2] + ara > o[0] && q[1] - ara < o[3] && q[3] + ara > o[1])) continue;
                 dolu.push(q);
                 this.yazilan++;
                 c.lineWidth = 3;
@@ -506,13 +518,15 @@ export class Harita {
         c.lineJoin = "round";
         const yakin = this.k / this.enAz;
         const dar = this.w < 560;
+        // Telefonda uzaktan bakarken adlar seyrek durur, yaklaştıkça hepsi yazılır.
+        ara = dar ? Math.max(0, 9 - (yakin - 1) * 9) : 0;
         const boy = (dar ? 9.5 : 11) + Math.min(3, Math.log2(yakin) * 1.2);
         if (this.ben) {
             const [a, b] = this.ekran(this.ben.lon, this.ben.lat);
             dolu.push([a - 9, b - 9, a + 9, b + 9]);
             yaz("Buradasın", [a, b - 18], 13, 600, renk.vurguCizgi, "0px");
         }
-        this.iller.forEach((u, i) => yaz(u.ad, this.yaziYeri(u), i < 12 ? boy + 1 : boy, i < 12 ? 600 : 500, renk.yazi, "0px"));
+        this.iller.forEach((u, i) => yaz(this.sarsinti?.iller[u.no] ? `${u.ad} ${ROMA[this.sarsinti.iller[u.no]]}` : u.ad, this.yaziYeri(u), i < 12 ? boy + 1 : boy, i < 12 ? 600 : 500, renk.yazi, "0px"));
         this.ulkeler.forEach((u) => yaz(u.ad, this.ekran(u.n[0], u.n[1]), 12, 500, renk.yazi2, "1px"));
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.letterSpacing = "0px";
@@ -540,16 +554,18 @@ export class Harita {
         c.fillStyle = tonlar[0];
         c.globalAlpha = 0.65;
         for (const d of this.noktalar) {
-            if (d.t > an) continue;
+            if (d.t > an || (this.sarsinti && d !== this.sarsinti.deprem)) continue;
             const [a, b] = this.yeri(d);
-            const r = yaricap(d.mag) * buyut;
+            const r = this.sarsinti ? 6 : yaricap(d.mag) * buyut;
             if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
             const kat = this.renkli ? 3 - yasi(d.t, an) : sinifi(d.mag);
-            if (kalabalik && kat === 0 && d.mag < 3 && d !== this.secili) {
-                // Aynı 2 piksellik göze düşenlerden ilki, yani en büyüğü çizilir.
+            // Kalabalıkta aynı renkten, aynı 2 piksellik göze düşenlerin ilki, yani en büyüğü çizilir.
+            if (kalabalik && a >= 0 && b >= 0 && a < this.w && b < this.h && d !== this.secili && d !== this.ana) {
                 const goz = (b >> 1) * izgaraEn + (a >> 1);
-                if (izgara[goz]) continue;
-                izgara[goz] = 1;
+                if (izgara[goz] & (1 << kat)) continue;
+                izgara[goz] |= 1 << kat;
+            }
+            if (kalabalik && kat === 0 && d.mag < 3 && d !== this.secili) {
                 c.fillRect(a - kucuk / 2, b - kucuk / 2, kucuk, kucuk);
             } else if (d === this.ana) kova[0].unshift([d, a, b, r]);
             else kova[kat].push([d, a, b, r]);
@@ -612,7 +628,7 @@ export class Harita {
     bul(ex, ey, pay) {
         let en = null;
         let enD = Infinity;
-        for (const d of this.noktalar) {
+        for (const d of this.sarsinti ? [this.sarsinti.deprem] : this.noktalar) {
             if (d.t > this.an) continue;
             const [a, b] = this.yeri(d);
             const m = Math.hypot(a - ex, b - ey);
