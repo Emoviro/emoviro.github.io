@@ -33,6 +33,7 @@ const kisaAd = (kod) => kod.split("/").map((k) => {
 
 const sunucu = new Map(nesneler(await coz(readFileSync(`${klasor}/sunucu.gz`))).map((o) => [o.no, o]));
 
+const sayi = (s, bayrak) => Number(s) ? (bayrak === "?" ? "~" : "") + Number(s) : "";
 // İstasyonlara bağlı modüller tek nokta olduğu için yalnızca ilk modülleri alınır.
 const ISTASYON = new Set([25544, 48274, 20580]);
 const kisalt = (ad) => ad.replace(/^\[(.*)\]$/, "$1");
@@ -58,6 +59,8 @@ for (const o of oku("satcat.tsv")) {
         no, tur, ad: kisalt(o.Name), cospar: o.Piece, sahip: tur < 2 ? o.Owner : "", ulke: o.State, ucusNo: o.Launch_Tag, son,
         amac: (p?.Category || "").replace(/[/?*].*$/, ""), askeri: p?.Class.includes("D") ? "1" : "", program: tur < 2 && p?.Program !== "-" ? p?.Program || "" : "",
         ana: tur === TUR.enkaz && o.Parent.startsWith("S") ? String(Number(o.Parent.slice(1, 6)) || "") : "",
+        sekil: o.Shape === "-" ? "" : o.Shape, bus: o.Bus === "-" ? "" : o.Bus,
+        olcu: [sayi(o.Length, o.LFlag), sayi(o.Diameter, o.DFlag), sayi(o.Span, o.SpanFlag), sayi(o.Mass, o.MassFlag)].join("|"),
         og: sunucu.get(no)?.og || null
     });
 }

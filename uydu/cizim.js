@@ -1,6 +1,7 @@
 // WebGL2 ile çizim: Dünya, atmosfer, cisimler ve seçili yörünge. Kütüphane yok.
 // Eksenler TEME: z kuzey kutbu, birim Dünya yarıçapı. Kamera Dünya ile birlikte döner.
-import { gunes } from "./gok.js";
+import { golgede, gunes } from "./gok.js";
+import { Modeller, program } from "./model.js";
 import { RAD, YARICAP, yildizZamani } from "./yorunge.js";
 
 const { sin, cos, tan } = Math;
@@ -36,6 +37,15 @@ const cizgi = {
     f: `uniform vec4 renk;out vec4 c;void main(){c=renk;}`
 };
 
+// Modellerin arkasındaki, türün rengini gösteren hale
+const hale = {
+    v: `layout(location=0)in vec3 p;layout(location=1)in float b;layout(location=2)in vec3 k;uniform mat4 u;out vec3 r;
+void main(){gl_Position=u*vec4(p,1.);gl_PointSize=b;r=k;}`,
+    f: `in vec3 r;out vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;c=vec4(r,.36*pow(max(1.-d,0.),1.2));}`
+};
+const MODEL = 700; // bir karede çizilen en çok model
+const yumusa = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+
 function carp(a, b) {
     const c = new Float32Array(16);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) c[i * 4 + j] += b[i * 4 + k] * a[k * 4 + j];
@@ -49,24 +59,10 @@ export class Sahne {
         if (!gl) throw new Error("WebGL2 yok");
         this.kam = { en: 32, boy: 32, uzak: 4.2 };
         this.n = 0;
-        const prog = (o) => {
-            const p = gl.createProgram();
-            for (const [t, s] of [[gl.VERTEX_SHADER, o.v], [gl.FRAGMENT_SHADER, o.f]]) {
-                const g = gl.createShader(t);
-                gl.shaderSource(g, "#version 300 es\nprecision highp float;\n" + s);
-                gl.compileShader(g);
-                if (!gl.getShaderParameter(g, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(g));
-                gl.attachShader(p, g);
-            }
-            gl.linkProgram(p);
-            const u = {};
-            for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) {
-                const ad = gl.getActiveUniform(p, i).name;
-                u[ad.replace("[0]", "")] = gl.getUniformLocation(p, ad);
-            }
-            return { p, u };
-        };
-        this.kure = prog(kure); this.hava = prog(hava); this.nokta = prog(nokta); this.cizgi = prog(cizgi);
+        const BAS = "#version 300 es\nprecision highp float;\n", prog = (o) => program(gl, BAS + o.v, BAS + o.f);
+        this.kure = prog(kure); this.hava = prog(hava); this.nokta = prog(nokta); this.cizgi = prog(cizgi); this.hale = prog(hale);
+        this.modeller = new Modeller(gl);
+        this.yakin = []; this.olcek = 1;
 
         const X = 128, Y = 64, v = [], d = [];
         for (let y = 0; y <= Y; y++) for (let x = 0; x <= X; x++) v.push(x / X, y / Y);
@@ -92,6 +88,11 @@ export class Sahne {
         this.vNokta = gl.createVertexArray();
         this.bKonum = gl.createBuffer();
         this.bTur = gl.createBuffer();
+        this.vHale = gl.createVertexArray();
+        this.bHale = gl.createBuffer();
+        gl.bindVertexArray(this.vHale);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bHale);
+        for (const [i, n, o] of [[0, 3, 0], [1, 1, 12], [2, 3, 16]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 28, o); }
         this.vCizgi = gl.createVertexArray();
         gl.bindVertexArray(this.vCizgi);
         this.bCizgi = dizi(null, 3);
@@ -123,7 +124,7 @@ export class Sahne {
     // Cisimlerin türleri (renk sırası)
     turler(tur) {
         const gl = this.gl;
-        this.n = tur.length;
+        this.n = tur.length; this.tur = tur;
         gl.bindVertexArray(this.vNokta);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bTur);
         gl.bufferData(gl.ARRAY_BUFFER, tur, gl.STATIC_DRAW);
@@ -171,10 +172,12 @@ export class Sahne {
         const bak = [sag[0], ust[0], -ileri[0], 0, sag[1], ust[1], -ileri[1], 0, sag[2], ust[2], -ileri[2], 0, ic(sag), ic(ust), -ic(ileri), 1];
         const izd = [f / oran, 0, 0, 0, 0, f, 0, 0, -kay[0], -kay[1], (uz + yakin) / (yakin - uz), -1, 0, 0, 2 * uz * yakin / (yakin - uz), 0];
         this.m = carp(izd, bak);
+        this.odak = f;
         // Dünya'nın ekrandaki yarıçapı (CSS pikseli)
         this.yaricap = f / Math.sqrt(uzak * uzak - 1) * this.tuval.clientHeight / 2;
     }
 
+    // secili: { k, renk }
     ciz(t, renkler, secili, kay) {
         const gl = this.gl;
         this.boyutla();
@@ -224,6 +227,78 @@ export class Sahne {
             gl.drawArrays(gl.POINTS, 0, this.n);
         }
         gl.depthMask(true);
+        if (this.c && this.anahtar) this.modelle(t, g, renkler, secili.k);
+    }
+
+    // Hangi cisimlerin modeli çizilecek: kameraya en yakın olanlar. Uzaktakilerin modeli küçülüp noktaya döner.
+    yakinlar(t, acik, tur, secili) {
+        const l = [], g = this.goz, c = this.c, W = this.tuval.clientWidth, H = this.tuval.clientHeight;
+        if (this.kam.uzak < 3.4) for (let k = 0; k < this.n; k++) {
+            if (!this.anahtar[k] || !acik[tur[k]] || k === secili) continue;
+            const i = k * 6, d = (c[i] - g[0]) ** 2 + (c[i + 1] - g[1]) ** 2 + (c[i + 2] - g[2]) ** 2;
+            // Dünya'nın öbür yüzü ve çok uzaktakiler baştan elenir.
+            if (d > 9) continue;
+            const e = this.ekran(k, t);
+            if (e && e[0] > -40 && e[0] < W + 40 && e[1] > -40 && e[1] < H + 40) l.push([Math.sqrt(d), k]);
+        }
+        l.sort((a, b) => a[0] - b[0]);
+        this.sinir = l.length > MODEL ? l[MODEL][0] : Infinity;
+        this.yakin = l.slice(0, MODEL).map((x) => x[1]);
+        // Kalabalıkta modeller küçülür ki üst üste binmesinler.
+        this.olcek = Math.max(0.35, Math.min(1, Math.sqrt(W * H / (this.yakin.length * 6000 + 1))));
+    }
+
+    // Modelin ekrandaki yarıçapı (CSS pikseli)
+    boyu(k, uzaklik, secili) {
+        const b = 13 + 14 * Math.log10(1 + this.genislik[k]);
+        if (k === secili) return Math.max(34, b * 1.3);
+        return b * this.olcek * yumusa(3.4, 1.9, this.kam.uzak) * (this.sinir === Infinity ? 1 : yumusa(this.sinir, this.sinir * 0.94, uzaklik));
+    }
+
+    modelle(t, g, renkler, secili) {
+        const gl = this.gl, dt = (t - this.t) / 1e3, H = this.tuval.clientHeight;
+        const liste = this.yakin.filter((k) => k !== secili && renkler[this.tur[k] * 4 + 3]);
+        if (secili >= 0 && this.anahtar[secili]) liste.push(secili);
+        const hal = new Float32Array(liste.length * 7), cizilecek = [];
+        this.cizilen = [];
+        for (const k of liste) {
+            const c = this.c, i = k * 6, x = c[i], y = c[i + 1], z = c[i + 2], l = x * x + y * y + z * z;
+            if (l < 0.5) continue;
+            const a = 1 - MU * 0.5 * dt * dt / (l * Math.sqrt(l)), v = [c[i + 3], c[i + 4], c[i + 5]];
+            const p = [x * a + v[0] * dt, y * a + v[1] * dt, z * a + v[2] * dt];
+            const u = Math.hypot(p[0] - this.goz[0], p[1] - this.goz[1], p[2] - this.goz[2]), px = this.boyu(k, u, secili);
+            const e = px > 2.5 && this.izdusum(...p);
+            if (!e) continue;
+            hal.set([...p, px * 2.4 * this.oran, ...renkler.subarray(this.tur[k] * 4, this.tur[k] * 4 + 3)], cizilecek.length * 7);
+            cizilecek.push([k, p, this.durus(k, p, v, t), px * e[2] * 2 / (this.odak * H)]);
+            this.cizilen.push([k, e[0], e[1], px, u]);
+        }
+        if (!cizilecek.length) return;
+        gl.useProgram(this.hale.p);
+        gl.bindVertexArray(this.vHale);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bHale);
+        gl.bufferData(gl.ARRAY_BUFFER, hal, gl.DYNAMIC_DRAW);
+        gl.uniformMatrix4fv(this.hale.u.u, false, this.m);
+        gl.depthMask(false);
+        gl.drawArrays(gl.POINTS, 0, cizilecek.length);
+        gl.depthMask(true);
+        const b = Math.hypot(...this.goz);
+        this.modeller.basla(this.m, g, this.goz.map((x) => x / b));
+        for (const [k, p, yon, r] of cizilecek) {
+            // Seçili uydu en sonda ve komşularının önünde.
+            if (k === secili) gl.clear(gl.DEPTH_BUFFER_BIT);
+            this.modeller.ciz(this.anahtar[k], p, yon, r, golgede(p.map((x) => x * YARICAP), g) ? (k === secili ? 1 : 0.2) : 1);
+        }
+    }
+
+    // Çalışan uydunun altı Dünya'ya bakar. Çöpler yavaşça takla atar; gerçek duruşları bilinmez.
+    durus(k, p, v, t) {
+        const l = Math.hypot(...p), z = p.map((x) => x / l);
+        const h = [p[1] * v[2] - p[2] * v[1], p[2] * v[0] - p[0] * v[2], p[0] * v[1] - p[1] * v[0]], hl = Math.hypot(...h) || 1, y = h.map((x) => x / hl);
+        const x = [y[1] * z[2] - y[2] * z[1], y[2] * z[0] - y[0] * z[2], y[0] * z[1] - y[1] * z[0]];
+        if (this.tur[k] === 0) return [...x, ...y, ...z];
+        const a = k * 2.4 + t / 1e3 * (0.05 + (k % 7) * 0.02), c = cos(a), s = sin(a);
+        return [...x.map((q, i) => q * c + z[i] * s), ...y, ...z.map((q, i) => q * c - x[i] * s)];
     }
 
     // k. cismin ekrandaki yeri; görünmüyorsa null
@@ -252,7 +327,11 @@ export class Sahne {
 
     // Ekran noktasına en yakın görünür cisim, yoksa -1
     bul(px, py, t, acik, tur, sinir) {
-        let en = -1, enD = sinir * sinir;
+        // Önce modeller: üst üste binenlerden öndeki seçilir.
+        let en = -1, enU = Infinity;
+        for (const [k, x, y, r, u] of this.cizilen || []) if (u < enU && Math.hypot(x - px, y - py) < Math.max(sinir, r * 0.75)) { en = k; enU = u; }
+        if (en >= 0) return en;
+        let enD = sinir * sinir;
         for (let k = 0; k < this.n; k++) {
             if (!acik[tur[k]]) continue;
             const e = this.ekran(k, t);

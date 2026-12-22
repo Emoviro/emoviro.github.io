@@ -2,7 +2,9 @@
 // Düzen: 4 bayt JSON uzunluğu, JSON (metin sütunları), sonra cisim başına 44 bayt yörünge öğesi. Tamamı gzip'li.
 
 export const TUR = { calisan: 0, islevsiz: 1, roket: 2, enkaz: 3 };
-export const METIN = ["ad", "sahip", "ulke", "ucusNo", "son", "amac", "askeri", "program", "ana"];
+export const METIN = ["ad", "sahip", "ulke", "ucusNo", "son", "amac", "askeri", "program", "ana", "sekil", "olcu", "bus"];
+// Dosyanın içeriği değişince artırılır; sunucu birleştirdiği kataloğu yeniden kurar.
+export const SURUM = 2;
 const KAYIT = 44;
 
 // Tırnaklı alanları da olan CSV'yi satır satır nesneye çevirir.
@@ -73,7 +75,7 @@ export async function coz(gz) {
         for (let j = 2; j < 7; j++) og[i * 8 + j] = g.getInt32(k + 12 + j * 4, true) / (j === 2 ? 1e8 : 1e6);
         og[i * 8 + 7] = g.getFloat32(k + 40, true);
     }
-    for (const a of METIN) j[a] = j[a].s.map((x) => j[a].d[x]);
+    for (const a of METIN) j[a] = j[a] ? j[a].s.map((x) => j[a].d[x]) : Array(n).fill("");
     return { ...j, n, no, og, tur: Uint8Array.from(j.tur, Number) };
 }
 
@@ -86,10 +88,16 @@ export const nesneler = (k) => Array.from(k.no, (no, i) => {
 
 // GCAT'e henüz girmemiş yeni uyduların bilgisi adından çıkarılır.
 const YENI = [
-    [/^STARLINK/, { program: "Starlink", sahip: "SPXS", ulke: "US" }], [/^KUIPER/, { program: "Kuiper", sahip: "KUIP", ulke: "US" }],
-    [/^ONEWEB/, { program: "OneWeb", sahip: "ONEWEB", ulke: "UK" }], [/^QIANFAN/, { program: "Qianfan", sahip: "YUANX", ulke: "CN" }],
-    [/^HULIANWANG/, { program: "HWD", sahip: "ZXW", ulke: "CN" }], [/^FLOCK/, { program: "Flock", sahip: "PLAN", ulke: "US" }],
-    [/^LEMUR/, { program: "Spire", sahip: "SPIRE", ulke: "US" }], [/^RASSVET/, { program: "Rassvet", sahip: "B1440", ulke: "RU" }],
+    // 40000 ve sonrası Starship ile atılan yeni model, ölçüleri henüz katalogda yok.
+    [/^STARLINK-[1-3]?\d{1,4}$/, { program: "Starlink", sahip: "SPXS", ulke: "US", sekil: "Box + pan", olcu: "0.3|4.1|29|575", bus: "Starlink V2MO" }],
+    [/^STARLINK/, { program: "Starlink", sahip: "SPXS", ulke: "US" }],
+    [/^KUIPER/, { program: "Kuiper", sahip: "KUIP", ulke: "US", sekil: "Box + 2 pan", olcu: "~1.8|0.7|5|490", bus: "Kuiper" }],
+    [/^ONEWEB/, { program: "OneWeb", sahip: "ONEWEB", ulke: "UK", sekil: "Trapezoid+2 pan", olcu: "1.3|1|5|148", bus: "ARROW" }],
+    [/^QIANFAN/, { program: "Qianfan", sahip: "YUANX", ulke: "CN", sekil: "Box+pan", olcu: "~0.3|3|10|", bus: "Qianfan" }],
+    [/^HULIANWANG/, { program: "HWD", sahip: "ZXW", ulke: "CN" }],
+    [/^FLOCK/, { program: "Flock", sahip: "PLAN", ulke: "US", sekil: "Box+ 2 pan", olcu: "0.3|0.1|1|5", bus: "Cubesat 3U" }],
+    [/^LEMUR/, { program: "Spire", sahip: "SPIRE", ulke: "US" }],
+    [/^RASSVET/, { program: "Rassvet", sahip: "B1440", ulke: "RU" }],
     [/^YAOGAN/, { amac: "IMG", askeri: "1", ulke: "CN" }]
 ];
 export const addan = (ad) => YENI.find(([r]) => r.test(ad))?.[1];

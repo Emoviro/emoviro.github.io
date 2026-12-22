@@ -5,7 +5,7 @@
 // https://celestrak.org/usage-policy.php
 // Yerelde denemek için: wrangler dev --var CELESTRAK_URL:http://localhost:8200
 import { DurableObject } from "cloudflare:workers";
-import { TUR, addan, coz, csv, kodla, nesneler, ogeler } from "./katalog.js";
+import { SURUM, TUR, addan, coz, csv, kodla, nesneler, ogeler } from "./katalog.js";
 
 const SAAT = 3600e3, GUN = 24 * SAAT;
 const ARA = 5e3;          // iki istek arası
@@ -59,6 +59,8 @@ export class UyduDeposu extends DurableObject {
     }
 
     async katalog() {
+        const surum = this.durum().find((x) => x.ad === "surum")?.sayi;
+        if (surum !== SURUM && this.oku("liste:active").length) await this.birlestir();
         if (this.sirada() && !(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now());
         const b = this.oku("katalog");
         return b.length ? b : null;
@@ -108,6 +110,7 @@ export class UyduDeposu extends DurableObject {
         }
         for (const o of cisim.values()) if (o.og && Date.now() - o.og[0] > ESKI) o.og = null;
         this.yaz("katalog", await kodla([...cisim.values()], { zaman: zaman || k.zaman, kurumAd: k.kurumAd, ucus: k.ucus, atla: k.atla }));
+        this.sql.exec("INSERT OR REPLACE INTO durum VALUES ('surum', ?, ?, NULL)", Date.now(), SURUM);
     }
 }
 

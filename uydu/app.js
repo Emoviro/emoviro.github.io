@@ -1,5 +1,7 @@
 import { METIN, coz } from "./katalog.js";
 import { Sahne } from "./cizim.js";
+import { Vitrin } from "./model.js";
+import { anahtar, olculer } from "./sekil.js";
 import { altNokta, sonrakiGecis, yonAdi } from "./gok.js";
 import { SAHA, ULKE, adi, gorev, kurumAdi, ortakSahip } from "./sozluk.js";
 import { RAD, YARICAP, Yorunge, yildizZamani } from "./yorunge.js";
@@ -83,7 +85,7 @@ function kayma() {
 let kay = null;
 
 // ---- Çizim döngüsü ----
-let onceki = 0, sonYazi = 0;
+let onceki = 0, sonYazi = 0, sonYakin = 0, vitrin = null;
 function kare(g) {
     const dt = Math.min(100, g - onceki);
     onceki = g;
@@ -92,8 +94,10 @@ function kare(g) {
     kamera(dt);
     const y = kayma();
     if (!kay || hareketAz.matches) kay = y; else kay = kay.map((v, i) => v + (y[i] - v) * (1 - Math.exp(-dt / 160)));
-    sahne.ciz(t, renkler, { renk: [...(secili < 0 ? [1, 1, 1] : RENK[kat.tur[secili]].slice(0, 3)), 0.75] }, kay);
+    if (sahne.c && sahne.m && g - sonYakin > 120) { sonYakin = g; sahne.yakinlar(t, acik, kat.tur, secili); }
+    sahne.ciz(t, renkler, { k: secili, renk: [...(secili < 0 ? [1, 1, 1] : RENK[kat.tur[secili]].slice(0, 3)), 0.75] }, kay);
     halkala(t);
+    if (secili >= 0 && sahne.anahtar[secili]) vitrin.ciz(sahne.anahtar[secili], hareketAz.matches ? 0 : dt);
     if (g - sonYazi > 250) { sonYazi = g; canliYaz(t); }
     requestAnimationFrame(kare);
 }
@@ -108,6 +112,7 @@ function halkala(t) {
     const e = secili >= 0 && sahne.c ? sahne.ekran(secili, t) : null;
     $("#halka").toggleAttribute("hidden", !e);
     if (e) $("#halka").style.transform = `translate(${e[0]}px,${e[1]}px)`;
+    if (e) $("#halka circle").setAttribute("r", sahne.anahtar[secili] ? sahne.boyu(secili, 0, secili) + 6 : 13);
     const u = uzerinde >= 0 ? sahne.ekran(uzerinde, t) : null;
     $("#ipucu").hidden = !u;
     if (u) {
@@ -141,6 +146,20 @@ function satirlar(l) {
     });
 }
 const buyuk = (s) => s[0].toLocaleUpperCase("tr") + s.slice(1);
+
+const metre = (m) => m < 1 ? `${sayi(m * 100)} cm` : `${sayi(m, 1)} m`;
+function boyut(k) {
+    if (kat.no[k] === 25544) return "109 m";
+    const [L, D, S] = olculer(kat.olcu[k]), g = Math.max(L, D), y = /~/.test(kat.olcu[k].split("|").slice(0, 3).join("")) ? "yaklaşık " : "";
+    if (!g) return "";
+    return y + metre(g) + (S > g * 1.15 ? `, panel ve antenlerle ${metre(S)}` : "");
+}
+function agirlik(k) {
+    if (kat.no[k] === 25544) return "yaklaşık 420 ton";
+    const m = olculer(kat.olcu[k])[3];
+    if (!m) return "";
+    return (kat.olcu[k].split("|")[3].startsWith("~") ? "yaklaşık " : "") + (m < 1000 ? `${sayi(m, m < 10 ? 1 : 0)} kg` : `${sayi(m / 1000, 1)} ton`);
+}
 
 function sec(k, uc) {
     secili = k;
@@ -177,15 +196,19 @@ function sec(k, uc) {
         ["Ne zaman", tarih(gun)],
         ["Nereden", SAHA[saha] && buyuk(SAHA[saha])],
         ["Sustuğu yıl", tur === 1 && kat.son[k] ? kat.son[k].slice(0, 4) + (kat.son[k].endsWith("?") ? " dolayları" : "") : ""],
+        ["Boyut", boyut(k)],
+        ["Ağırlık", agirlik(k)],
         ["Katalog no", String(no)]
     ]));
+    $("#kModel").hidden = !sahne.anahtar[k];
+    if (sahne.anahtar[k]) vitrin ||= new Vitrin($("#kModel"));
     kart.scrollTop = 0;
     canliYaz(simdi());
     $("#kGecis").hidden = !PARLAK.has(no);
     if (PARLAK.has(no)) gecisYaz();
     if (uc && seciliYor.konum(simdi(), konum)) {
         const [en, boy, h] = altNokta(konum, simdi());
-        git(en * 0.8, boy, Math.max(2.6, Math.min(14, (1 + h / YARICAP) * 1.9)));
+        git(en * 0.95, boy, Math.max(1.9, Math.min(14, (1 + h / YARICAP) * 1.9)));
     }
 }
 const yor = (k) => {
@@ -413,6 +436,8 @@ try {
     kat = k;
     isci.postMessage({ og: k.og });
     sahne.turler(k.tur);
+    sahne.anahtar = adlar.map((_, i) => anahtar(k.no[i], k.sekil[i], k.olcu[i], k.bus[i], k.tur[i]));
+    sahne.genislik = k.olcu.map((o, i) => k.no[i] === 25544 ? 109 : Math.max(...olculer(o).slice(0, 3)));
     iste();
 } catch (e) {
     console.error(e);
