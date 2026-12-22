@@ -30,6 +30,7 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,
 .yakin{position:absolute;right:14px;bottom:12px;display:grid;gap:6px}
 .yakin button{width:44px;height:44px;padding:0;font-size:22px;line-height:1}
 #kart{position:absolute;left:14px;bottom:54px;width:min(330px,calc(100% - 28px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px}
+#kart.yukari{top:14px;bottom:auto}
 #kart h2{padding-right:36px;line-height:1.25}
 #kart p{color:var(--soft);font-size:15px;margin-top:2px}
 #kart .kapat{position:absolute;right:6px;top:6px;width:40px;min-height:40px;padding:0;border:0;background:none;font-size:20px}
@@ -73,6 +74,7 @@ footer{display:flex;flex-wrap:wrap;gap:2px 24px;padding:8px 20px;font-size:13px;
   .gosterge{left:10px;bottom:10px;gap:10px;padding:5px 11px;font-size:13px}
   .yakin{right:10px;bottom:auto;top:10px}
   #kart{left:10px;right:10px;bottom:10px;width:auto;padding:10px 14px}
+  #kart.yukari{top:10px;right:64px}
   #kart dl{margin-top:8px;padding-top:8px}#kart dd b{font-size:24px}
   footer{padding:12px 16px 24px}
 }

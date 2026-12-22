@@ -108,18 +108,21 @@ export class Harita {
     // Seçilen nokta görünmüyorsa haritayı ona kaydırır.
     goster(d) {
         const [a, b] = this.ekran(d.lon, d.lat);
-        if (a > 40 && b > 40 && a < this.w - 40 && b < this.h - 40 && !this.ortuyor(a, b)) return;
+        if (a > 40 && b > 40 && a < this.w - 40 && b < this.h - 40) return;
         this.x = px(d.lon);
         this.y = py(d.lat);
         this.sinirla();
         this.ciz();
     }
 
-    // Açık bilgi kartı bu noktanın üstünü kapatıyor mu?
-    ortuyor(a, b) {
-        const k = this.kart?.getBoundingClientRect();
+    // Bilgi kartı seçilen noktanın üstüne geliyorsa kartı yukarı alır.
+    kartiYerlestir(kart, d) {
+        kart.classList.remove("yukari");
+        const [a, b] = this.ekran(d.lon, d.lat);
+        const k = kart.getBoundingClientRect();
         const t = this.tuval.getBoundingClientRect();
-        return !!k?.width && a + t.left > k.left - 12 && a + t.left < k.right + 12 && b + t.top > k.top - 12;
+        const x = a + t.left;
+        kart.classList.toggle("yukari", x > k.left - 12 && x < k.right + 12 && b + t.top > k.top - 12);
     }
 
     // noktalar: { d, yas } ; yas 0 yeni, 1 orta, 2 eski

@@ -149,7 +149,7 @@ function listeYaz(p) {
     listeAnahtar = anahtar;
     const odak = document.activeElement?.dataset?.id;
     $("liste").replaceChildren(...p.map((d) => {
-        const b = el("button", { type: "button", onclick: () => { sec(d); harita?.goster(d); } },
+        const b = el("button", { type: "button", onclick: () => { harita?.goster(d); sec(d); } },
             el("b", { textContent: sayiB.format(d.mag) }),
             el("span", {}, yerYaz(d), el("small", { textContent: an === null ? `${saatB.format(d.t)}, ${gecen(d.t)}` : gunSaatB.format(d.t) })));
         b.dataset.id = d.id;
@@ -181,6 +181,7 @@ function kartYaz() {
         el("p", { textContent: `${gunSaatB.format(d.t)}${Date.now() - d.t < GUN ? `, ${gecen(d.t)}` : ""}` }),
         dl,
         el("button", { type: "button", className: "kapat", ariaLabel: "Kapat", textContent: "×", onclick: () => sec(null) }));
+    harita?.kartiYerlestir(k, d);
 }
 
 async function sec(d) {
@@ -336,7 +337,6 @@ let akis = false;
 anAyarla(Date.now());
 fetch("harita.json").then((y) => y.json()).then((v) => {
     harita = new Harita($("tuval"), v, sec);
-    harita.kart = $("kart");
     goster();
     document.fonts?.ready.then(() => harita.ciz());
 });
