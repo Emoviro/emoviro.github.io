@@ -74,7 +74,11 @@ export async function emscGecmis(gun) {
         starttime: new Date(Date.now() - gun * 864e5).toISOString().slice(0, 19),
         minlat: SINIR.guney, maxlat: SINIR.kuzey, minlon: SINIR.bati, maxlon: SINIR.dogu
     });
-    const v = await json(`${EMSC}?${q}`);
+    // Servis ara sıra ilk isteğe hata döner; kısa bir aradan sonra bir kez daha denenir.
+    const v = await json(`${EMSC}?${q}`).catch(async () => {
+        await new Promise((r) => setTimeout(r, 3e3));
+        return json(`${EMSC}?${q}`);
+    });
     return (v?.features || []).map(emscKaydi).filter(Boolean);
 }
 
