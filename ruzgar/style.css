@@ -63,6 +63,7 @@ h1 { position: absolute; left: 20px; top: 14px; font-size: 26px; font-weight: 60
 #sekiller button { flex: 1 0 84px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding: 6px 4px; border-radius: 8px; line-height: 1.25; white-space: nowrap; }
 #sekiller button:hover { background: #1f2731; }
 #sekiller button[aria-pressed=true] { background: #2a3440; }
+#sekiller .genis { flex-basis: 100px; }
 #sekiller svg { width: 74px; max-width: 100%; height: 36px; fill: currentColor; margin-bottom: 4px; }
 #sekiller small { color: var(--soluk); font-size: 15px; min-height: 1.25em; font-variant-numeric: tabular-nums; }
 #ayar label { display: flex; justify-content: space-between; }
@@ -93,4 +94,4 @@ details p { position: absolute; left: -8px; bottom: calc(100% + 6px); max-width:
   #arac { left: 14px; right: 14px; bottom: 10px; }
 }
 @media (max-width: 900px) and (max-height: 520px) { body { display: block; } #tunel { height: 78dvh; min-height: 240px; } }
-@media (max-width: 640px) { #grafik { display: none; } #paylas { min-width: 0; } }
+@media (max-width: 640px) { #sekiller .genis { display: none; } #grafik { display: none; } #paylas { min-width: 0; } }

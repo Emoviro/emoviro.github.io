@@ -46,12 +46,19 @@ export const SEKILLER = {
     lamba: [["M-2.45.62L-2.28.62L-2.28.78L-2.45.78Z", "#eaf6ff"], ["M2.42.6L2.5.6L2.5.8L2.42.8Z", "#e5342b"]],
     teker: [[-1.72, 0.4, 0.4], [1.2, 0.4, 0.4]],
   },
+  // Kuvveti ölçülen araba, kamyon yalnızca önünde gider.
+  arkasi: { ad: "Kamyon arkası", yer: true, kutu: [-8.4, 0, 10.6, 2.55], genis: 13.5, merkez: 9.2 },
   kanat: { ad: "Kanat", kutu: [-1.35, -0.5, 3.4, 1.1], yol: naca(0.04, 0.4, 0.12, 3.2), aci: 6 },
   top: { ad: "Top", kure: true, kutu: [-0.8, -0.8, 1.6, 1.6], yol: daire(0, 0, 0.75) },
   damla: { ad: "Damla", kutu: [-1.75, -0.8, 4.4, 1.6], yol: naca(0, 0.4, 0.3576, 4.2) },
   kutu: { ad: "Kutu", kutu: [-0.8, -0.8, 1.6, 1.6], yol: "M-.75-.75L.75-.75L.75.75L-.75.75Z" },
   bos: { ad: "Kendin çiz", kutu: [-1, -0.7, 2, 1.4], yol: "" },
 };
+
+{
+  const { yol, cam, cizgi, lamba, teker, kutu } = SEKILLER.araba;
+  Object.assign(SEKILLER.arkasi, { yol, cam, cizgi, lamba, teker, renkKutu: kutu, onde: { sekil: SEKILLER.kamyon, x: -5.9 } });
+}
 
 export const FIRCA = 0.16;
 
@@ -81,7 +88,7 @@ function teker(ctx, x, y, r) {
 }
 
 function boyaRengi(ctx, s) {
-  const [x, y, w, h] = s.kutu;
+  const [x, y, w, h] = s.renkKutu || s.kutu;
   if (s.kure) {
     const g = ctx.createRadialGradient(-0.25, 0.32, 0.03, 0, 0, 0.8);
     g.addColorStop(0, "#fff"); g.addColorStop(0.35, "#c3cad2"); g.addColorStop(0.8, "#626c77"); g.addColorStop(1, "#39414a");
@@ -101,7 +108,7 @@ export function boya(ctx, sekil, isler, ayrinti) {
   if (sekil.yol) ctx.fill(new Path2D(sekil.yol));
   if (ayrinti) {
     if (sekil.cam) {
-      const g = ctx.createLinearGradient(0, sekil.kutu[3], 0, sekil.kutu[3] * 0.6);
+      const g = ctx.createLinearGradient(0, (sekil.renkKutu || sekil.kutu)[3], 0, (sekil.renkKutu || sekil.kutu)[3] * 0.6);
       g.addColorStop(0, "#5b6b7c"); g.addColorStop(1, "#141a21");
       ctx.fillStyle = g;
       ctx.fill(new Path2D(sekil.cam));

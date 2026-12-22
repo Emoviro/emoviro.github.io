@@ -28,7 +28,7 @@ function yerlestir() {
   en = tunel.clientWidth; boy = tunel.clientHeight;
   dpr = Math.min(devicePixelRatio || 1, 2);
   for (const c of [hava, cisim]) { c.width = Math.round(en * dpr); c.height = Math.round(boy * dpr); }
-  pxm = Math.min(en / 7.8, boy / 5.6);
+  pxm = Math.min(en / (sekil().genis || 7.8), boy / 5.6);
   const W = en / pxm + 2 * GIZLI, H = Math.max(TAVAN, boy / pxm + 0.2);
   yer = Math.max(0.62, 72 / pxm);
   hm = Math.sqrt(butce / (W * H));
@@ -40,6 +40,7 @@ function yerlestir() {
 function sekliKoy() {
   ox = Math.max(2.75, (en / pxm) * 0.3);
   if (en / pxm < 8) ox = (en / pxm) * 0.42;
+  if (sekil().merkez) ox = sekil().merkez;
   oy = sekil().yer ? yer : boy / pxm / 2;
   alt = sekil().yer ? 0 : (akis.boy / hm - boy / pxm) / 2;
   cisimCiz();
@@ -59,8 +60,10 @@ function cisimCiz() {
   c.clearRect(0, 0, cisim.width, cisim.height);
   metreAyari(c, k, ox * k, cisim.height - oy * k, true);
   boya(c, sekil(), tumIsler(), true);
+  const onde = sekil().onde;
+  if (onde) { c.translate(onde.x, 0); boya(c, onde.sekil, [], true); }
   // Dönen jantlar ayrı çizilir; silinmiş tekerleğe jant konmaz.
-  $("#jant").innerHTML = (sekil().teker || []).map(([x, y, r]) => {
+  $("#jant").innerHTML = [...(sekil().teker || []), ...(onde ? onde.sekil.teker.map(([x, y, r]) => [x + onde.x, y, r]) : [])].map(([x, y, r]) => {
     const X = (ox + x) * pxm, Y = boy - (oy + y) * pxm;
     if (!c.getImageData(Math.round(X * dpr), Math.round(Y * dpr), 1, 1).data[3]) return "";
     return `<g transform="translate(${X} ${Y}) scale(${r * pxm})" data-r="${r}"><path d="${JANT}"/></g>`;
@@ -82,8 +85,20 @@ function engelYap() {
   c.width = W; c.height = H;
   metreAyari(kesit, hm, (ox + GIZLI) * hm, (oy + alt) * hm, false);
   boya(kesit, sekil(), tumIsler());
-  const v = kesit.getImageData(0, 0, W, H).data, dolu = new Uint8Array(W * H);
-  for (let i = 0; i < dolu.length; i++) dolu[i] = v[i * 4 + 3] > 127;
+  const dolu = new Uint8Array(W * H);
+  const isle = (n) => {
+    const v = kesit.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < dolu.length; i++) if (v[i * 4 + 3] > 127) dolu[i] = n;
+  };
+  isle(1);
+  const onde = sekil().onde;
+  if (onde) {
+    c.width = W;
+    metreAyari(kesit, hm, (ox + GIZLI) * hm, (oy + alt) * hm, false);
+    kesit.translate(onde.x, 0);
+    boya(kesit, onde.sekil, []);
+    isle(3);
+  }
   akis.engelKoy(dolu, sekil().yer ? Math.round(yer * hm) : 0);
 }
 
@@ -188,7 +203,9 @@ function yaz(t) {
   let d = "";
   if (bosMu) d = "";
   else if (!tamam) d = dur ? "" : cev("Ölçülüyor…");
-  else if (!bozulmadi() && olcumler[ad] > 0) {
+  else if (sekil().onde && bozulmadi()) {
+    if (olcumler.araba) d = `${cev("Tek başına")}: ${sayi(birimKuvvet(olcumler.araba))} N`;
+  } else if (!bozulmadi() && olcumler[ad] > 0) {
     const f = Math.round((v.x / olcumler[ad] - 1) * 100);
     const kat = (1 + f / 100).toLocaleString(yerel, { maximumFractionDigits: 1 }), y = Math.abs(f);
     if (y < 5) d = cev("İlk hâliyle aynı");
@@ -294,14 +311,16 @@ function sekilSec(yeni) {
   if (ad === "bos") { silgi = false; sec($("#kalem"), 0); }
   ipucu(ad === "bos" ? cev("Bir şekil çiz") : "");
   ayarYaz(); yumusak = null; gecmis = [];
+  if (Math.abs(pxm - Math.min(en / (sekil().genis || 7.8), boy / 5.6)) > 0.01) yerlestir();
   sekliKoy();
 }
 for (const [k, s] of Object.entries(SEKILLER)) {
   const b = document.createElement("button");
+  if (s.onde) b.className = "genis";
   b.type = "button"; b.dataset.ad = k;
   const [x, y, w, h] = s.kutu;
   const ic = s.yol
-    ? `<path d="${s.yol}"/>${(s.teker || []).map(([a, c, r]) => `<circle cx="${a}" cy="${c}" r="${r}"/>`).join("")}`
+    ? `${s.onde ? `<g transform="translate(${s.onde.x} 0)"><path d="${s.onde.sekil.yol}"/></g>` : ""}<path d="${s.yol}"/>${(s.teker || []).map(([a, c, r]) => `<circle cx="${a}" cy="${c}" r="${r}"/>`).join("")}`
     : `<path d="M-.8-.3C-.5.7.1.6.2.1S.6-.5.8.4" fill="none" stroke="currentColor" stroke-width=".13" stroke-linecap="round"/>`;
   b.innerHTML = `<svg viewBox="${x} ${-y - h} ${w} ${h}" aria-hidden="true"><g transform="scale(1 -1)">${ic}</g></svg><span>${cev(s.ad)}</span><small></small>`;
   b.addEventListener("click", () => sekilSec(k));

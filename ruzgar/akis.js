@@ -3,8 +3,8 @@
 // Hücrelerde f yerine f - w saklanır; küçük sayılar yuvarlama hatasını azaltır.
 //
 // Doku düzeni: A = (D, B, K, G)  B = (KD, GB, KB, GD)  C = (f0, rho-1, ux, uy)
-// Engel dokusu: r = 0 hava, 1 şekil, 2 yol; g ve b = o yönün geldiği komşu
-// şekil (g) ya da yol (b) ise bir bit. Bit sırası dokulardaki yön sırasıdır.
+// Engel dokusu: r = 0 hava, 1 şekil, 2 yol, 3 öndeki araç; g, b ve a = o yönün
+// geldiği komşu şekil (g), yol (b) ya da öndeki araç (a) ise bir bit. Bit sırası dokulardaki yön sırasıdır.
 
 const YON = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [-1, 1], [1, -1]];
 const YUZEY_UC = 28;         // şeklin yüzeyinden çıkan duman sayısı
@@ -51,7 +51,7 @@ void main(){
   }
 
   vec4 a0 = texelFetch(uA, p, 0), b0 = texelFetch(uB, p, 0), a, b;
-  uint k = e.g | e.b;
+  uint k = e.g | e.b | e.a;
   a.x = (k&1u)   != 0u ? a0.y : texelFetch(uA, p-ivec2(1,0), 0).x;
   a.y = (k&2u)   != 0u ? a0.x : texelFetch(uA, p+ivec2(1,0), 0).y;
   a.z = (k&4u)   != 0u ? a0.w : texelFetch(uA, p-ivec2(0,1), 0).z;
@@ -61,8 +61,8 @@ void main(){
   b.z = (k&64u)  != 0u ? b0.w : texelFetch(uB, p-ivec2(-1,1), 0).z;
   b.w = (k&128u) != 0u ? b0.z : texelFetch(uB, p-ivec2(1,-1), 0).w;
   // Yol rüzgârla birlikte kayar: havayı frenlemez, aşağı ineni ayna gibi yukarı yollar.
-  if ((e.b & 16u) != 0u && (e.g & 1u) == 0u) b.x = texelFetch(uB, p-ivec2(1,0), 0).w;
-  if ((e.b & 64u) != 0u && (e.g & 2u) == 0u) b.z = texelFetch(uB, p+ivec2(1,0), 0).y;
+  if ((e.b & 16u) != 0u && ((e.g | e.a) & 1u) == 0u) b.x = texelFetch(uB, p-ivec2(1,0), 0).w;
+  if ((e.b & 64u) != 0u && ((e.g | e.a) & 2u) == 0u) b.z = texelFetch(uB, p+ivec2(1,0), 0).y;
 
   vec4 bir = vec4(1);
   float r = texelFetch(uC, p, 0).x + dot(a, bir) + dot(b, bir), rho = 1. + r;
@@ -232,10 +232,10 @@ export class Akis {
     this.engelKoy(new Uint8Array(en * boy), 0);
   }
 
-  // dolu: şeklin kapladığı hücreler (y yukarı). yol: yol yüzeyinin altındaki satır sayısı.
+  // dolu: 1 şekil, 3 kuvveti ölçülmeyen öndeki araç (y yukarı). yol: yol yüzeyinin altındaki satır sayısı.
   engelKoy(dolu, yol) {
-    const { gl, en, boy } = this, e = new Uint8Array(en * boy * 4), liste = [];
-    const tur = (x, y) => (y < yol ? 2 : x < 0 || x >= en || y >= boy ? 0 : dolu[y * en + x] ? 1 : 0);
+    const { gl, en, boy } = this, e = new Uint8Array(en * boy * 4), liste = [], onde = [];
+    const tur = (x, y) => (y < yol ? 2 : x < 0 || x >= en || y >= boy ? 0 : dolu[y * en + x]);
     for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) {
       const i = (y * en + x) * 4, t = (e[i] = tur(x, y));
       if (t || !x || !y || x === en - 1 || y === boy - 1) continue;
@@ -243,10 +243,11 @@ export class Akis {
         const k = tur(x - cx, y - cy);
         if (k) e[i + k] |= 1 << b;
       });
+      if (e[i + 3]) onde.push(x, y);
       if (e[i + 1] && liste.length < LISTE_EN * LISTE_BOY * 2) liste.push(x, y);
     }
     this.yol = yol;
-    this.#yuzeyUclari(liste, e);
+    this.#yuzeyUclari(liste, onde, e);
     this.say = liste.length / 2;
     const l = new Uint16Array(LISTE_EN * LISTE_BOY * 2);
     l.set(liste);
@@ -261,22 +262,29 @@ export class Akis {
   }
 
   // Yüzeye eşit aralıkla duman uçları dizer; bunlar şeklin arkasındaki girdapları görünür kılar.
-  #yuzeyUclari(liste, e) {
+  #yuzeyUclari(liste, onde, e) {
     this.yuzey = new Float32Array(YUZEY_UC * 2);
-    this.kabuk = [];             // şekle değen hücreler: [x, y, dışa bakan yön]
-    const n = liste.length / 2, h = [];
-    let mx = 0, my = 0;
-    for (let i = 0; i < n; i++) { mx += liste[i * 2] / n; my += liste[i * 2 + 1] / n; }
-    for (let i = 0; i < n; i++) {
-      const x = liste[i * 2], y = liste[i * 2 + 1], b = e[(y * this.en + x) * 4 + 1];
+    this.kabuk = this.#kabukBul(liste, e, 1);     // şekle değen hücreler: [x, y, dışa bakan yön]
+    const grup = [this.kabuk, this.#kabukBul(onde, e, 3)].filter((g) => g.length), pay = YUZEY_UC / grup.length;
+    grup.forEach((g, s) => {
+      const mx = g.reduce((t, h) => t + h[0], 0) / g.length, my = g.reduce((t, h) => t + h[1], 0) / g.length;
+      const sirali = [...g].sort((p, q) => Math.atan2(p[1] - my, p[0] - mx) - Math.atan2(q[1] - my, q[0] - mx));
+      for (let i = 0; i < pay; i++) {
+        const [x, y, nx, ny] = sirali[Math.floor(((i + 0.5) * g.length) / pay)];
+        this.yuzey.set([x + nx * 1.5, y + ny * 1.5], (s * pay + i) * 2);
+      }
+    });
+  }
+  #kabukBul(liste, e, kanal) {
+    const h = [];
+    for (let i = 0; i < liste.length; i += 2) {
+      const x = liste[i], y = liste[i + 1], b = e[(y * this.en + x) * 4 + kanal];
       let nx = 0, ny = 0;
       YON.forEach(([cx, cy], k) => { if (b & (1 << k)) { nx += cx; ny += cy; } });
       const l = Math.hypot(nx, ny) || 1;
-      this.kabuk.push([x + 0.5, y + 0.5, nx / l, ny / l]);
-      h.push([Math.atan2(y - my, x - mx), x + 0.5 + (nx / l) * 1.5, y + 0.5 + (ny / l) * 1.5]);
+      h.push([x + 0.5, y + 0.5, nx / l, ny / l]);
     }
-    h.sort((a, b) => a[0] - b[0]);
-    for (let i = 0; i < YUZEY_UC && n; i++) this.yuzey.set(h[Math.floor(((i + 0.5) * n) / YUZEY_UC)].slice(1), i * 2);
+    return h;
   }
 
   // n adım ilerletir; rüzgâr hedef hıza yavaşça yaklaşır.
