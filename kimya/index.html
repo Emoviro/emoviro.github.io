@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kimya tezgâhı</title>
+<meta name="description" content="Türkçe sanal kimya laboratuvarı. Ortaokul bölümünde çizgi karakter Fokur Hoca deneylere tepki verir. Çözeltiler ve metaller bir beherde serbestçe karıştırılır; renk, çökelek, gaz, pH ve sıcaklık denge hesabıyla değişir. Titrasyon ve alev testi bölümleri vardır.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Kimya tezgâhı</h1>
+  <nav aria-label="Deneyler">
+    <a href="#ortaokul">Ortaokul</a>
+    <a href="#lise">Lise</a>
+    <a href="#titrasyon">Titrasyon</a>
+    <a href="#alev">Alev testi</a>
+  </nav>
+</header>
+
+<main>
+<section id="v-ortaokul">
+  <div class="game" id="game">
+    <div class="shelves" id="shelves"></div>
+    <div class="hoca"><svg id="hoca" viewBox="0 0 360 470" role="img" aria-label="Fokur Hoca"></svg></div>
+    <p class="bubble" id="bubble" aria-live="polite"></p>
+    <div class="bench"></div>
+    <div class="stars" id="stars" aria-hidden="true"></div>
+    <div class="beher"><canvas id="gcv" role="img" aria-label="Beher"></canvas></div>
+    <div class="plate"><b id="gPh">pH –</b><b id="gT">22 °C</b></div>
+    <div class="tools" id="tools"></div>
+    <div class="gbtn"><button id="gclear">Boşalt</button><button id="mute" aria-pressed="false">Sesi kapat</button></div>
+  </div>
+</section>
+
+<section id="v-lise" hidden>
+  <div class="lab">
+    <div class="shelf">
+      <div class="row"><h2>Çözeltiler</h2>
+        <div class="seg" role="group" aria-label="Eklenecek hacim" id="amt"></div></div>
+      <div class="bottles" id="bottles"></div>
+      <h2>Metaller</h2><div class="chips" id="metals"></div>
+      <h2>Belirteçler</h2><div class="chips" id="inds"></div>
+    </div>
+    <div class="stage">
+      <canvas id="cv" role="img" aria-label="Beher"></canvas>
+      <div class="meters">
+        <div><b id="mPh">7,00</b><span>pH</span></div>
+        <div><b id="mT">22,0</b><span>°C</span></div>
+        <div><b id="mV">0</b><span>mL</span></div>
+      </div>
+      <p id="now" aria-hidden="true"></p>
+      <div class="acts"><button id="undo">Geri al</button><button id="clear">Kabı boşalt</button></div>
+    </div>
+    <div class="side">
+      <h2>Tepkimeler</h2>
+      <ol id="log" aria-live="polite"></ol>
+      <h2>İyonlar</h2>
+      <div class="lens"><canvas id="lens" role="img" aria-label="İyonların büyütülmüş görünümü"></canvas><ul id="ions"></ul></div>
+    </div>
+  </div>
+</section>
+
+<section id="v-titrasyon" hidden>
+  <div class="titr">
+    <div class="rig"><svg id="rig" viewBox="0 0 300 520" role="img" aria-label="Büret ve erlen"></svg></div>
+    <div class="tpanel">
+      <h2>Asidin derişimini bul</h2>
+      <p>Erlende 25,0 mL asit, bürette 0,100 M NaOH var.</p>
+      <div class="fields">
+        <label>Asit<select id="tAcid"><option value="Cl">Hidroklorik asit (HCl)</option><option value="Ac">Asetik asit (CH₃COOH)</option></select></label>
+        <label>Belirteç<select id="tInd"><option value="ff">Fenolftalein</option><option value="btb">Bromtimol mavisi</option><option value="mo">Metil oranj</option></select></label>
+      </div>
+      <div class="btns"><button id="tFlow" class="main">Musluğu aç</button><button id="tMl">1 mL ekle</button><button id="tDrop">1 damla ekle</button><button id="tNew">Yeni numune</button></div>
+      <div class="curve"><svg id="curve" role="img" aria-label="Titrasyon eğrisi"></svg></div>
+      <form id="tForm"><label for="tAns">Asidin derişimi (mol/L)</label><div><input id="tAns" inputmode="decimal" autocomplete="off" placeholder="0,100"><button>Kontrol et</button></div><p id="tMsg" aria-live="polite"></p></form>
+    </div>
+  </div>
+</section>
+
+<section id="v-alev" hidden>
+  <div class="flame">
+    <div class="fstage"><canvas id="fire" role="img" aria-label="Bek alevi"></canvas></div>
+    <div class="fpanel">
+      <h2 id="fTitle">Bir tuz seç</h2>
+      <p id="fText"></p>
+      <div class="bottles small" id="salts"></div>
+      <div class="btns"><button id="cobalt" aria-pressed="false">Kobalt camı</button><button id="quiz">Bilinmeyen tuz</button></div>
+      <h2>Tayf</h2>
+      <canvas id="spec" role="img" aria-label="Yayım tayfı"></canvas>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer><p>Bunları evde deneme.</p><details><summary>Hesaplama notu</summary><p>Denge sabitleri 25 °C içindir, aktiflik ve bazı kompleksler yok sayılır. Metal tepkimelerinin hızı ve patlamalar temsilîdir.</p></details>
+</footer>
+<script src="chem.js"></script>
+<script src="data.js"></script>
+<script src="hoca.js"></script>
+<script src="mix.js"></script>
+<script src="titration.js"></script>
+<script src="flame.js"></script>
+<script src="nav.js"></script>
+</body>
+</html>
