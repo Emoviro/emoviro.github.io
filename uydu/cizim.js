@@ -95,6 +95,7 @@ export class Sahne {
         this.cizgiN = 0;
 
         this.karolar = new Map();
+        this.netlik = 2; // piksel oranının üst sınırı; yavaş cihazda app.js düşürür
         this.gunduz = this.doku("gorsel/gunduz.webp", [22, 38, 58]);
         this.gece = this.doku("gorsel/gece.webp", [4, 7, 14]);
         gl.enable(gl.BLEND);
@@ -104,9 +105,9 @@ export class Sahne {
         const gl = this.gl, t = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(renk));
-        const g = new Image();
-        g.onload = () => {
-            if (!gl.isTexture(t)) return;
+        // Resim arka planda çözülür, sayfa takılmaz. İnmezse bir süre sonra yeniden denenir.
+        const yukle = () => fetch(adres).then((y) => { if (!y.ok) throw new Error(y.status); return y.blob(); }).then(createImageBitmap).then((g) => {
+            if (!gl.isTexture(t)) return g.close();
             gl.bindTexture(gl.TEXTURE_2D, t);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, g);
             gl.generateMipmap(gl.TEXTURE_2D);
@@ -115,9 +116,13 @@ export class Sahne {
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
             const af = gl.getExtension("EXT_texture_filter_anisotropic");
             if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+            g.close();
             bitince?.();
-        };
-        g.src = adres;
+        }).catch((e) => {
+            console.warn(adres, String(e));
+            setTimeout(() => { if (gl.isTexture(t)) yukle(); }, 10e3);
+        });
+        yukle();
         return t;
     }
 
@@ -152,6 +157,7 @@ export class Sahne {
             this.karolar.delete(q);
         }
         for (const [q, k] of this.karolar) k.a = k.n === 2 && sec.includes(q) ? Math.min(1, k.a + 0.05) : 0;
+        this.karoBeliren = sec.some((q) => { const { a } = this.karolar.get(q); return a > 0 && a < 1; });
     }
 
     karoCiz() {
@@ -201,7 +207,7 @@ export class Sahne {
     }
 
     boyutla() {
-        const o = Math.min(devicePixelRatio || 1, 2);
+        const o = Math.min(devicePixelRatio || 1, this.netlik);
         const g = Math.round(this.tuval.clientWidth * o), y = Math.round(this.tuval.clientHeight * o);
         if (this.tuval.width !== g || this.tuval.height !== y) { this.tuval.width = g; this.tuval.height = y; }
         this.oran = o;
@@ -344,6 +350,8 @@ export class Sahne {
         this.onceki = simdi;
         if (secili >= 0) yakin.add(secili);
         for (const k of yakin) this.gor.set(k, Math.min(1, (this.gor.get(k) || 0) + a));
+        this.beliren = false;
+        for (const [k, v] of this.gor) if (v < 1 || !yakin.has(k)) { this.beliren = true; break; }
         for (const [k, v] of this.gor) if (!yakin.has(k)) { if (v > a) this.gor.set(k, v - a); else this.gor.delete(k); }
     }
 

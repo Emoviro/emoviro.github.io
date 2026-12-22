@@ -7,7 +7,7 @@ function indir(ad) {
     if (!inen.has(ad)) inen.set(ad, fetch(`model/${ad}.gz`).then((y) => {
         if (!y.ok) throw new Error(`${ad}: ${y.status}`);
         return new Response(y.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-    }));
+    }).catch((e) => { inen.delete(ad); throw e; }));
     return inen.get(ad);
 }
 
@@ -104,7 +104,10 @@ export class Modeller {
         if (m !== undefined) return m;
         if (!dosya) return this.yukle(ad, modelKur(a));
         this.hazir.set(ad, null);
-        indir(a.slice(2) + (ayrinti ? "" : ".s")).then((t) => this.yukle(ad, dosyaCoz(t))).catch((e) => console.warn(String(e)));
+        indir(a.slice(2) + (ayrinti ? "" : ".s")).then((t) => this.yukle(ad, dosyaCoz(t))).catch((e) => {
+            console.warn(String(e));
+            setTimeout(() => this.hazir.delete(ad), 10e3); // sonra yeniden denensin
+        });
         return null;
     }
 
@@ -202,6 +205,9 @@ export class Vitrin {
         this.gl = tuval.getContext("webgl2", { antialias: true, alpha: true });
         this.modeller = new Modeller(this.gl, true);
         this.aci = 0.6; this.egim = 0.35;
+        // Telefon belleği boşaltınca ekran kartındaki her şey silinir; geri gelince yeniden kurulur.
+        tuval.addEventListener("webglcontextlost", (e) => e.preventDefault());
+        tuval.addEventListener("webglcontextrestored", () => { this.modeller = new Modeller(this.gl, true); });
         let o = null;
         tuval.addEventListener("pointerdown", (e) => { tuval.setPointerCapture(e.pointerId); o = [e.clientX, e.clientY]; });
         tuval.addEventListener("pointermove", (e) => {

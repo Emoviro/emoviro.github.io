@@ -1,0 +1,5 @@
+# Uydu haritasının nadiren değişen büyük dosyaları tarayıcıda saklanır.
+/uydu/gorsel/*
+  Cache-Control: public, max-age=2592000
+/uydu/model/*
+  Cache-Control: public, max-age=604800

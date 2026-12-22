@@ -34,6 +34,12 @@ function hizla(h) {
     for (const d of document.querySelectorAll("[data-h]")) d.setAttribute("aria-pressed", Number(d.dataset.h) === h);
     iste();
 }
+// Sayfa arka plandayken hızlandırılmış zaman durur.
+document.addEventListener("visibilitychange", () => {
+    if (hiz === 1) return;
+    if (document.hidden) bagT = simdi();
+    bagG = performance.now();
+});
 const saatBicim = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
 // ---- Konum hesabı ----
@@ -54,6 +60,7 @@ isci.onmessage = ({ data }) => {
     sahne.konumlar(data.c, data.t);
     if (!hazir) hazirla();
 };
+isci.onerror = (e) => { console.error(e.message); if (!hazir) hataYaz(); };
 let hazir = false;
 
 // ---- Kamera ----
@@ -78,7 +85,9 @@ function git(en, boy, uzak) {
 function kamera(dt) {
     const k = sahne.kam, a = hareketAz.matches ? 1 : 1 - Math.exp(-dt / (ucusta ? 350 : 70));
     for (const x of ["en", "boy", "uzak"]) k[x] += (hedef[x] - k[x]) * a;
-    if (Math.abs(hedef.en - k.en) + Math.abs(hedef.boy - k.boy) < 0.1) ucusta = false;
+    const fark = Math.abs(hedef.en - k.en) + Math.abs(hedef.boy - k.boy);
+    if (fark < 0.1) ucusta = false;
+    return fark > 0.01 || Math.abs(hedef.uzak - k.uzak) > 0.001;
 }
 // Panellerin örttüğü yer düşülünce görünen alanın ortası
 function kayma() {
@@ -89,28 +98,54 @@ function kayma() {
         const p = kart.hidden ? acikP : kart;
         return [0, 1 - ((p ? p.getBoundingClientRect().top : y) + 70) / y];
     }
-    return [((acikP ? 336 : 0) - (kart.hidden ? 0 : 372)) / g, 0];
+    return [((acikP?.clientWidth ? 336 : 0) - (kart.hidden ? 0 : 372)) / g, 0];
 }
 let kay = null;
 
 // ---- Çizim döngüsü ----
-let onceki = 0, sonUst = 0, sonYazi = 0, sonYakin = 0, vitrin = null, model = [];
+// Bir şey kımıldarken her karede, dururken saniyede yaklaşık 20 kez çizilir; gerçek zamanda uydular ekranda çok yavaş ilerler.
+let onceki = 0, sonCizim = 0, sonVitrin = 0, sonUst = 0, sonYazi = 0, sonYakin = 0, vitrin = null, model = [];
 function kare(g) {
     const dt = Math.min(100, g - onceki);
     onceki = g;
     const t = simdi();
     if (kat && g - sonIstek > (hiz === 1 ? 2000 : 50)) iste();
-    kamera(dt);
+    let akici = kamera(dt) || !!binek || hiz > 1 || parmak.size > 0 || sahne.beliren || sahne.karoBeliren;
     const y = kayma();
+    requestAnimationFrame(kare);
+    if (kay && Math.abs(kay[0] - y[0]) + Math.abs(kay[1] - y[1]) > 0.002) akici = true;
+    // Sekme uzun süre arkada kaldıysa konumlar eskidir, yenisi gelene kadar son kare durur.
+    if (sahne.c && Math.abs(t - sahne.t) > 20e3 * hiz) return iste();
+    olc(akici ? dt : 0);
     if (!kay || hareketAz.matches) kay = y; else kay = kay.map((v, i) => v + (y[i] - v) * (1 - Math.exp(-dt / 160)));
     if (sahne.c && sahne.m && sahne.oncelik && g - sonYakin > 200) { sonYakin = g; sahne.yakinlar(t, uygun, secili); }
-    binekle(t);
-    sahne.ciz(t, noktaTur.includes(true) ? noktaRenk : null, { k: secili, renk: [0.94, 0.72, 0.29, 0.8] }, kay);
-    halkala(t);
-    if (secili >= 0 && sahne.anahtar[secili] && !binek) esyaKoy(vitrin.ciz(sahne.anahtar[secili], hareketAz.matches ? 0 : dt, esyaOlcu()));
+    if (akici || g - sonCizim > 45) {
+        sonCizim = g;
+        binekle(t);
+        sahne.ciz(t, noktaTur.includes(true) ? noktaRenk : null, { k: secili, renk: [0.94, 0.72, 0.29, 0.8] }, kay);
+        halkala(t);
+    }
+    if (secili >= 0 && sahne.anahtar[secili] && !binek && (vitrin.tutuluyor() || g - sonVitrin > 30)) {
+        esyaKoy(vitrin.ciz(sahne.anahtar[secili], hareketAz.matches ? 0 : Math.min(100, g - sonVitrin), esyaOlcu()));
+        sonVitrin = g;
+    }
     if (mod === "ust" && g - sonUst > 2000) { sonUst = g; ustYaz(t); }
     if (g - sonYazi > 250) { sonYazi = g; canliYaz(t); }
-    requestAnimationFrame(kare);
+}
+// Kareler yavaşsa çizim çözünürlüğü düşürülür. İşe yaramazsa (ör. pil tasarrufu kare hızını sınırlıyorsa) geri alınır.
+let kareler = [], onceNetlik = null, netlikBitti = false;
+function olc(dt) {
+    if (netlikBitti || !hazir) return;
+    if (!dt || document.hidden) { kareler = []; return; }
+    if (kareler.push(dt) < 50) return;
+    const orta = kareler.sort((a, b) => a - b)[25], simdiki = Math.min(devicePixelRatio || 1, sahne.netlik);
+    kareler = [];
+    if (onceNetlik && orta > onceNetlik.orta * 0.88) { sahne.netlik = onceNetlik.netlik; netlikBitti = true; return; }
+    onceNetlik = null;
+    if (orta < 26) return;
+    if (simdiki <= 1) { netlikBitti = true; return; }
+    onceNetlik = { orta, netlik: sahne.netlik };
+    sahne.netlik = Math.max(1, simdiki * 0.7);
 }
 let noktaRenk, noktaTur = [false, false, false, false, false], siraDizi = null;
 const uygun = (k) => mod === null ? kat.tur[k] < 3 : mod === "ust" ? ustte.has(k) : mod === "cop" && kat.tur[k] > 0;
@@ -532,10 +567,15 @@ function aramaKapat() {
     $("#buyutec").setAttribute("aria-expanded", false);
 }
 const sade = (s) => s.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("ı", "i").replace(/[^a-z0-9]+/g, " ").trim();
+// Arama ilk açıldığında bir kez kurulur.
+function aramaKur() {
+    aranan ||= adlar.map((a, i) => sade(`${a} ${kat.ad[i]} ${kat.no[i] === 25544 ? "iss" : ""}`));
+}
 function ara() {
     const s = sade($("#ara").value), ul = $("#sonuc");
     ul.hidden = !s;
     if (!s) return ul.replaceChildren();
+    aramaKur();
     const p = [];
     for (let k = 0; k < kat.n; k++) {
         const i = aranan[k].indexOf(s);
@@ -587,6 +627,7 @@ $("#buyutec").addEventListener("click", () => {
     $("#ara").hidden = false;
     $("#buyutec").setAttribute("aria-expanded", true);
     $("#ara").focus();
+    setTimeout(aramaKur, 60);
 });
 
 // ---- Dokunma, fare, klavye ----
@@ -665,7 +706,10 @@ addEventListener("hashchange", () => { const k = sira?.get(Number(location.hash.
 async function indir() {
     for (const adres of ["/uydu/api", "veri/katalog.gz"]) {
         try {
-            const y = await fetch(adres);
+            // Sunucu 10 saniyede yanıt vermezse sitedeki kopya kullanılır.
+            const d = new AbortController(), z = setTimeout(() => d.abort(), adres[0] === "/" ? 10e3 : 60e3);
+            const y = await fetch(adres, { signal: d.signal });
+            clearTimeout(z);
             if (y.ok) return await coz(await y.arrayBuffer());
         } catch (e) { console.warn(adres, e); }
     }
@@ -683,6 +727,26 @@ function sikistir(k) {
     s.toplam = k.n;
     return s;
 }
+
+function hataYaz() {
+    $("#durum").hidden = false;
+    $("#durum").textContent = sahne ? "Uydu verisi alınamadı. Sayfayı yenile." : "Tarayıcın 3B çizimi desteklemiyor.";
+}
+
+// Telefon arka planda belleği boşaltınca ekran kartındaki her şey silinir; geri gelince sahne yeniden kurulur.
+tuval.addEventListener("webglcontextlost", (e) => e.preventDefault());
+tuval.addEventListener("webglcontextrestored", () => {
+    const { kam, anahtar, genislik, oncelik, netlik, c, t } = sahne;
+    sahne = new Sahne(tuval);
+    Object.assign(sahne, { kam, genislik, oncelik, netlik, binek });
+    if (!kat) return;
+    sahne.turler(kat.tur);
+    sahne.anahtar = anahtar;
+    if (c) sahne.konumlar(c, t);
+    siraDizi = null;
+    if (hazir) renkle();
+    if (seciliYor) yorungeCiz(simdi());
+});
 
 function hazirla() {
     hazir = true;
@@ -712,7 +776,6 @@ try {
     const [ham, tablo] = await Promise.all([indir(), fetch("veri/modeller.json").then((y) => y.json())]);
     const k = sikistir(ham), esle = eslestirici(tablo);
     adlar = k.ad.map((a, i) => adi(k.no[i], a, k.tur[i]));
-    aranan = adlar.map((a, i) => sade(`${a} ${k.ad[i]} ${k.no[i] === 25544 ? "iss" : ""}`));
     sira = new Map(Array.from(k.no, (n, i) => [n, i]));
     kat = k;
     isci.postMessage({ og: k.og });
@@ -727,6 +790,5 @@ try {
     iste();
 } catch (e) {
     console.error(e);
-    $("#durum").hidden = false;
-    $("#durum").textContent = sahne ? "Uydu verisi alınamadı. Sayfayı yenile." : "Tarayıcın 3B çizimi desteklemiyor.";
+    hataYaz();
 }
