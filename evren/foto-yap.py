@@ -1,0 +1,95 @@
+"""Galaksi ve bulutsu fotoğraflarını haritanın dokularına çevirir: python3 -I evren/foto-yap.py <klasör>
+
+Klasörde m31, m33, m51, m81, m104, m87, n1275, cena, m42, m1 ve karina adlı fotoğraflar beklenir
+(indirme adresleri veri/KAYNAKLAR.txt içinde).
+Işık golge.js içinde Güneş'ten bakış doğrultusunda galaksinin diskine ve topağına dağıtılır.
+"""
+import sys
+from pathlib import Path
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+
+Image.MAX_IMAGE_PIXELS = None
+G, C = Path(sys.argv[1]), Path(__file__).resolve().parent / "doku"
+SEC = sys.argv[2:]
+
+
+def oku(ad, en):
+    p = next(G.glob(ad + ".*"))
+    i = Image.open(p)
+    i.draft("RGB", (en, en))
+    i = i.convert("RGB")
+    k = en / i.width
+    i = i.resize((en, round(i.height * k)), Image.LANCZOS)
+    return (np.asarray(i, "f4") / 255) ** 2.2
+
+
+def yaz(ad, t, q=86):
+    Image.fromarray((np.clip(t, 0, 1) ** (1 / 2.2) * 255 + 0.5).astype("u1")).save(C / f"{ad}.webp", quality=q, method=6)
+    print(ad, t.shape, (C / f"{ad}.webp").stat().st_size)
+
+
+def bul(t, s):
+    return np.stack([nd.gaussian_filter(t[..., k], s) for k in range(3)], -1)
+
+
+def yum(x, a, b):
+    x = np.clip((x - a) / (b - a), 0, 1)
+    return x * x * (3 - 2 * x)
+
+
+def yildizsiz(t, r, esik):
+    """Önümüzdeki Samanyolu yıldızlarını siler: çevresinden çok parlak, küçük lekeler."""
+    L = t.mean(-1)
+    a = nd.percentile_filter(L, 40, size=2 * r + 1)
+    m = nd.binary_dilation(L > a * (1 + esik) + 0.012, iterations=max(2, r // 3))
+    w = (~m).astype("f4")
+    b = bul(t * w[..., None], r * 0.7) / np.maximum(nd.gaussian_filter(w, r * 0.7), 1e-3)[..., None]
+    s = nd.gaussian_filter(m.astype("f4"), 1.2)[..., None]
+    return t * (1 - s) + b * s
+
+
+def foto(ad, en, W, mx=0.5, my=0.5, R=0.5, oran=1.0, zemin=(0, 0, 0), kenar=0.04, bos=False, daire=None, yildiz=None, sil=None, q=86):
+    """mx, my: merkez, R: çıkan resmin yarı eni (fotoğraf eninin oranı), oran: boyu / eni.
+    bos: fotoğrafın boş köşeleri var; karşı yarı ile doldurulur. daire: ışığın sıfıra indiği yarıçaplar."""
+    t = oku(ad, en)
+    h, w = t.shape[:2]
+    m = nd.binary_opening(nd.gaussian_filter(t.mean(-1), 3) > 2e-4, iterations=4) if bos else np.ones((h, w), bool)
+    t = np.maximum(t - np.array(zemin, "f4"), 0)
+    if yildiz:
+        t = yildizsiz(t, *yildiz)
+    m = yum(nd.distance_transform_edt(np.pad(m, 1))[1:-1, 1:-1] / en, 0.002, kenar).astype("f4")
+    H = round(W * oran)
+    y, x = np.mgrid[0:H, 0:W].astype("f4")
+    X, Y = (x + 0.5) / W * 2 - 1, (1 - (y + 0.5) / H * 2) * oran
+    al = lambda a: nd.map_coordinates(a, [my * h - R * Y * en - 0.5, (mx + R * X) * en - 0.5], order=1, mode="constant")
+    A = al(m)
+    T = np.stack([al(t[..., k] * m) for k in range(3)], -1)
+    if bos:
+        K = T
+        if sil:  # Karşı yarıya kopyalanmaması gereken uydu galaksi
+            k = yum(np.hypot(X - sil[0], Y - sil[1]), sil[2] * 0.7, sil[2])
+            K = T * k[..., None] + np.roll(T, -round(W * sil[2] * 1.3), 1) * (1 - k)[..., None]
+        T, A = T + K[::-1, ::-1] * (1 - A)[..., None], A + A[::-1, ::-1] * (1 - A)
+        T *= yum(nd.gaussian_filter(A, W / 100), 0.1, 0.95)[..., None]
+    if daire:
+        T *= yum(np.hypot(X, Y), daire[1], daire[0])[..., None]
+    yaz(ad, T, q)
+
+
+IS = {
+    "m31": lambda: foto("m31", 6000, 3072, 0.4155, 0.66, 0.56, 0.25, kenar=0.012, bos=True, sil=(-0.262, 0.167, 0.05), q=88),
+    "m33": lambda: foto("m33", 1559, 1536, 0.605, 0.528, 0.62, 1.25, kenar=0.09, bos=True),
+    "m51": lambda: foto("m51", 3600, 2048, 0.50, 0.5, 0.5, 0.694, zemin=(0.003, 0.004, 0.005), kenar=0.06),
+    "m81": lambda: foto("m81", 4000, 2048, 0.5230, 0.486, 0.5, 0.67, zemin=(0.002,) * 3, kenar=0.05),
+    "m104": lambda: foto("m104", 3000, 2048, 0.4990, 0.492, 0.46, 0.6, zemin=(0.006, 0.006, 0.005), kenar=0.08, daire=(0.6, 1.0)),
+    "m87": lambda: foto("m87", 2400, 1024, 0.5545, 0.4985, 0.44, zemin=(0.011, 0.011, 0.014), daire=(0.35, 0.98)),
+    "n1275": lambda: foto("n1275", 1280, 1024, 0.508, 0.484, 0.36, zemin=(0.01, 0.007, 0.006), daire=(0.4, 0.98)),
+    "cena": lambda: foto("cena", 2000, 1024, 0.485, 0.504, 0.40, zemin=(0.016, 0.018, 0.014), daire=(0.5, 0.98), yildiz=(14, 0.9)),
+    "m42": lambda: foto("m42", 2048, 1536, kenar=0.006, yildiz=(6, 0.7)),
+    "m1": lambda: foto("m1", 1536, 1536, kenar=0.02, yildiz=(4, 1.6)),
+    "karina": lambda: foto("karina", 2048, 2048, oran=0.484, kenar=0.006, yildiz=(5, 0.6)),
+}
+for ad in SEC or IS:
+    IS[ad]()

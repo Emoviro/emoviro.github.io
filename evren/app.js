@@ -54,8 +54,10 @@ function git(c, L = c.L) {
   if (kara) karaKapat();
   const t = simdi(), p0 = kamOdagi(t), p1 = c.yer(t), v = topla(p1, p0, -1), u1 = boy(v);
   const { S, git: yol } = ucus(10 ** kam.L, 10 ** L, u1);
-  const az = GEZEGENLER.includes(c.id) || c.id === "ay" ? yakinAz(gunduzeBak(c, t), kam.az) : kam.az + 25;
-  const el = c.id === "gunes" && L > 12 ? 28 : c.id === "samanyolu" || L > 20.5 ? 32 : 14;
+  // Fotoğrafı olan cisme Güneş'ten bakıldığı yönden varılır
+  const [ex, ey, ez] = eksenTakimi(Math.log10(boy(p1) + 10 ** L)), bize = c.foto && birim(carp(p1, -1));
+  const az = GEZEGENLER.includes(c.id) || c.id === "ay" ? yakinAz(gunduzeBak(c, t), kam.az) : bize ? yakinAz(Math.atan2(nokta(bize, ey), nokta(bize, ex)) / RAD, kam.az) : kam.az + 25;
+  const el = bize ? Math.asin(nokta(bize, ez)) / RAD : c.id === "gunes" && L > 12 ? 28 : c.id === "samanyolu" || L > 20.5 ? 32 : 14;
   ucan = { p0, v, S, yol, gec: 0, sure: sade ? 0.01 : sinirla(S * 0.42, 1.2, 8), yer: p0, c, az0: kam.az, el0: kam.el, az, el };
   odakYap(c);
   if (c.kara) karaHazirla(c);
@@ -149,10 +151,10 @@ addEventListener("message", (e) => {
 /* ---------- Güneş Sistemi sahnesi ---------- */
 
 const GOVDE = {
-  gunes: { doku: "gunes", tip: 2, renk: [1, 0.86, 0.66] }, merkur: { doku: "merkur", renk: [0.75, 0.68, 0.6] }, venus: { tip: 4, renk: [0.86, 0.74, 0.5] },
-  dunya: { doku: "dunya", tip: 1, renk: [0.45, 0.65, 1] }, ay: { doku: "ay", renk: [0.7, 0.7, 0.7] }, mars: { doku: "mars", renk: [1, 0.5, 0.3] },
-  jupiter: { doku: "jupiter", renk: [0.95, 0.8, 0.62] }, saturn: { doku: "saturn", tip: 3, renk: [0.95, 0.84, 0.6] }, uranus: { doku: "uranus", renk: [0.6, 0.85, 0.92] },
-  neptun: { doku: "neptun", renk: [0.4, 0.58, 1] },
+  gunes: { doku: "gunes", tip: 2, renk: [1, 0.86, 0.66] }, merkur: { doku: "merkur", egim: 0.24, renk: [0.75, 0.68, 0.6] }, venus: { doku: "venus", hava: [0.03, [0.6, 0.35, 0.12]], renk: [0.86, 0.74, 0.5] },
+  dunya: { doku: "dunya", tip: 1, egim: 0.05, renk: [0.45, 0.65, 1] }, ay: { doku: "ay", egim: 0.35, renk: [0.7, 0.7, 0.7] }, mars: { doku: "mars", egim: 0.3, hava: [0.022, [0.75, 0.42, 0.24]], renk: [1, 0.5, 0.3] },
+  jupiter: { doku: "jupiter", hava: [0.012, [0.5, 0.4, 0.3]], renk: [0.95, 0.8, 0.62] }, saturn: { doku: "saturn", tip: 3, hava: [0.012, [0.5, 0.42, 0.3]], renk: [0.95, 0.84, 0.6] }, uranus: { doku: "uranus", hava: [0.03, [0.3, 0.55, 0.65]], renk: [0.6, 0.85, 0.92] },
+  neptun: { doku: "neptun", hava: [0.035, [0.15, 0.3, 0.8]], renk: [0.4, 0.58, 1] },
 };
 let cizgiler = null, cizgiZamani = 0;
 function gunesSistemi(k, t) {
@@ -287,8 +289,6 @@ function bir(ad, is) {
 const dar = matchMedia("(max-width: 48rem)").matches;
 function gerekeniYukle(L) {
   bir("samanyolu", () => resim("samanyolu", "../kara-delik/gok/samanyolu.webp"));
-  if (L < 14) for (const [id, b] of Object.entries(GOVDE)) if (b.doku) bir(id, () => resim(b.doku, `doku/${b.doku}.webp`));
-  if (L < 14) bir("gece", () => resim("gece", "doku/gece.webp"));
   bir("yildiz2", async () => { veri.yildiz2 = await oku("yildiz2.bin"); cizim.noktaYukle("yildiz", veri.yildiz2); listeKur(); });
   if (L > 17 || oynuyor) bir("kume", async () => cizim.noktaYukle("kume", await oku("kume.bin")));
   if (L > 21 || oynuyor) bir("arkaPlan", () => resim("arkaPlan", "veri/arka-plan.webp"));
@@ -315,7 +315,17 @@ function dongu(z) {
   // Kamera ne kadar kaydı? Çok kaydıysa eski kareler iz bırakmasın.
   const px = onceki ? (boy(topla(k.ileri, onceki.ileri, -1)) + Math.abs(k.d / onceki.d - 1) + boy(topla(k.yer, onceki.yer, -1)) / k.d) * h / (2 * k.aci) : 99;
   onceki = k;
-  cizim.ciz(k, { ...gunesSistemi(k, t), bulutsular: cisimler.filter((c) => c.bulutsu !== undefined).map((c) => ({ yer: c.yer(t), r: c.r, tip: c.bulutsu })), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
+  // Gezegenlerin haritaları: önce yüzey, iyice yaklaşınca kabartı
+  for (const id in GOVDE) {
+    const c = cisimler.find((q) => q.id === id), uz = boy(topla(c.yer(t), k.yer, -1)) / c.boy, git = c === odak && kam.L < 14;
+    if (!git && uz > 400) continue;
+    const ek = id === "dunya" ? ["gece", "bulut"] : [];
+    for (const ad of [id, ...ek]) bir(ad, () => resim(ad, `doku/${ad}.webp`));
+    if (GOVDE[id].egim && (uz < 25 || (git && ucan))) bir(`${id}-k`, () => resim(`${id}-k`, `doku/${id}-k.webp`));
+  }
+  // Fotoğraf, cisme yaklaşırken ya da oraya giderken iner
+  for (const c of cisimler) if (c.foto && (c === odak || boy(topla(c.yer(t), k.yer, -1)) < c.foto.r * 60)) bir(c.foto.doku, () => resim(c.foto.doku, `doku/${c.foto.doku}.webp`));
+  cizim.ciz(k, { ...gunesSistemi(k, t), fotolar: cisimler.filter((c) => c.foto).map((c) => ({ yer: c.yer(t), ...c.foto })), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
   etiketYaz(k, t);
   durumYaz(k);
 }

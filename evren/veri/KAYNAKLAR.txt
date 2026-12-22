@@ -9,8 +9,36 @@ desi1-4.bin                DESI DR1 büyük ölçekli yapı katalogları v1.5 (B
 arka-plan.webp             WMAP 9 yıllık ILC haritası, NASA / WMAP Science Team
                            https://lambda.gsfc.nasa.gov/data/map/dr5/dfp/ilc/wmap_ilc_9yr_v5.fits
 
-../doku/  dunya: NASA Blue Marble (R. Stöckli). gece: NASA Black Marble. ay: NASA LROC.
-          gunes, merkur, mars, jupiter, saturn, uranus, neptun: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
+../doku/  yuzey-yap.py ile üretilenler. USGS dosyaları: https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/<ad>.tif (satır örneklenerek 4096 x 2048'e indirildi)
+  ay        Lunar_LRO_LROC-WAC_Mosaic_global_100m_June2013 (NASA/GSFC/Arizona State University). Hafif kahverengi ton eklendi.
+  ay-k      Lunar_LRO_LOLA_Global_LDEM_118m_Mar2014 (NASA/GSFC LOLA)
+  mars      Mars_Viking_ClrMosaic_global_925m (NASA/USGS). Mavisi azaltıldı.
+  mars-k    Mars_MGS_MOLA_DEM_mosaic_global_463m (NASA/GSFC MOLA)
+  merkur    Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m; ton: ..._MD3Color_Mosaic_Global_665m (NASA/JHUAPL/Carnegie)
+  merkur-k  Mercury_Messenger_USGS_DEM_Global_665m_v2 (USGS)
+  venus     Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m (NASA/JPL/USGS). Radar görüntüsü, rengi temsilî.
+  bulut     NASA Blue Marble, R. Stöckli. https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg
+  dunya-k   Terrain Tiles (Mapzen; GMTED2010, SRTM, ETOPO1). https://registry.opendata.aws/terrain-tiles/
+
+  foto-yap.py ile üretilenler. Adresler https://assets.science.nasa.gov/content/dam/science/missions/hubble/... altında; "R" = .tif/jcr:content/renditions
+  Değişiklik: kırpıldı, küçültüldü, gökyüzü zemini çıkarıldı, kenarları yumuşatıldı; m42, m1, karina ve cena'da önümüzdeki yıldızlar silindi.
+  m31       NASA, ESA, B. F. Williams, Z. Chen, L. C. Johnson; işleme: J. DePasquale (STScI). galaxies/andromeda/Hubble_M31Mosaic_2025_10552x2468_STScI-01JGY92V0Z2HJTVH605N4WH9XQ.jpg
+  m33       NASA, ESA, M. Durbin, J. Dalcanton, B. F. Williams (University of Washington). releases/2019/01/STScI-01F3H96CR5FYJ7F11744XXSZEQ R/1559x2000.png
+  m51       NASA, ESA, S. Beckwith (STScI), Hubble Heritage Team (STScI/AURA). releases/2005/04/STScI-01EVT85S0E93YAFY779MNYA9Y4.tif
+  m81       NASA, ESA, Hubble Heritage Team (STScI/AURA). releases/2007/05/STScI-01EVVJ5CSW83EJHQACVP4N6WEJ R/6000x4032.jpg
+  m104      NASA, Hubble Heritage Team (STScI/AURA). releases/2003/10/STScI-01EVT8YKVEYX7FZC7AM76BPYHZ R/11472x6429.jpg
+  m87       NASA, ESA, Hubble Heritage Team (STScI/AURA); P. Cote, E. Baltz. releases/2008/08/STScI-01EVVDKPA656K1T9ADYWHHFHQQ R/3854x3815.jpg
+  n1275     NASA, ESA, Hubble Heritage (STScI/AURA)-ESA/Hubble Collaboration; A. Fabian. releases/2008/08/STScI-01EVVDQGENAX3FQHYXCKGDHP18 R/1280x992.jpg
+  cena      NOAO/AURA/NSF (CTIO 4 m, 1975). releases/1998/05/STScI-01EVTA9GKWB1GEKXPJQYXVT2JA.tif
+  m42       NASA, ESA, M. Robberto (STScI/ESA), Hubble Space Telescope Orion Treasury Project Team. releases/2006/01/STScI-01EVT7X0BR54ZWDP1AG2DA54RA R/6000x6000.jpg
+  m1        NASA, ESA, J. Hester, A. Loll (Arizona State University). releases/2005/12/STScI-01EVT7YTWSRJ9Y430R55VM6TP6 R/3864x3864.jpg
+  karina    NASA, ESA, N. Smith (University of California, Berkeley), Hubble Heritage Team (STScI/AURA); CTIO: N. Smith, NOAO/AURA/NSF. releases/2007/04/STScI-01EVVJEDR8NDZJ81SRH0EWRW8N R/6000x2906.jpg
+            Fotoğrafın kuzeyi doğrulanmadı; gökyüzündeki dönüklüğü yanlış olabilir.
+  Disklerin hangi yanının bize yakın olduğu yalnız Andromeda'da bilinerek seçildi.
+
+  dunya: NASA Blue Marble (R. Stöckli). gece: NASA Black Marble.
+  gunes, jupiter, saturn, uranus, neptun: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
+  neptun: rengi açıldı; gözle Uranüs'e yakın soluk mavi görünür (Irwin ve ark. 2024, MNRAS 527, 11521).
 İçeriden Samanyolu: ../../kara-delik/gok/LISANS.txt
 
 Sarmal kolların yeri: Reid ve ark. 2019, ApJ 885, 131.

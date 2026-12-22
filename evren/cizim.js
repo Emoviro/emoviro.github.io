@@ -1,16 +1,16 @@
 // Evren haritasının çizimi. Katmanlar uzaktan yakına doğru üst üste gelir;
 // her katmanın ne zaman göründüğünü kameranın uzaklığı belirler.
-import { YILDIZ, NOKTA, GALAKSI, AG, FON, SAMANYOLU, BULUTSU, CISIM, CIZGI } from "./golge.js";
+import { YILDIZ, NOKTA, GALAKSI, AG, FON, SAMANYOLU, BULUTSU, FOTO, CISIM, CIZGI } from "./golge.js";
 import { GURULTU } from "../ortak/golge.js";
 import { glAc, programlar, doku, gurultuYap, hdrHatti, biriktirici, kayma } from "../ortak/gl.js";
-import { PC, KPC, MPC, topla, carp, nokta, boy, birim, yumusak, sinirla } from "./konum.js";
+import { PC, KPC, MPC, topla, carp, nokta, capraz, boy, birim, yumusak, sinirla } from "./konum.js";
 
 const GM = [8.178 * KPC, 0, -0.02 * KPC]; // galaksi merkezi
 
 export async function cizimKur(tuval) {
   const gl = glAc(tuval);
   const P = await programlar(gl, {
-    gurultu: GURULTU, yildiz: YILDIZ, nokta: NOKTA, galaksi: GALAKSI, ag: AG, fon: FON, samanyolu: SAMANYOLU, bulutsu: BULUTSU, cisim: CISIM, cizgi: CIZGI,
+    gurultu: GURULTU, yildiz: YILDIZ, nokta: NOKTA, galaksi: GALAKSI, ag: AG, fon: FON, samanyolu: SAMANYOLU, bulutsu: BULUTSU, foto: FOTO, cisim: CISIM, cizgi: CIZGI,
   });
   const bos = gl.createVertexArray();
   gl.bindVertexArray(bos);
@@ -31,6 +31,8 @@ export async function cizimKur(tuval) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, resim);
     gl.generateMipmap(gl.TEXTURE_2D);
+    t.an = performance.now();
+    t.en = resim.width;
     return t;
   }
   const siyah = doku(gl, gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST, gl.CLAMP_TO_EDGE);
@@ -92,7 +94,7 @@ export async function cizimKur(tuval) {
   let kare = 0;
 
   // k: { yer, sag, yukari, ileri, aci, d }  yer metre; d: odağa uzaklık
-  // s: { cisimler, cizgiler, bulutsular, hareket, kat, poz, adim }
+  // s: { cisimler, cizgiler, fotolar, hareket, kat, poz, adim }
   function ciz(k, s) {
     kare = (kare + 1) % 4096;
     const W = tuval.width, H = tuval.height, aci = [k.aci * W / H, k.aci];
@@ -151,10 +153,11 @@ export async function cizimKur(tuval) {
     }
     if (!bulutlar) bulut.sifirla();
 
-    // Bulutsular: uzaktan yakına, her biri kendi karesinde
+    // Fotoğraftan çizilen bulutsular ve galaksiler: uzaktan yakına, her biri kendi karesinde
     let gazlar = null;
-    const gorunen = s.bulutsular.map((q) => ({ ...q, v: topla(q.yer, k.yer, -1) })).map((q) => ({ ...q, uz: boy(q.v), z: nokta(q.v, k.ileri) }))
-      .filter((q) => q.uz < q.r || (q.z > 0 && (q.r / q.uz / aci[1]) * bh > 6)).sort((p, q) => q.uz - p.uz);
+    const gorunen = s.fotolar.filter((q) => dokular[q.doku]).map((q) => ({ ...q, v: topla(q.yer, k.yer, -1) })).map((q) => ({ ...q, uz: boy(q.v), z: nokta(q.v, k.ileri) }))
+      .map((q) => ({ ...q, gor: q.tip === undefined ? yumusak((q.r / q.uz / aci[1]) * H, 8, 26) * Math.min(1, (performance.now() - dokular[q.doku].an) / 600) : 1 }))
+      .filter((q) => q.uz < q.r || (q.z > 0 && (q.r / q.uz / aci[1]) * bh > 3 && q.gor > 0)).sort((p, q) => q.uz - p.uz);
     if (gorunen.length) {
       gl.disable(gl.BLEND);
       gaz.basla();
@@ -163,13 +166,6 @@ export async function cizimKur(tuval) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.enable(gl.SCISSOR_TEST);
-      u = kur("bulutsu");
-      gl.uniform2f(u("uKayma"), (2 * kx) / bw, (2 * ky) / bh);
-      gl.uniform2f(u("uBoyut"), bw, bh);
-      gl.uniform1f(u("uKare"), kare % 64);
-      gl.uniform1f(u("uYildiz"), Math.max(0.8, (s.kat * bh) / H));
-      bagla(0, gurultu, gl.TEXTURE_3D);
-      gl.uniform1i(u("uGurultu"), 0);
       for (const q of gorunen) {
         let x0 = 0, y0 = 0, x1 = bw, y1 = bh;
         if (q.uz > q.r * 1.3) {
@@ -179,11 +175,39 @@ export async function cizimKur(tuval) {
         }
         if (x1 <= x0 || y1 <= y0) continue;
         gl.scissor(x0, y0, x1 - x0, y1 - y0);
-        gl.uniform3f(u("uKonum"), ...carp(q.v, -1 / q.r));
-        gl.uniform1i(u("uTip"), q.tip);
-        gl.uniform1i(u("uAdim"), Math.round(s.adim * (q.tip === 1 ? 1.5 : 1.1)));
+        const gal = q.tip === undefined;
+        u = kur(gal ? "foto" : "bulutsu");
+        gl.uniform2f(u("uKayma"), (2 * kx) / bw, (2 * ky) / bh);
+        gl.uniform2f(u("uBoyut"), bw, bh);
+        gl.uniform1f(u("uKare"), kare % 64);
+        gl.uniform3f(u("uKonum"), ...carp(q.v, -1 / q.birim));
+        // Disksiz galaksinin fotoğrafı kameraya döner
+        let gok = q.gok, bakis = q.bakis;
+        if (gal && !q.bicim[2]) {
+          const f = birim(q.v), y = topla(q.gok.slice(3, 6), f, -nokta(q.gok.slice(3, 6), f)), yu = boy(y) > 0.05 ? birim(y) : k.yukari;
+          gok = [...capraz(f, yu), ...yu, ...f];
+          bakis = q.uz / q.birim;
+        }
+        gl.uniformMatrix3fv(u("uGok"), false, gok);
+        gl.uniform4f(u("uFotoBoy"), ...q.boy);
+        gl.uniform1f(u("uBakis"), bakis);
+        bagla(1, dokular[q.doku]);
+        gl.uniform1i(u("uFoto"), 1);
         // İçine girince soluklaşır
-        gl.uniform1f(u("uAgirlik"), yumusak((q.r / q.uz / aci[1]) * bh, 6, 30) * yumusak(q.uz / q.r, 0.1, 1.2));
+        gl.uniform1f(u("uAgirlik"), (gal ? q.gor : yumusak((q.r / q.uz / aci[1]) * bh, 6, 30)) * yumusak(q.uz / q.r, 0.1, gal ? 0.7 : 1.2));
+        if (gal) {
+          gl.uniform3f(u("uDik"), ...q.dik);
+          gl.uniform4f(u("uBicim"), ...q.bicim);
+          gl.uniform1f(u("uAyar"), q.ayar);
+          gl.uniform1f(u("uPiksel"), (1.5 * aci[1]) / H);
+        } else {
+          bagla(0, gurultu, gl.TEXTURE_3D);
+          gl.uniform1i(u("uGurultu"), 0);
+          gl.uniform1f(u("uYildiz"), Math.max(0.8, (s.kat * bh) / H));
+          gl.uniform1i(u("uTip"), q.tip);
+          gl.uniform1f(u("uLod"), Math.max(0, Math.log2(((2 * aci[1]) / H) * Math.max(q.uz / q.birim, 0.3) * dokular[q.doku].en / (2 * q.boy[0]))));
+          gl.uniform1i(u("uAdim"), Math.round(s.adim * 1.1));
+        }
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       gl.disable(gl.SCISSOR_TEST);
@@ -224,6 +248,9 @@ export async function cizimKur(tuval) {
       // Galaksilere yakından bakarken de komşular görünür kalsın
       gl.uniform1f(u("uD"), sinirla(k.d / MPC, 1.5, 900));
       gl.uniform1f(u("uAgirlik"), galA * (1 - 0.93 * yumusak(lg, 24.2, 25.2)));
+      const gizli = new Float32Array(64);
+      gorunen.filter((q) => q.tip === undefined).flatMap((q) => q.ayni.map((y) => [...carp(y, 1 / MPC), q.gor])).slice(0, 16).forEach((q, i) => gizli.set(q, i * 4));
+      gl.uniform4fv(u("uGizli"), gizli);
       bagla(0, gurultu, gl.TEXTURE_3D);
       gl.uniform1i(u("uGurultu"), 0);
       topluCiz("galaksi");
@@ -336,6 +363,11 @@ export async function cizimKur(tuval) {
       gl.uniform3f(u("uRenk"), ...c.renk);
       bagla(0, dokular[c.doku] ?? siyah); bagla(1, dokular.gece ?? siyah);
       bagla(2, gurultu, gl.TEXTURE_3D);
+      bagla(3, dokular[c.doku + "-k"] ?? siyah); bagla(4, dokular.bulut ?? siyah);
+      gl.uniform1i(u("uEgimler"), 3); gl.uniform1i(u("uBulut"), 4);
+      gl.uniform1f(u("uEgim"), dokular[c.doku + "-k"] ? c.egim : 0);
+      gl.uniform1f(u("uHava"), c.hava?.[0] ?? 0);
+      gl.uniform3f(u("uHavaRenk"), ...(c.hava?.[1] ?? [0, 0, 0]));
       gl.uniform1i(u("uYuzey"), 0); gl.uniform1i(u("uGece"), 1); gl.uniform1i(u("uGurultu"), 2);
       gl.uniform1f(u("uZaman"), (performance.now() / 1000) % 36000);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

@@ -20,6 +20,14 @@ const E0 = 23.43928 * RAD;
 export const tutulumdan = ([x, y, z]) => ekvatordan([x, y * Math.cos(E0) - z * Math.sin(E0), y * Math.sin(E0) + z * Math.cos(E0)]);
 export const galaktik = (l, b, r) => [r * Math.cos(b * RAD) * Math.cos(l * RAD), r * Math.cos(b * RAD) * Math.sin(l * RAD), r * Math.sin(b * RAD)];
 
+// p yönünde gökyüzüne bakınca: fotoğrafın sağı, yukarısı ve bizden uzağa bakan yön.
+// aci: fotoğrafın yukarısının konum açısı (derece, kuzeyden doğuya)
+export function gokEksenleri(p, aci) {
+  const u = birim(p), kutup = ekvatordan([0, 0, 1]);
+  const kuzey = birim(topla(kutup, u, -nokta(kutup, u))), dogu = capraz(kuzey, u), c = Math.cos(aci * RAD), s = Math.sin(aci * RAD);
+  return [topla(carp(kuzey, s), dogu, -c), topla(carp(kuzey, c), dogu, s), u];
+}
+
 /* ---------- Güneş Sistemi ---------- */
 
 // Yörünge öğeleri, J2000 ve yüzyıllık değişim (E. M. Standish, JPL; 1800-2050 için)

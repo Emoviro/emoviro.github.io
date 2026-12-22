@@ -83,6 +83,7 @@ layout(location=4) in float aM;
 ${KAMERA}
 uniform vec3 uKonum;
 uniform float uD, uAgirlik;
+uniform vec4 uGizli[16];   // fotoğrafı çizilen galaksiler: yer, ne kadar gizleneceği
 flat out vec3 vDik;
 flat out float vTip, vBoy, vTohum;
 flat out vec3 vRenk;
@@ -104,6 +105,7 @@ void main() {
   float yuzey = .75 * clamp(.5 + L * .5, .5, 1.3) * min(1., pow(uD / d, 1.) * 2.);
   // Kamera galaksinin içine girince resmi ekranı kaplamasın
   vRenk = c * mix(nokta, yuzey, smoothstep(3., 9., px)) * uAgirlik * mix(1., .06, smoothstep(.6, 3., px / uH));
+  for (int i = 0; i < 16; i++) if (length(uGizli[i].xyz - aYer) < 1e-4) vRenk *= 1. - uGizli[i].w;
   if (max(vRenk.r, vRenk.b) < .004) gl_Position = vec4(2., 2., 2., 1.);
 }`, `${BAS}
 uniform sampler3D uGurultu;
@@ -298,49 +300,46 @@ uniform sampler3D uGurultu;
 uniform float uAgirlik, uKare, uYildiz;   // uYildiz: bir ekran pikselinin buradaki boyu
 uniform int uAdim, uTip;   // 0 Orion, 1 Yengeç, 2 Karina
 out vec4 o;
+uniform sampler2D uFoto;
+uniform mat3 uGok;         // fotoğrafın sağı, yukarısı ve Güneş'ten uzağa bakan yön
+uniform vec4 uFotoBoy;     // yarı eni, boyu / eni, merkezin fotoğraftaki yeri
+uniform float uBakis;      // fotoğrafın yansıtıldığı nokta: varışta kameranın durduğu uzaklık
+uniform float uLod;
 float sirt(float n, float k) { return clamp(1. - abs(n) * k, 0., 1.); }
-// Genç yıldızların oyduğu boşluğun duvarı ışır; arkadaki soğuk toz ışığı keser
-void dogum(vec3 p, out vec3 isik, out vec3 toz) {
-  vec3 t = vec3(float(uTip) * .37 + .11);
-  vec3 w = p + (textureLod(uGurultu, p * .16 + t, 0.).rgb - .47) * 1.7;
-  float a = textureLod(uGurultu, w * .26 + t, 0.).r - .47, b = textureLod(uGurultu, w * .34 + t, 0.).g - .47;
-  float c = textureLod(uGurultu, w * 1.4, 0.).b - .47, d = textureLod(uGurultu, w * 2.4, 0.).g - .47;
-  vec3 m = uTip == 0 ? vec3(.12, -.05, .08) : vec3(-.1, .08, .02);
-  float r = length(p - m), dis = 1. - smoothstep(.42, .97, length(p) - a * 1.5 - c * .25);
-  float bosluk = uTip == 0 ? .27 : .36;
-  // f = 0: iyonlaşan yüzey. Dışarısı moleküler bulut, içerisi boş.
-  float f = 1.9 * a + 1.5 * b + .55 * c + .4 * d + (r - bosluk) * .8;
-  float duvar = (exp(-pow((f - .03) / .075, 2.)) + .28 * exp(-pow(f / .22, 2.))) * dis;
-  float ay = 1. / (.085 + r * r * 2.6);
-  float lif = pow(sirt(b + c * .4, 9.), 3.);
-  vec3 ic = uTip == 0 ? vec3(.5, .95, .88) : vec3(.6, .85, 1.);
-  vec3 orta = uTip == 0 ? vec3(1., .3, .46) : vec3(1., .46, .2), uc = uTip == 0 ? vec3(.85, .08, .1) : vec3(.8, .1, .05);
-  vec3 rk = mix(ic, orta, smoothstep(.16, .44, r + a * .8 + c * .2));
-  rk = mix(rk, uc, smoothstep(.45, .95, r + b * .5));
-  isik = rk * duvar * ay * (.5 + 1.6 * lif) * 1.7;
-  isik += ic * exp(-r * r * 34.) * .8;
-  // Tozun yansıttığı mavi yıldız ışığı
-  isik += vec3(.14, .3, .9) * dis * smoothstep(.02, .16, -a - c * .3) * exp(-r * 2.2) * 1.1;
-  float yog = smoothstep(.03, .3, f) * dis;
-  toz = vec3(.62, 1., 1.5) * (yog * yog * 1.5 * dis * dis * exp(-r * 1.2) + pow(sirt(a + b * .5 + c * .2, 16.), 2.) * dis * dis * 6.5 * exp(-r) * smoothstep(.12, .35, r));
-}
-// Genişleyen kalıntı: içeride mavi sinkrotron ışığı, iç içe kabuklarda gaz lifleri
-void kalinti(vec3 p, out vec3 isik, out vec3 toz) {
-  vec3 q = p / vec3(.92, .66, .68);
-  vec3 w = q + (textureLod(uGurultu, q * .3, 0.).rgb - .47) * .8;
-  float a = textureLod(uGurultu, w * .42 + .2, 0.).r - .47, b = textureLod(uGurultu, w * .3 + .6, 0.).g - .47, c = textureLod(uGurultu, w * 1.5, 0.).b - .47;
-  float e = textureLod(uGurultu, q * .24 + .8, 0.).b - .47;
-  float s = length(q) - e * .9 - c * .12;
-  float k1 = exp(-pow((s - .86) / .05, 2.)), k2 = exp(-pow((s - .66) / .05, 2.)), k3 = exp(-pow((s - .45) / .05, 2.));
-  float l1 = pow(sirt(a + c * .16, 24.), 2.), l2 = pow(sirt(b + c * .14, 24.), 2.), l3 = pow(sirt(c + a * .5, 12.), 3.);
-  float kabuk = k1 * (l1 + l2 * .9 + l3 * .1) + k2 * (l2 + l1 * .7 + l3 * .1) + k3 * l1 * .6;
-  vec3 rk = mix(vec3(1., .16, .05), vec3(1., .5, .16), smoothstep(-.05, .15, c));
-  rk = mix(rk, vec3(.2, .9, .55), smoothstep(.02, .13, e + b * .5) * .8);
-  isik = rk * kabuk * 17.;
-  float ic = smoothstep(.98, .0, s);
-  float tel = pow(sirt(textureLod(uGurultu, w * .7 + .1, 0.).r - .47, 7.), 2.);
-  isik += vec3(.2, .4, 1.) * ic * ic * (.4 + 1.7 * tel) * 1.5 + vec3(.6, .78, 1.) * exp(-dot(q, q) * 40.) * 1.2;
-  toz = vec3(.8, 1., 1.2) * kabuk * 1.6;
+float can(float x, float w) { x /= w; return exp(-x * x) / (w * 1.7724539); }
+float parlaklik(vec2 uv, float lod) { return dot(pow(textureLod(uFoto, uv, lod).rgb, vec3(2.2)), vec3(.3, .5, .2)); }
+// Güneş'ten bakınca ışık fotoğraftaki gibi toplanır; derinlikteki dağılımı temsilîdir
+vec3 gaz(vec3 p, float yan) {   // yan: 0 fotoğrafın yönünden, 1 yandan bakış
+  vec3 q = p * uGok;
+  vec2 f = q.xy * uBakis / max(uBakis + q.z, .3) / uFotoBoy.x + uFotoBoy.zw, uv = vec2(.5 + .5 * f.x, .5 - .5 * f.y / uFotoBoy.y);
+  if (abs(uv.x - .5) > .5 || abs(uv.y - .5) > .5) return vec3(0.);
+  float a = textureLod(uGurultu, p * .3 + .2, 0.).r - .47, b = textureLod(uGurultu, p * .8 + .6, 0.).g - .47, c = textureLod(uGurultu, p * 2.3, 0.).b - .47;
+  vec2 kn = abs(uv * 2. - 1.);
+  float kenar = smoothstep(1., .74, max(kn.x, kn.y) + max(a + b * .6, -.1) * .5) * smoothstep(1., .72, length(p) + (a + b) * .4);
+  if (kenar <= 0.) return vec3(0.);
+  // Derine yayılan ışık bulanık, yüzeydeki ışık keskin örneklenir; toplamları fotoğraftır
+  vec3 r = pow(textureLod(uFoto, uv, uLod + yan * 3.5).rgb, vec3(2.2)), yay = pow(textureLod(uFoto, uv, 5.5).rgb, vec3(2.2));
+  float z = q.z;
+  if (yan > 0.) {
+    // Fotoğraf derinliği göstermez; yandan bakınca çizgi çizgi uzamasın diye gaz temsilî lif ve topaklara ayrılır
+    float e = textureLod(uGurultu, p * 1.5 + b * .3, 0.).r - .47, f2 = textureLod(uGurultu, p * 4.1 + c * .2, 0.).g - .47;
+    float lf = pow(sirt(e + f2 * .5, 7.), 3.), tp = max(1. + 3.4 * b + 2.6 * c + 1.8 * f2, .04);
+    float m = mix(1., uTip == 1 ? .25 + 3.2 * lf * tp : tp * (.55 + 1.3 * lf), yan);
+    r *= m; yay *= mix(1., tp, yan * .7);
+  }
+  if (uTip == 1) {
+    // Kabuk: lifler ön ve arka yüzde, mavi ışık içeride
+    vec2 e = mat2(.707, -.707, .707, .707) * q.xy / vec2(.93, .7);
+    float zk = .68 * sqrt(max(1. - dot(e, e), .02)) * (1. + a * .5), on = smoothstep(-.12, .12, b + c * .4);
+    float lif = mix(can(z + zk, .07 + .06 * yan), can(z - zk, .07 + .06 * yan), on) * .7 + (can(z + zk * .55, .09) + can(z - zk * .55, .09)) * .15;
+    vec3 ic = yay * vec3(.35, .55, .75) * .8;
+    return (max(r - ic, 0.) * lif + min(ic, r + .1) * can(z, max(zk * .55, .08))) * kenar;
+  }
+  // Işıyan gaz, arkadaki soğuk bulutun içbükey yüzünde
+  float l5 = sqrt(parlaklik(uv, 6.)), l3 = sqrt(parlaklik(uv, 4.));
+  float z0 = (uTip == 0 ? .3 - .55 * l5 : .1 - .35 * l5) - .28 * (l3 - l5) + .5 * a + .22 * b - .25 * dot(q.xy, q.xy);
+  vec3 ic = yay * .3;
+  return (max(r - ic, 0.) * can(z - z0, .06 + .05 * max(c + .3, 0.) + .1 * yan) + ic * can(z - z0 * .4 + .1, .3)) * kenar;
 }
 void main() {
   vec3 d = normalize(uKam * vec3((gl_FragCoord.xy / uBoyut * 2. - 1. - uKayma) * uAci, 1.));
@@ -355,22 +354,89 @@ void main() {
   vec3 yildiz = vec3(0.);
   for (int j = 0; j < (uTip == 1 ? 1 : 9); j++) {
     float n = float(j);
-    vec3 y = uTip == 1 ? vec3(0.) : (uTip == 0 ? vec3(.12, -.05, .08) : vec3(-.1, .08, .02)) + (fract(sin(vec3(n * 12.99 + 1., n * 78.23 + 2., n * 37.72 + 3.)) * 43758.5) - .5) * (j < 4 ? .05 : .5);
+    vec3 y = uTip == 1 ? vec3(0.) : (fract(sin(vec3(n * 12.99 + 1., n * 78.23 + 2., n * 37.72 + 3.)) * 43758.5) - .5) * (j < 4 ? .05 : .5);
     vec3 k = y - uKonum;
     float u = dot(k, d), g = length(k - d * u) / max(u * piksel, 1e-5) / uYildiz;
     if (u > 0.) yildiz += vec3(.72, .85, 1.) * (exp(-g * g * .9) * 7. + .05 * exp(-g * .35)) * (j < 4 ? 1. : .5);
   }
-  vec3 renk = vec3(0.), gec = vec3(1.);
-  for (int i = 0; i < uAdim; i++) {
-    vec3 is, tz, p = uKonum + d * (t0 + (float(i) + gren) * dt);
-    if (uTip == 1) kalinti(p, is, tz); else dogum(p, is, tz);
-    renk += gec * is * dt;
-    gec *= exp(-tz * dt);
-    if (gec.r < .01) break;
+  vec3 renk = vec3(0.);
+  float yan = smoothstep(.3, .8, sqrt(max(1. - pow(dot(normalize(uKonum), uGok[2]), 2.), 0.)));
+  for (int i = 0; i < uAdim; i++) renk += gaz(uKonum + d * (t0 + (float(i) + gren) * dt), yan) * dt;
+  renk *= uTip == 1 ? 1.15 : 1.9;
+  // Gaz arkadaki yıldızları kısmen örter
+  float ort = min(.85, max(renk.r, max(renk.g, renk.b)) * 1.2);
+  o = vec4((renk + yildiz) * uAgirlik, ort * uAgirlik);
+}`;
+
+/* ---------- Fotoğrafı olan galaksiler ---------- */
+
+// Fotoğraf, Güneş'ten bakış doğrultusunda galaksinin diskine ve yuvarlak topağına dağıtılır.
+// Bizim baktığımız yerden fotoğrafın aynısı, başka yönden üç boyutlu hâli görünür.
+export const FOTO = `${BAS}
+uniform mat3 uKam, uGok;
+uniform vec2 uAci, uBoyut, uKayma;
+uniform vec3 uKonum, uDik;  // kamera ve diskin dikmesi; birim: fotoğrafın yarı eni
+uniform vec4 uFotoBoy;
+uniform vec4 uBicim;        // topağın boyu ve payı, diskin yarıçapı (0: disk yok) ve kalınlığı
+uniform sampler2D uFoto;
+uniform float uAgirlik, uKare, uAyar, uPiksel, uBakis;   // uPiksel: ekran pikselinin açısı, uBakis: bkz. BULUTSU
+out vec4 o;
+vec2 yer(vec3 p) {
+  vec2 f = vec2(dot(p, uGok[0]), dot(p, uGok[1])) * uBakis / max(uBakis + dot(p, uGok[2]), .5) + uFotoBoy.zw;
+  return vec2(.5 + .5 * f.x, .5 - .5 * f.y / uFotoBoy.y);
+}
+void main() {
+  vec3 d = normalize(uKam * vec3((gl_FragCoord.xy / uBoyut * 2. - 1. - uKayma) * uAci, 1.));
+  float b = dot(uKonum, d), h = b * b - dot(uKonum, uKonum) + 1.44;
+  o = vec4(0.);
+  if (h <= 0.) return;
+  float s = sqrt(h), t0 = max(-b - s, 0.), t1 = -b + s;
+  if (t1 <= t0) return;
+  float gren = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uKare * .61803399);
+  float A = uBicim.x, B = uBicim.y, Rd = uBicim.z, H = uBicim.w;
+  float egim = max(abs(dot(uDik, uGok[2])), .06);
+  // Işının diskten geçtiği aralık ayrı ve sık örneklenir
+  float nz = dot(d, uDik), z0 = dot(uKonum, uDik), a0 = t1, a1 = t1;
+  if (Rd > 0.) {
+    float k = abs(nz) < 1e-4 ? 1e4 : 1. / nz, u = (-3. * H - z0) * k, v = (3. * H - z0) * k;
+    a0 = clamp(min(u, v), t0, t1); a1 = clamp(max(u, v), t0, t1);
   }
-  renk /= 1. + max(renk.r, max(renk.g, renk.b)) * .22;
-  renk += yildiz * mix(vec3(1.), gec, .5);
-  o = vec4(renk * uAgirlik, (1. - dot(gec, vec3(.333))) * uAgirlik);
+  vec3 renk = vec3(0.);
+  float gec = 1.;
+  for (int i = 0; i < 52; i++) {
+    float t, dt, n = float(i);
+    if (i < 14) { dt = (a0 - t0) / 14.; t = t0 + (n + gren) * dt; }
+    else if (i < 38) { dt = (a1 - a0) / 24.; t = a0 + (n - 14. + gren) * dt; }
+    else { dt = (t1 - a1) / 14.; t = a1 + (n - 38. + gren) * dt; }
+    if (dt <= 0.) continue;
+    vec3 p = uKonum + d * t;
+    float bk = dot(p, uGok[2]), r2 = dot(p, p), q2 = r2 - bk * bk, z = dot(p, uDik);
+    // Topak (Plummer dağılımı) ve disk; topT ve disT bizim bakış doğrultumuzdaki toplam
+    float top = B * .75 / A * pow(1. + r2 / (A * A), -2.5), topT = B * pow(1. + q2 / (A * A), -2.);
+    float lod = max(log2(uPiksel * t * .5 * float(textureSize(uFoto, 0).x)), 0.);
+    if (Rd <= 0.) {
+      vec2 uv = yer(p);
+      if (abs(uv.x - .5) < .5 && abs(uv.y - .5) < .5) renk += gec * pow(textureLod(uFoto, uv, lod).rgb, vec3(2.2)) * top / max(topT, .02) * dt;
+      continue;
+    }
+    // Işık iki paydır: topakta bulanık, diskte keskin; bizim yönümüzden toplamları fotoğraftır
+    vec2 uv = yer(p);
+    if (abs(uv.x - .5) < .5 && abs(uv.y - .5) < .5) renk += gec * pow(textureLod(uFoto, uv, 4.5).rgb, vec3(2.2)) * top / (topT + 1.) * dt;
+    if (abs(z) < 3. * H) {
+      vec3 m = p - d * (z / (nz < 0. ? min(nz, -.12) : max(nz, .12)));   // ışının diski deldiği yer
+      vec2 um = yer(m);
+      float c = 1. / cosh(z / H), dis = smoothstep(1., .82, length(m) / Rd) * c * c / (2. * H) * egim;
+      if (abs(um.x - .5) < .5 && abs(um.y - .5) < .5) {
+        float mg = dot(m, uGok[2]), mt = B * pow(1. + (dot(m, m) - mg * mg) / (A * A), -2.);
+        renk += gec * (pow(textureLod(uFoto, um, lod).rgb, vec3(2.2)) - pow(textureLod(uFoto, um, 4.5).rgb, vec3(2.2)) * mt / (mt + 1.)) * dis * dt;   // eksi: tozun kestiği ışık
+      }
+    }
+    // Diskin ortasındaki toz, yandan bakınca karanlık bir şerit olur
+    if (Rd > 0.) gec *= exp(-dt * .05 / H * exp(-z * z / (H * H * .12)) * smoothstep(Rd, Rd * .5, length(p)));
+  }
+  renk = max(renk, 0.) * uAyar;
+  renk /= 1. + max(renk.r, max(renk.g, renk.b)) * .12;
+  o = vec4(renk * uAgirlik, (1. - gec) * .5 * uAgirlik);
 }`;
 
 /* ---------- Gezegenler ve Güneş ---------- */
@@ -393,17 +459,38 @@ void main() {
 in vec2 vE;
 uniform vec3 uYer, uIsik;   // uIsik: Güneş'in yönü
 uniform mat3 uGovde;        // gövde eksenleri, kamera eksenlerinde
-uniform sampler2D uYuzey, uGece;
-uniform int uTip;           // 0 gezegen, 1 Dünya, 2 Güneş, 3 Satürn, 4 dokusuz, 5 başka yıldız
+uniform sampler2D uYuzey, uGece, uEgimler, uBulut;
+uniform float uEgim, uHava; // kabartı dosyasındaki en büyük eğim; kenardaki hava
+uniform vec3 uHavaRenk;
+uniform int uTip;           // 0 gezegen, 1 Dünya, 2 Güneş, 3 Satürn, 5 başka yıldız
 uniform float uPiksel, uParlak, uZaman;
 uniform float uKabarti;     // yıldız: 0 pürüzsüz sıcak yüzey, 1 dev kabarcıklar
 uniform sampler3D uGurultu;
 uniform vec3 uRenk;
 out vec4 o;
 const float PI = 3.14159265;
+vec2 harita(vec3 b) { return vec2(.5 + atan(b.y, b.x) / (2. * PI), .5 - asin(clamp(b.z, -1., 1.)) / PI); }
 vec3 yuzey(sampler2D t, vec3 b, float lod) {
-  vec2 uv = vec2(.5 + atan(b.y, b.x) / (2. * PI), .5 - asin(clamp(b.z, -1., 1.)) / PI);
+  vec2 uv = harita(b);
   return pow(textureLod(t, uv, lod).rgb, vec3(2.2));
+}
+// Ölçülmüş yükseklikten yüzeyin dikmesi. Üst yarı doğuya, alt yarı kuzeye eğim.
+vec3 kabartiDik(vec3 g, float lod, float guc) {
+  vec2 uv = harita(g);
+  float y = clamp(uv.y, .002, .998) * .5, l = min(lod, 5.);
+  vec2 e = (vec2(textureLod(uEgimler, vec2(uv.x, y), l).r, textureLod(uEgimler, vec2(uv.x, y + .5), l).r) - .502) * 2. * uEgim * guc;
+  vec3 dogu = normalize(vec3(-g.y, g.x, 1e-5)), kuzey = cross(g, dogu);
+  return normalize(g - dogu * e.x - kuzey * e.y);
+}
+// Bulut haritası 20 km'lik; daha ince ayrıntı temsilî
+float bulut(vec3 g, float lod) {
+  vec3 q = g + (textureLod(uGurultu, g * 3., 0.).rgb - .47) * .012;
+  float b = textureLod(uBulut, harita(q), max(lod - 1., 0.)).r;
+  if (lod < 1.6) {
+    float n = textureLod(uGurultu, g * 9., 0.).g + textureLod(uGurultu, g * 23., 0.).b * .6 - .75;
+    b *= 1. + n * 1.5 * smoothstep(1.6, .2, lod) * (1. - b * .7);
+  }
+  return smoothstep(.09, .95, b);
 }
 // Güneş'in yüzü: parlak ağ, lekeler ve lifler. Yerleri temsilî, lekeler gerçekteki gibi 10-35 derece enlemlerde.
 vec3 gunesYuzu(vec3 g, float mu, vec3 t) {
@@ -476,7 +563,7 @@ void main() {
   if (ort > 0.) {
     vec3 n = normalize(e * t - uYer), g = n * uGovde;
     float lod = clamp(log2(pik * float(textureSize(uYuzey, 0).x) / (2. * PI)), 0., 8.);
-    vec3 c = uTip == 4 ? uRenk : yuzey(uYuzey, g, lod);
+    vec3 c = yuzey(uYuzey, g, lod);
     float mu = max(-dot(n, e), 0.);
     if (uTip == 2) {
       c = gunesYuzu(g, mu, c) * uParlak;
@@ -484,15 +571,37 @@ void main() {
       c = yildizYuzu(g, mu);
     } else {
       float s = dot(n, uIsik), gun = smoothstep(-.02, .06, s) * max(s, 0.);
-      vec3 y = c * gun * 2.3;
-      if (uTip == 1) {
-        y += pow(textureLod(uGece, vec2(.5 + atan(g.y, g.x) / (2. * PI), .5 - asin(clamp(g.z, -1., 1.)) / PI), lod).rgb, vec3(2.2)) * vec3(1., .78, .5) * 1.6 * smoothstep(.05, -.12, s);
-        // Denizden yansıyan Güneş
+      vec3 y;
+      if (uTip == 0 && uEgim > 0.) {
+        // Tozlu, havasız yüzey: ışığı geldiği yöne de yansıtır, kenara doğru kararmaz (Lommel-Seeliger)
+        vec3 kd = uGovde * kabartiDik(g, lod, 1.);
+        float ks = max(dot(kd, uIsik), 0.) * smoothstep(-.03, .05, s), km = max(-dot(kd, e), .05);
+        float ay = mix(2. * ks / (ks + km + .04), ks, uHava > 0. ? .75 : .35);
+        y = c * ay * 2.1;
+      } else if (uTip == 1) {
         float su = smoothstep(.02, .0, c.r - c.b * .75);
-        y += su * pow(max(dot(reflect(e, n), uIsik), 0.), 12.) * .02 * gun;
-        // Hava: gündüz yanında kenara doğru mavi
-        y += vec3(.2, .42, 1.) * pow(1. - mu, 3.) * smoothstep(-.15, .4, s) * .5;
+        vec3 kd = uGovde * kabartiDik(g, lod, 2.5);
+        float ks = max(dot(kd, uIsik), 0.) * smoothstep(-.02, .06, s);
+        // Bulutun yere düşen gölgesi
+        vec3 ig = uIsik * uGovde, go = normalize(g + (ig - g * dot(ig, g)) * .006 / max(s, .25));
+        float bl = bulut(g, lod), golge = bulut(go, lod);
+        vec3 gunes = mix(vec3(1., .5, .24), vec3(1.), smoothstep(-.02, .32, s));   // alacakaranlık kızılı
+        y = c * mix(vec3(1.12), vec3(.8, .95, 1.1), su) * ks * 2.3 * gunes * (1. - .6 * golge);
+        // Denizden yansıyan Güneş
+        vec3 yn = normalize(uIsik - e);
+        y += su * (pow(max(dot(n, yn), 0.), 90.) * .5 + pow(max(dot(n, yn), 0.), 14.) * .05) * gunes * gun * (1. - bl);
+        y += pow(textureLod(uGece, harita(g), lod).rgb, vec3(2.2)) * vec3(1., .78, .5) * 1.6 * smoothstep(.05, -.12, s) * (1. - bl * .8);
+        float be = bulut(normalize(g + (ig - g * dot(ig, g)) * .004), lod);
+        y = mix(y, vec3(.93, .96, 1.) * gunes * gun * (1.5 + clamp((bl - be) * 2., -.5, .5)), bl * .96);
+        // Hava: gündüz yüzünde mavi tül, kenara doğru kalın
+        float yol = 1. - exp(-.09 / max(mu, .06));
+        y = y * (1. - yol * .55) + vec3(.16, .38, 1.) * yol * smoothstep(-.12, .35, s) * 1.15;
+        y += vec3(1., .33, .1) * exp(-pow((s - .01) / .05, 2.)) * yol * .14;
+      } else {
+        // Kalın atmosfer: kenara doğru kararır
+        y = c * gun * pow(max(mu, .02), uHava > 0. ? .28 : 0.) * 2.45;
       }
+      if (uHava > 0.) y += uHavaRenk * (1. - exp(-uHava / max(mu, .05))) * smoothstep(-.1, .3, s);
       if (uTip == 3) {
         // Halkanın gezegene düşen gölgesi
         float k = -dot(n, uGovde[2]) / dot(uIsik, uGovde[2]);
@@ -511,6 +620,7 @@ void main() {
     float y = max(h - 1., 0.), a = textureLod(uGurultu, n * uGovde * 1.1 + y * .3, 0.).r;
     renk.rgb += uRenk * (exp(-y * 16.) * .9 + exp(-y * 3.) * .3 * smoothstep(.25, .7, a)) * (1. - ort) * smoothstep(2.9, 1.6, h);
   }
+  if (uHava > 0. && h > 1.) renk.rgb += uHavaRenk * exp(-(h - 1.) / .006) * smoothstep(-.2, .3, dot(-dik / h, uIsik)) * .7 * (1. - ort) * (b > 0. ? 1. : 0.);
   if (uTip == 1 && h > 1.) {
     vec3 n = -dik / h;
     float hava = exp(-(h - 1.) / .012) * smoothstep(-.25, .35, dot(n, uIsik));
