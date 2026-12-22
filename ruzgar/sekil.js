@@ -64,6 +64,12 @@ export function kapali(n) {
   return boy > 0.8 && ara < Math.max(0.25, boy * 0.12);
 }
 
+// Jant kolları birim yarıçapta; ekranda yolla birlikte döner.
+export const JANT = Array.from({ length: 5 }, (_, i) => {
+  const a = (i * Math.PI * 2) / 5;
+  return `M0 0L${(Math.sin(a) * 0.62).toFixed(3)} ${(-Math.cos(a) * 0.62).toFixed(3)}`;
+}).join("");
+
 function teker(ctx, x, y, r) {
   const d = (k, renk) => { ctx.fillStyle = renk; ctx.fill(new Path2D(daire(x, y, r * k))); };
   d(1.13, "#0a0c0f"); d(1, "#1b1e23"); d(0.7, "#0d0f12");
@@ -72,14 +78,6 @@ function teker(ctx, x, y, r) {
   ctx.strokeStyle = jant;
   ctx.lineWidth = r * 0.09;
   ctx.stroke(new Path2D(daire(x, y, r * 0.64)));
-  ctx.lineWidth = r * 0.12;
-  ctx.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const a = (i * Math.PI * 2) / 5 + Math.PI / 2;
-    ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62);
-  }
-  ctx.stroke();
-  d(0.13, "#c9cfd6");
 }
 
 function boyaRengi(ctx, s) {

@@ -1,12 +1,15 @@
 import { Akis, HIZ_UST, CP } from "./akis.js";
-import { SEKILLER, FIRCA, boya, kapali } from "./sekil.js";
+import { SEKILLER, FIRCA, JANT, boya, kapali } from "./sekil.js";
+import { c as cev, en as ing, yerel, sayfayiCevir } from "./dil.js";
+
+sayfayiCevir();
 
 const $ = (s) => document.querySelector(s);
 const tunel = $("#tunel"), hava = $("#hava"), cisim = $("#cisim");
 const HIZ_ORAN = 1450;          // km/sa / bu = kafes hızı
 const GIZLI = 1.2;              // sağda ve solda görünmeyen kısım (m)
 const TAVAN = 8;                // tünelin en az yüksekliği (m); fazlası ekranın dışında kalır
-const sayi = (n) => Math.round(n).toLocaleString("tr-TR").replace("-", "−");
+const sayi = (n) => Math.round(n).toLocaleString(yerel).replace("-", "−");
 
 let akis, ad = "araba", isler = [], cizilen = null, kip = 0, silgi = false, dur = false;
 let hiz = 120, aci = 0;
@@ -56,6 +59,12 @@ function cisimCiz() {
   c.clearRect(0, 0, cisim.width, cisim.height);
   metreAyari(c, k, ox * k, cisim.height - oy * k, true);
   boya(c, sekil(), tumIsler(), true);
+  // Dönen jantlar ayrı çizilir; silinmiş tekerleğe jant konmaz.
+  $("#jant").innerHTML = (sekil().teker || []).map(([x, y, r]) => {
+    const X = (ox + x) * pxm, Y = boy - (oy + y) * pxm;
+    if (!c.getImageData(Math.round(X * dpr), Math.round(Y * dpr), 1, 1).data[3]) return "";
+    return `<g transform="translate(${X} ${Y}) scale(${r * pxm})" data-r="${r}"><path d="${JANT}"/></g>`;
+  }).join("");
   if (!sekil().yer) return;
   // Parlak zemindeki yansıma.
   const zemin = Math.round(cisim.height - yer * k);
@@ -178,11 +187,13 @@ function yaz(t) {
   if (tamam && !bosMu && bozulmadi()) olcumler[ad] = v.x;
   let d = "";
   if (bosMu) d = "";
-  else if (!tamam) d = dur ? "" : "Ölçülüyor…";
+  else if (!tamam) d = dur ? "" : cev("Ölçülüyor…");
   else if (!bozulmadi() && olcumler[ad] > 0) {
     const f = Math.round((v.x / olcumler[ad] - 1) * 100);
-    d = f >= 100 ? `İlk hâlinin yaklaşık ${(1 + f / 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} katı`
-      : Math.abs(f) < 5 ? "İlk hâliyle aynı" : `İlk hâlinden yaklaşık %${Math.abs(f)} ${f > 0 ? "fazla" : "az"}`;
+    const kat = (1 + f / 100).toLocaleString(yerel, { maximumFractionDigits: 1 }), y = Math.abs(f);
+    if (y < 5) d = cev("İlk hâliyle aynı");
+    else if (f >= 100) d = ing ? `About ${kat} times the original` : `İlk hâlinin yaklaşık ${kat} katı`;
+    else d = ing ? `About ${y}% ${f > 0 ? "more" : "less"} than before` : `İlk hâlinden yaklaşık %${y} ${f > 0 ? "fazla" : "az"}`;
   }
   if (d !== sonDurum) $("#durum").textContent = sonDurum = d;
   for (const b of $("#sekiller").children) {
@@ -264,10 +275,10 @@ const GOKKUSAGI = "#4454c4,#4490fe,#1fc8de,#29efa2,#7dff56,#c1f334,#f1ca3a,#fe92
 function olcekYaz() {
   const pa = 0.6 * (hiz / 3.6) ** 2;
   const [renk, yazi] = [
-    [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} km/sa`, sayi((hiz * HIZ_UST) / 2), "0"]],
-    [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} km/sa`, sayi((hiz * HIZ_UST) / 2), "0"]],
+    [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} ${cev("km/sa")}`, sayi((hiz * HIZ_UST) / 2), "0"]],
+    [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} ${cev("km/sa")}`, sayi((hiz * HIZ_UST) / 2), "0"]],
     ["#6bd6ff,#1a5cdb,#06070a,#db2e1a,#ffb84d", [`+${sayi(CP[1] * pa)} Pa`, "0", sayi(CP[0] * pa)]],
-    ["#338fff,#06070a,#ff4d33", ["Sola dönen", "", "Sağa dönen"]],
+    ["#338fff,#06070a,#ff4d33", [cev("Sola dönen"), "", cev("Sağa dönen")]],
   ][kip];
   $("#olcek i").style.background = `linear-gradient(0deg, ${renk})`;
   $("#olcek div").replaceChildren(...yazi.map((y) => Object.assign(document.createElement("span"), { textContent: y })));
@@ -281,7 +292,7 @@ function sekilSec(yeni) {
   $("#aci").value = aci; $("#aci").disabled = !!sekil().yer;
   [...$("#sekiller").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.ad === ad));
   if (ad === "bos") { silgi = false; sec($("#kalem"), 0); }
-  ipucu(ad === "bos" ? "Bir şekil çiz" : "");
+  ipucu(ad === "bos" ? cev("Bir şekil çiz") : "");
   ayarYaz(); yumusak = null; gecmis = [];
   sekliKoy();
 }
@@ -292,12 +303,12 @@ for (const [k, s] of Object.entries(SEKILLER)) {
   const ic = s.yol
     ? `<path d="${s.yol}"/>${(s.teker || []).map(([a, c, r]) => `<circle cx="${a}" cy="${c}" r="${r}"/>`).join("")}`
     : `<path d="M-.8-.3C-.5.7.1.6.2.1S.6-.5.8.4" fill="none" stroke="currentColor" stroke-width=".13" stroke-linecap="round"/>`;
-  b.innerHTML = `<svg viewBox="${x} ${-y - h} ${w} ${h}" aria-hidden="true"><g transform="scale(1 -1)">${ic}</g></svg><span>${s.ad}</span><small></small>`;
+  b.innerHTML = `<svg viewBox="${x} ${-y - h} ${w} ${h}" aria-hidden="true"><g transform="scale(1 -1)">${ic}</g></svg><span>${cev(s.ad)}</span><small></small>`;
   b.addEventListener("click", () => sekilSec(k));
   $("#sekiller").append(b);
 }
 function ayarYaz() {
-  $("#hizO").textContent = `${hiz} km/sa`;
+  $("#hizO").textContent = `${hiz} ${cev("km/sa")}`;
   olcekYaz();
   $("#aciO").textContent = `${aci}°`.replace("-", "−");
 }
@@ -305,7 +316,7 @@ $("#hiz").addEventListener("input", (e) => { hiz = +e.target.value; ayarYaz(); y
 $("#aci").addEventListener("input", (e) => { aci = +e.target.value; ayarYaz(); degisti(); });
 function durdur(d) {
   dur = d;
-  $("#dur").textContent = d ? "Başlat" : "Durdur";
+  $("#dur").textContent = cev(d ? "Başlat" : "Durdur");
 }
 $("#dur").addEventListener("click", () => durdur(!dur));
 
@@ -351,16 +362,16 @@ $("#paylas").addEventListener("click", async () => {
   const url = adres(), b = $("#paylas");
   let yazi = "Kopyalandı";
   try {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "Rüzgâr tüneli", url }); return; }
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: cev("Rüzgâr tüneli"), url }); return; }
     await navigator.clipboard.writeText(url);
   } catch (h) {
     if (h.name === "AbortError") return;
     history.replaceState(null, "", url);
     yazi = "Adres çubuğunda";
   }
-  b.textContent = yazi;
+  b.textContent = cev(yazi);
   clearTimeout(paylasSaat);
-  paylasSaat = setTimeout(() => (b.textContent = "Paylaş"), 1800);
+  paylasSaat = setTimeout(() => (b.textContent = cev("Paylaş")), 1800);
 });
 
 // --- Döngü: adım sayısı ekran kartının hızına göre ayarlanır ---
@@ -381,6 +392,7 @@ function don(t) {
     if (++kare === 45) { ayarla(sure / kare); sure = kare = 0; }
   }
   akis.ciz(hava.width, hava.height, [GIZLI * hm, alt * hm, (en / pxm) * hm, (boy / pxm) * hm], kip, 1.3 * dpr, hm);
+  for (const j of $("#jant").children) j.firstElementChild.setAttribute("transform", `rotate(${(((-akis.kay / hm / j.dataset.r) * 180) / Math.PI) % 360})`);
   yaz(t);
 }
 function ayarla(ms) {
@@ -396,7 +408,7 @@ try {
   sekilSecIlk();
 } catch (h) {
   console.error(h);
-  $("#hata").textContent = "Tünel bu tarayıcıda çalışmıyor. Güncel bir Chrome, Firefox ya da Safari ile dene.";
+  $("#hata").textContent = cev("Tünel bu tarayıcıda çalışmıyor. Güncel bir Chrome, Firefox ya da Safari ile dene.");
   $("#hata").hidden = false;
   $("#masa").inert = true;
 }
