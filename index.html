@@ -132,8 +132,8 @@
         >Bilgisayar mühendisliği öğrencisiyim ve sistem programlama, backend geliştirme ve düşük seviyeli yazılım konularına odaklanıyorum. Rust, Go ve web teknolojileriyle projeler geliştirerek yazılımın farklı katmanlarını daha derinden anlamaya çalışıyorum.</p>
         <p
                 class="lead-sub"
-                data-en="Operating system development, backend services, and web applications have been my main areas of focus. My goal is to become a software engineer with strong technical foundations who can build robust systems."
-        >İşletim sistemi geliştirme, backend servisleri ve web uygulamaları en çok yoğunlaştığım alanlar oldu. Amacım, güçlü teknik temellere sahip ve sağlam sistemler kurabilen bir yazılım mühendisi olmak.</p>
+                data-en="Compiler development, backend services, and web applications have been my main areas of focus. My goal is to become a software engineer with strong technical foundations who can build robust systems."
+        >Derleyici geliştirme, backend servisleri ve web uygulamaları en çok yoğunlaştığım alanlar oldu. Amacım, güçlü teknik temellere sahip ve sağlam sistemler kurabilen bir yazılım mühendisi olmak.</p>
       </div>
     </div>
   </section>
@@ -155,7 +155,7 @@
         <span class="focus-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg></span>
         <div class="focus-text">
           <h3 data-en="Systems programming">Sistem programlama</h3>
-          <p data-en="An operating system and a compiler written in Rust: memory, processes, and code generation.">Rust ile yazdığım işletim sistemi ve derleyici: bellek, süreçler ve kod üretimi.</p>
+          <p data-en="A compiler written in Rust: code generation, a runtime, and an IDE.">Rust ile yazdığım derleyici: kod üretimi, çalışma zamanı ve IDE.</p>
         </div>
       </li>
       <li class="card focus-card reveal">
@@ -169,7 +169,7 @@
         <span class="focus-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="10" y="10" width="4" height="4"/></svg></span>
         <div class="focus-text">
           <h3 data-en="Low-level software">Düşük seviyeli yazılım</h3>
-          <p data-en="Working close to the hardware: x86-64, paging, and native Windows executables.">Donanıma yakın çalışma: x86-64, sayfalama ve Windows için native çalıştırılabilir dosyalar.</p>
+          <p data-en="Working close to the hardware: x86-64 assembly, calling conventions, and native Windows executables.">Donanıma yakın çalışma: x86-64 assembly, çağrı kuralları ve Windows için native çalıştırılabilir dosyalar.</p>
         </div>
       </li>
     </ul>
@@ -221,50 +221,11 @@
                   </div>
                   <div>
                     <dt data-en="My role">Rolüm</dt>
-                    <dd data-en="A two-person course project. I wrote the native compiler, the assembly runtime, the interpreter, the desktop IDE, and the tests.">İki kişilik bir ders projesi. Native derleyiciyi, assembly ile yazılan çalışma zamanını, yorumlayıcıyı, masaüstü IDE'yi ve testleri ben yazdım.</dd>
+                    <dd data-en="A two-person course project, and I wrote nearly all of it: the native compiler, the assembly runtime, the interpreter, the desktop IDE, and the tests.">İki kişilik bir ders projesi, neredeyse tamamını ben yazdım: native derleyici, assembly ile yazılan çalışma zamanı, yorumlayıcı, masaüstü IDE ve testler.</dd>
                   </div>
                 </dl>
                 <ul class="chips" role="list"><li>Rust</li><li>Compiler</li><li>IDE</li></ul>
                 <a class="pill pill-dark" href="https://github.com/Emoviro/anadil" target="_blank" rel="noopener noreferrer">
-                  <span data-en="Open on GitHub">GitHub'da aç</span>
-                  <span class="pill-icon" aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </div>
-          </div>
-        </li>
-        <li class="row" data-project="akemiros">
-          <button type="button" class="row-head" aria-expanded="false" aria-controls="p-akemiros">
-            <span class="row-name">AkemirOS</span>
-            <span class="row-kind" data-en="Operating system">İşletim sistemi</span>
-            <span class="row-tech">Rust, x86-64</span>
-            <span class="row-status row-status-done" aria-hidden="true"></span>
-            <span class="row-icon" aria-hidden="true"></span>
-          </button>
-          <div class="row-body" id="p-akemiros" hidden>
-            <div class="row-inner">
-              <figure class="row-shot">
-                <a class="row-art" href="images/akemiros-kabuk.webp" target="_blank" rel="noopener noreferrer">
-                  <img src="images/akemiros-kabuk.webp" width="1504" height="864" loading="lazy" decoding="async"
-                       alt="AkemirOS kabuğu: mem, heap, vec, str, mapdemo, echo ve uptime komutlarının çıktıları siyah ekranda açık mavi yazıyla görünüyor."
-                       data-en-alt="The AkemirOS shell: output of the mem, heap, vec, str, mapdemo, echo, and uptime commands in light blue text on a black screen." />
-                </a>
-                <figcaption data-en="The October 2025 version of AkemirOS in the QEMU virtual machine: boot and shell commands.">AkemirOS'un Ekim 2025 sürümü QEMU sanal makinesinde: açılış ve kabuk komutları.</figcaption>
-              </figure>
-              <div class="row-copy">
-                <p class="row-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, an in-memory file system, and a command shell.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, bellekte duran bir dosya sistemi ve komut kabuğu içerir.</p>
-                <dl class="story">
-                  <div>
-                    <dt data-en="The hard part">Zor kısım</dt>
-                    <dd data-en="Getting to the first command with no operating system underneath. Reading a key needs interrupts, keeping time needs a timer, and holding a list needs a memory allocator, all set up inside the kernel. The mapdemo command in the screenshot maps a virtual address to physical memory, writes to it, and reads it back.">Altta bir işletim sistemi yokken ilk komutu çalıştırabilmek. Klavyeden tuş okumak için kesmeler, saat için zamanlayıcı, liste tutmak için bellek ayırıcı gerekiyor ve hepsi çekirdeğin içinde kuruluyor. Görüntüdeki mapdemo komutu sanal bir adresi fiziksel belleğe bağlayıp oraya yazıyor ve geri okuyor.</dd>
-                  </div>
-                  <div>
-                    <dt data-en="Team">Ekip</dt>
-                    <dd data-en="A two-person course project.">İki kişilik bir ders projesi.</dd>
-                  </div>
-                </dl>
-                <ul class="chips" role="list"><li>Rust</li><li>x86-64</li><li>Paging</li></ul>
-                <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/akemir_os" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
                   <span class="pill-icon" aria-hidden="true">↗</span>
                 </a>
