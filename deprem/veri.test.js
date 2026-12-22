@@ -1,6 +1,6 @@
 // node deprem/veri.test.js
 import assert from "node:assert/strict";
-import { afadKaydi, kandilliListesi, emscKaydi, eslestir, yerAdi, anaDeprem, olasiArtcilar, pencereKm, pencereMs } from "./veri.js";
+import { afadKaydi, kandilliListesi, emscKaydi, eslestir, yerAdi, artciGruplari, pencereKm, pencereMs } from "./veri.js";
 
 const satir = (gun, saat, lon, lat, mag, yer, nitelik = "İlksel") =>
     `${gun.replaceAll("-", ".")} ${saat}  ${lat.toFixed(4)}   ${lon.toFixed(4)}        7.0      -.-  ${mag.toFixed(1)}  -.-   ${yer.padEnd(48)}  ${nitelik}`;
@@ -70,13 +70,13 @@ assert.equal(Math.round(pencereKm(5.4)), 45);
 assert.equal(Math.round(pencereMs(5.4) / 864e5), 237);
 const dep = (id, saat, lon, lat, mag) => ({ id, t: saat * 3600e3, lon, lat, mag });
 const once = dep("once", 0, 43.8, 38.9, 3.5);
-const ana = dep("ana", 1, 43.8, 38.9, 5.4);
-const artci = dep("artci", 2, 43.9, 38.95, 3.4);
+const ana = dep("ana", 1, 43.8, 38.9, 5.7);
+const buyukArtci = dep("buyuk", 2, 43.9, 38.95, 5.4);
+const artci = dep("artci", 3, 43.9, 38.95, 1.4);
 const uzak = dep("uzak", 2, 28, 39, 2);
-const hepsi = [once, ana, artci, uzak];
-assert.deepEqual(olasiArtcilar(ana, hepsi), [artci]);
-assert.equal(anaDeprem(artci, hepsi), ana);
-assert.equal(anaDeprem(once, hepsi), ana); // sonra daha büyüğü olduysa ana deprem odur
-assert.equal(anaDeprem(ana, hepsi), ana);
-assert.equal(anaDeprem(uzak, hepsi), uzak);
+const kucukAna = dep("kucuk", 2, 30, 39, 3.9);
+const komsu = dep("komsu", 3, 30, 39, 1);
+// Büyük artçı kendi grubunu kurmaz; önceki, uzak ve 4'ten küçük bir depremin yanındaki kayıtlar gruba girmez.
+const gr = artciGruplari([artci, kucukAna, once, uzak, komsu, buyukArtci, ana]);
+assert.deepEqual([...gr], [[ana, [buyukArtci, artci]]]);
 console.log("tamam");

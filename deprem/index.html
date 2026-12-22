@@ -32,7 +32,8 @@
       <ul aria-label="Renk: ne kadar önce olduğu">
         <li><i class="yeni"></i>Son 1 saat</li>
         <li><i class="orta"></i>1-6 saat</li>
-        <li><i class="eski"></i><span id="eskiYazi">6-24 saat</span></li>
+        <li><i class="eski"></i>6-24 saat</li>
+        <li id="dahaEski" hidden><i class="sonuk"></i>Daha eski</li>
       </ul>
       <ul class="boy" id="boy" aria-label="Boyut: büyüklük"></ul>
     </div>
@@ -48,9 +49,9 @@
   <section class="zaman" aria-label="Zaman çubuğu">
     <button id="oynat" type="button">Son 7 günü oynat</button>
     <div class="sure" role="group" aria-label="Depremden sonraki süre" id="sure" hidden>
-      <button type="button" data-s="1" aria-pressed="true">1 saat</button>
+      <button type="button" data-s="1" aria-pressed="false">1 saat</button>
       <button type="button" data-s="24" aria-pressed="false">24 saat</button>
-      <button type="button" data-s="168" aria-pressed="false">7 gün</button>
+      <button type="button" data-s="168" aria-pressed="true">7 gün</button>
     </div>
     <div class="serit">
       <canvas id="serit" aria-hidden="true"></canvas>
@@ -67,6 +68,7 @@
           <option value="mag">En büyük</option>
         </select>
       </div>
+      <p id="gizli" hidden></p>
       <div class="filtre" role="group" aria-label="En küçük büyüklük" id="filtre">
         <button type="button" data-m="0" aria-pressed="true">Tümü</button>
         <button type="button" data-m="2" aria-pressed="false">2+</button>
@@ -79,7 +81,7 @@
 </main>
 <footer>
   <p>Resmî uyarı kaynağı değildir. İlk ölçümler sonradan değişebilir. Saatler Türkiye saatidir.</p>
-  <p>Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir.</p>
+  <p>Olası artçılar 4 ve üzeri depremler için uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir.</p>
   <p>Veriler: <a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi</a>, <a href="https://deprem.afad.gov.tr">AFAD Deprem Dairesi Başkanlığı</a>, <a href="https://www.emsc-csem.org">EMSC-CSEM</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Harita: Natural Earth. Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>).</p>
 </footer>
 <p id="duyuru" class="gizli" aria-live="polite"></p>

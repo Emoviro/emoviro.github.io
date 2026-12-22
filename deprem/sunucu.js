@@ -1,11 +1,13 @@
 // Cloudflare Worker: /deprem/api
 // Kandilli, AFAD ve EMSC'ye ziyaretçi başına değil, dakikada en çok bir kez istek atılır.
-// Kayıtlar tek bir Durable Object'te 8 gün saklanır.
+// Kayıtlar tek bir Durable Object'te 8 gün, 4 ve üzeri depremler 30 gün saklanır.
 import { DurableObject } from "cloudflare:workers";
-import { SINIR, afadKaydi, emscKaydi, kandilliListesi } from "./veri.js";
+import { ANA_EN_AZ, SINIR, afadKaydi, emscKaydi, kandilliListesi } from "./veri.js";
 
 const SAAT = 3600e3;
 const SAKLA = 8 * 24 * SAAT;
+// Eski bir ana depremin artçıları yalnız kalmasın diye 4 ve üzeri depremler 30 gün tutulur.
+const SAKLA_BUYUK = 30 * 24 * SAAT;
 const utc = (t) => new Date(t).toISOString().slice(0, 19);
 const KUTU = { minlat: SINIR.guney, maxlat: SINIR.kuzey, minlon: SINIR.bati, maxlon: SINIR.dogu };
 
@@ -36,9 +38,13 @@ const KAYNAK = {
     emsc: {
         ara: 2 * 60e3,
         async getir(env) {
-            const q = new URLSearchParams({ ...KUTU, format: "json", limit: "5000", orderby: "time", starttime: utc(Date.now() - 7 * 24 * SAAT) });
-            const y = await al(`${env.EMSC_URL || "https://www.seismicportal.eu/fdsnws/event/1/query"}?${q}`);
-            return (await y.json()).features.map(emscKaydi);
+            const sor = async (sure, ek) => {
+                const q = new URLSearchParams({ ...KUTU, ...ek, format: "json", limit: "5000", orderby: "time", starttime: utc(Date.now() - sure) });
+                const y = await al(`${env.EMSC_URL || "https://www.seismicportal.eu/fdsnws/event/1/query"}?${q}`);
+                return y.status === 204 ? [] : (await y.json()).features;
+            };
+            const [hepsi, buyuk] = await Promise.all([sor(7 * 24 * SAAT, {}), sor(SAKLA_BUYUK, { minmag: ANA_EN_AZ })]);
+            return [...buyuk, ...hepsi].map(emscKaydi);
         }
     }
 };
@@ -47,8 +53,8 @@ export class DepremDeposu extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env);
         this.sql = ctx.storage.sql;
-        this.sql.exec(`CREATE TABLE IF NOT EXISTS kayit (id TEXT PRIMARY KEY, kaynak TEXT, t INTEGER, veri TEXT);
-            CREATE INDEX IF NOT EXISTS kayit_t ON kayit (t);
+        this.sql.exec(`CREATE TABLE IF NOT EXISTS deprem (id TEXT PRIMARY KEY, kaynak TEXT, t INTEGER, mag REAL, veri TEXT);
+            CREATE INDEX IF NOT EXISTS deprem_t ON deprem (t);
             CREATE TABLE IF NOT EXISTS durum (kaynak TEXT PRIMARY KEY, alindi INTEGER, denendi INTEGER);`);
         this.suren = new Map();
     }
@@ -79,8 +85,9 @@ export class DepremDeposu extends DurableObject {
         const bas = l.reduce((a, o) => Math.min(a, o.t), Infinity);
         this.ctx.storage.transactionSync(() => {
             // Düzeltilen ve geri çekilen kayıtlar için gelen aralık baştan yazılır.
-            this.sql.exec("DELETE FROM kayit WHERE (kaynak = ? AND t >= ?) OR t < ?", kaynak, bas, Date.now() - SAKLA);
-            for (const o of l) this.sql.exec("INSERT OR REPLACE INTO kayit VALUES (?, ?, ?, ?)", o.id, kaynak, o.t, JSON.stringify(o));
+            this.sql.exec("DELETE FROM deprem WHERE (kaynak = ? AND t >= ?) OR (t < ? AND mag < ?) OR t < ?",
+                kaynak, bas, Date.now() - SAKLA, ANA_EN_AZ, Date.now() - SAKLA_BUYUK);
+            for (const o of l) this.sql.exec("INSERT OR REPLACE INTO deprem VALUES (?, ?, ?, ?, ?)", o.id, kaynak, o.t, o.mag, JSON.stringify(o));
             this.sql.exec("INSERT OR REPLACE INTO durum VALUES (?, ?, ?)", kaynak, Date.now(), Date.now());
         });
     }
@@ -97,7 +104,7 @@ export class DepremDeposu extends DurableObject {
             else bekle.push(is);
         }
         await Promise.all(bekle);
-        const satir = this.sql.exec("SELECT veri FROM kayit WHERE t >= ?", simdi - saat * SAAT).toArray();
+        const satir = this.sql.exec("SELECT veri FROM deprem WHERE t >= ? OR (mag >= ? AND ? = 168)", simdi - saat * SAAT, ANA_EN_AZ, saat).toArray();
         const alindi = JSON.stringify(Object.fromEntries(Object.keys(KAYNAK).map((k) => [k, this.durum(k).alindi])));
         return `{"alindi":${alindi},"kayitlar":[${satir.map((s) => s.veri).join()}]}`;
     }

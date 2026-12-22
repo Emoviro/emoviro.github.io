@@ -1,4 +1,4 @@
-import { KAYNAKLAR, eslestir, anaDeprem, olasiArtcilar } from "./veri.js";
+import { KAYNAKLAR, eslestir, artciGruplari, ANA_EN_AZ } from "./veri.js";
 import { kayitlariAl, emscAkis } from "./kaynak.js";
 import { Harita, yaricap } from "./harita.js";
 
@@ -21,8 +21,10 @@ let enAz = 0;
 let sira = "t";
 let an = null;             // null: canlı
 let secili = null;         // kartı açık deprem
-let dizi = null;           // { ana, uyeler, basladi }: seçilen deprem ve olası artçıları
-let sure = SAAT;           // dizinin oynatılacak süresi
+let gruplar = new Map();   // ana deprem -> olası artçıları
+let artciAna = new Map();  // olası artçı -> ana depremi
+let dizi = null;           // { ana, uyeler }: açılmış ana deprem ve olası artçıları
+let sure = 7 * GUN;        // dizinin gösterilen süresi
 let oynuyor = false;
 let ilkYukleme = true;
 
@@ -40,20 +42,22 @@ function ekle(liste) {
 
 function yenile() {
     const sinir = Date.now() - 7 * GUN;
-    for (const [id, o] of kayitlar) if (o.t < sinir) kayitlar.delete(id);
+    for (const [id, o] of kayitlar) if (o.t < (o.mag >= ANA_EN_AZ ? Date.now() - 30 * GUN : sinir)) kayitlar.delete(id);
     const bilinen = new Set(depremler.flatMap((d) => d.kayitlar.map((k) => k.id)));
     const seciliKayit = secili?.kayitlar[0].id;
     depremler = eslestir(kayitlar.values()).sort((a, b) => b.t - a.t);
     const bul = (id) => depremler.find((d) => d.kayitlar.some((k) => k.id === id)) || null;
+    gruplar = artciGruplari(depremler);
+    artciAna = new Map([...gruplar].flatMap(([ana, l]) => l.map((d) => [d, ana])));
     secili = seciliKayit ? bul(seciliKayit) : null;
     if (dizi) {
         const ana = bul(dizi.ana.kayitlar[0].id);
-        dizi = ana && { ...dizi, ana, uyeler: new Set(olasiArtcilar(ana, depremler)) };
+        dizi = gruplar.has(ana) ? { ana, uyeler: new Set(gruplar.get(ana)) } : null;
     }
     // Hiçbir kaydı önceden bilinmeyen ve taze olan deprem yenidir.
     if (!ilkYukleme) {
         const yeni = depremler.filter((d) => Date.now() - d.t < SAAT && !d.kayitlar.some((k) => bilinen.has(k.id)));
-        if (an === null) for (const d of yeni) if (d.mag >= enAz) harita?.halka(d.id);
+        if (an === null) for (const d of yeni) if (d.mag >= enAz) harita?.halka((dizi ? d : artciAna.get(d) || d).id);
         if (yeni.length) $("duyuru").textContent = `Yeni deprem: ${yerYaz(yeni[0])}, ${sayiB.format(yeni[0].mag)}`;
     }
     goster();
@@ -85,12 +89,15 @@ async function al(saat) {
 /* ---------- Görünüm ---------- */
 
 const simdi = () => (an === null ? Date.now() : an);
-// Oynatılan dizi: yalnızca ana deprem ve olası artçıları, ana depremden bu yana hepsi.
-const diziAcik = () => Boolean(dizi?.basladi);
+// Bir ana depremin s anına kadarki olası artçıları
+const artcilar = (d, s) => (gruplar.get(d) || []).filter((a) => a.t <= s);
+// Haritada görünenler. Olağan halde artçılar gizlidir; son 24 saatte artçısı olan ana deprem eski de olsa durur.
+// Dizi açıkken yalnızca ana deprem ve olası artçıları.
 const pencere = () => {
     const s = simdi();
-    if (diziAcik()) return depremler.filter((d) => (d === dizi.ana || dizi.uyeler.has(d)) && d.t <= s && d.mag >= enAz);
-    return depremler.filter((d) => d.t <= s && d.t > s - GUN && d.mag >= enAz);
+    if (dizi) return depremler.filter((d) => (d === dizi.ana || dizi.uyeler.has(d)) && d.t <= s && d.t <= aralik()[1] && (d === dizi.ana || d.mag >= enAz));
+    return depremler.filter((d) => d.mag >= enAz && d.t <= s && !artciAna.has(d) &&
+        (d.t > s - GUN || artcilar(d, s).some((a) => a.t > s - GUN)));
 };
 
 // EMSC yalnızca geniş bölge adı verir; nokta bir ilin içindeyse il adı yazılır.
@@ -102,16 +109,14 @@ function yerYaz(d) {
     if (!yerler.has(a)) yerler.set(a, harita.ilBul(o.lon, o.lat));
     return yerler.get(a) || d.yer;
 }
-const yas = (d, s) => (s - d.t < SAAT ? 0 : s - d.t < 6 * SAAT ? 1 : 2);
+const yas = (d, s) => (s - d.t < SAAT ? 0 : s - d.t < 6 * SAAT ? 1 : s - d.t < GUN ? 2 : 3);
 
 function goster() {
     const s = simdi();
     const p = pencere();
     if (secili && !p.includes(secili)) secili = null;
-    if (!secili && dizi && !diziAcik()) dizi = null;
-    // Dizi seçiliyken ötekiler soluk çizilir.
-    const soluk = (d) => Boolean(dizi?.uyeler.size) && d !== secili && d !== dizi.ana && !dizi.uyeler.has(d);
-    harita?.ayarla(p.map((d) => ({ d, yas: yas(d, s), soluk: soluk(d) })), secili?.id);
+    harita?.ayarla(p.map((d) => ({ d, yas: yas(d, s), artci: dizi ? 0 : artcilar(d, s).length })), secili?.id);
+    $("dahaEski").hidden = !p.some((d) => yas(d, s) === 3);
     zamanYaz();
     seritCiz();
     kartYaz();
@@ -141,21 +146,31 @@ function durumYaz() {
 let listeAnahtar = "";
 let listeZamani = 0;
 function listeYaz(p) {
-    $("sayi").textContent = diziAcik() ? `${p.filter((d) => d !== dizi.ana).length} olası artçı` : an === null ? `Son 24 saat: ${p.length} deprem` : `24 saatte ${p.length} deprem`;
+    const s0 = simdi();
+    const gunde = (d) => d.t <= s0 && d.t > s0 - GUN && d.mag >= enAz;
+    const gizli = dizi ? 0 : [...artciAna.keys()].filter(gunde).length;
+    $("sayi").textContent = dizi ? `${p.filter((d) => d !== dizi.ana).length} olası artçı`
+        : `${an === null ? "Son 24 saat:" : "24 saatte"} ${p.filter(gunde).length} deprem`;
+    $("gizli").textContent = gizli ? `Ayrıca ${gizli} olası artçı var, ana depreme basınca açılır.` : "";
+    $("gizli").hidden = !gizli;
     // Oynatırken liste saniyede en çok iki kez yazılır.
     if (oynuyor && performance.now() - listeZamani < 500) return;
     listeZamani = performance.now();
-    if (sira === "mag") p = [...p].sort((a, b) => b.mag - a.mag || b.t - a.t);
     const s = simdi();
+    // Ana deprem, son artçısının zamanına göre sıralanır.
+    const sonT = (d) => (dizi ? d.t : artcilar(d, s).at(-1)?.t || d.t);
+    p = [...p].sort((a, b) => (sira === "mag" ? b.mag - a.mag : 0) || sonT(b) - sonT(a));
     const anahtar = sira + p.map((d) => d.id + d.mag).join() + secili?.id + !!harita + Math.floor(Date.now() / 60e3) + ilkYukleme;
     if (anahtar === listeAnahtar) return;
     listeAnahtar = anahtar;
     const odak = document.activeElement?.dataset?.id;
     $("liste").replaceChildren(...p.map((d) => {
         const b = el("button", { type: "button", onclick: () => { harita?.goster(d); sec(d); } },
-            el("i", { className: ["yeni", "orta", ""][yas(d, s)] }),
+            el("i", { className: ["yeni", "orta", "", "sonuk"][yas(d, s)] }),
             el("b", { textContent: sayiB.format(d.mag) }),
-            el("span", {}, yerYaz(d), el("small", { textContent: an === null ? `${saatB.format(d.t)}, ${gecen(d.t)}` : gunSaatB.format(d.t) })));
+            el("span", {}, yerYaz(d),
+                el("small", { textContent: an === null && Date.now() - d.t < GUN ? `${saatB.format(d.t)}, ${gecen(d.t)}` : gunSaatB.format(d.t) }),
+                ...(!dizi && gruplar.has(d) ? [el("small", { className: "grup", textContent: `${artcilar(d, s).length} olası artçı` })] : [])));
         b.dataset.id = d.id;
         if (d.id === secili?.id) b.setAttribute("aria-current", "true");
         return el("li", {}, b);
@@ -164,18 +179,25 @@ function listeYaz(p) {
     if (odak) [...$("liste").querySelectorAll("button")].find((b) => b.dataset.id === odak)?.focus({ preventScroll: true });
 }
 
+// d: deprem ya da { fay }
 function ipucuYaz(d, x, y) {
     const i = $("ipucu");
     i.hidden = !d || d === secili;
     if (i.hidden) return;
-    i.textContent = `${sayiB.format(d.mag)}  ${yerYaz(d)}, ${gecen(d.t)}`;
-    const sag = Math.min(x + 14, i.parentNode.clientWidth - i.offsetWidth - 8);
-    i.style.transform = `translate(${sag}px, ${Math.max(y - 38, 6)}px)`;
+    if (d.fay) {
+        const { ad, tur, hiz } = d.fay;
+        i.replaceChildren(el("b", { textContent: ad || "Adı kayıtlı olmayan fay" }), el("br"),
+            [tur, hiz && `yılda yaklaşık ${sayiB.format(hiz)} mm`].filter(Boolean).join(", "));
+    } else {
+        i.textContent = `${sayiB.format(d.mag)}  ${yerYaz(d)}, ${gecen(d.t)}`;
+    }
+    const sag = Math.max(8, Math.min(x + 14, i.parentNode.clientWidth - i.offsetWidth - 8));
+    i.style.transform = `translate(${sag}px, ${Math.max(y - i.offsetHeight - 12, 6)}px)`;
 }
 
 function kartYaz() {
     const k = $("kart");
-    k.classList.toggle("dizide", diziAcik());
+    k.classList.toggle("dizide", Boolean(dizi));
     k.hidden = !secili;
     if (!secili) return;
     const d = secili;
@@ -191,47 +213,51 @@ function kartYaz() {
         dl.append(el("div", {}, el("dt", { textContent: ADLAR[o.kaynak] }), dd));
     }
     const ek = el("div", { className: "artci" });
-    if (dizi && dizi.ana !== d) {
-        ek.append("Olası ana deprem: ", el("button", {
-            type: "button",
-            textContent: `${sayiB.format(dizi.ana.mag)}, ${gunSaatB.format(dizi.ana.t)}`,
-            onclick: () => anayaGit()
-        }));
+    const l = gruplar.get(d);
+    if (l) {
+        const enBuyuk = l.reduce((a, b) => (b.mag > a.mag ? b : a));
+        ek.append(`${l.length} olası artçı, en büyüğü ${sayiB.format(enBuyuk.mag)}`);
     } else if (dizi) {
-        ek.append(dizi.uyeler.size ? `Olası artçı: ${dizi.uyeler.size}` : "Olası artçısı yok");
+        ek.append(`${sayiB.format(dizi.ana.mag)} büyüklüğündeki depremin olası artçısı`);
     }
     k.replaceChildren(
         el("h2", { textContent: yerYaz(d) }),
         el("p", { textContent: `${gunSaatB.format(d.t)}${Date.now() - d.t < GUN ? `, ${gecen(d.t)}` : ""}` }),
         dl,
         ek,
-        el("button", { type: "button", className: "kapat", ariaLabel: "Kapat", textContent: "×", onclick: () => sec(null) }));
+        el("button", { type: "button", className: "kapat", ariaLabel: "Kapat", textContent: "×", onclick: kapat }));
     harita?.kartiYerlestir(k, d);
 }
 
 function sec(d) {
-    // Kart kapanınca oynatılan dizi de kapanır ve bütün depremler geri gelir.
+    harita?.fayVurgula(null);
+    ipucuYaz(null);
+    // Boş yere basmak açık artçıları kapatmaz; kart, Esc ya da "Tümünü göster" kapatır.
     if (!d) {
-        const acik = diziAcik();
+        if (dizi) return;
         secili = null;
-        dizi = null;
-        if (acik) { dur(); harita?.tumu(); anAyarla(Date.now()); } else goster();
+        goster();
         return;
     }
     secili = d;
-    if (!diziAcik()) {
-        const ana = anaDeprem(d, depremler);
-        dizi = { ana, uyeler: new Set(olasiArtcilar(ana, depremler)), basladi: false };
+    if (!dizi && gruplar.has(d)) {
+        dur();
+        dizi = { ana: d, uyeler: new Set(gruplar.get(d)) };
+        sureSec(7 * GUN);
+        diziyeYaklas();
+        return;
     }
     goster();
     document.querySelector("#liste [aria-current]")?.scrollIntoView({ block: "nearest" });
 }
 
-function anayaGit() {
-    const { ana } = dizi;
-    if (!pencere().includes(ana)) anAyarla(Math.min(ana.t + 60e3, Date.now()));
-    harita?.goster(ana);
-    sec(ana);
+function kapat() {
+    if (!dizi) { secili = null; goster(); return; }
+    dur();
+    dizi = null;
+    secili = null;
+    harita?.tumu();
+    anAyarla(Date.now());
 }
 
 /* ---------- Zaman şeridi ---------- */
@@ -242,10 +268,10 @@ const sc = serit.getContext("2d");
 const PAY = 8;
 const HAFTA = 7 * GUN;
 
-// Şeridin gösterdiği aralık: olağan halde son 7 gün, dizi seçiliyken ana depremden sonraki süre.
+// Şeridin gösterdiği aralık: olağan halde son 7 gün, dizi açıkken ana depremden sonraki süre.
 function aralik() {
     const son = Date.now();
-    if (!dizi) return [son - HAFTA, son];
+    if (!dizi || dizi.ana.t < son - HAFTA) return [son - HAFTA, son];
     return [dizi.ana.t, Math.min(dizi.ana.t + sure, son)];
 }
 
@@ -282,18 +308,17 @@ function seritCiz() {
             sc.fillText(ad, x(t) + 5, h - 3);
         }
     }
-    const tonlar = [v("--yeni"), v("--orta"), v("--eski")];
+    const tonlar = [v("--yeni"), v("--orta"), v("--eski-serit"), v("--soft")];
     for (const d of depremler) {
         if (d.mag < enAz || d.t < bas || d.t > son) continue;
-        if (dizi && d !== dizi.ana && !dizi.uyeler.has(d)) continue;
-        const icinde = d.t <= s && (dizi ? diziAcik() : d.t > s - GUN);
+        if (dizi ? d !== dizi.ana && !dizi.uyeler.has(d) : artciAna.has(d)) continue;
+        const icinde = d.t <= s && (dizi || d.t > s - GUN);
         sc.fillStyle = icinde ? tonlar[yas(d, s)] : v("--sonuk");
         const b = Math.min(1, d.mag / 6) * (taban - 2);
         sc.fillRect(x(d.t) - 0.75, taban - b, 1.5, b);
     }
     sc.fillStyle = v("--line");
     sc.fillRect(0, taban, w, 1);
-    if (dizi && !diziAcik()) return;
     sc.fillStyle = v("--ink");
     sc.fillRect(Math.min(x(s), w - PAY) - 1, 0, 2, taban);
 }
@@ -305,7 +330,7 @@ surgu.step = 1;
 
 function anAyarla(t) {
     const son = Date.now();
-    an = t >= son - 60e3 && !diziAcik() ? null : Math.min(Math.max(t, son - HAFTA), son);
+    an = t >= son - 1000 ? null : Math.min(Math.max(t, son - HAFTA), son);
     goster();
 }
 
@@ -313,23 +338,20 @@ function anAyarla(t) {
 function zamanYaz() {
     const [bas, son] = aralik();
     const s = simdi();
-    const bekliyor = Boolean(dizi) && !diziAcik();
-    surgu.value = bekliyor ? 0 : Math.round(((s - bas) / (son - bas)) * 1000);
-    const yazi = bekliyor ? gunSaatB.format(dizi.ana.t) : an === null ? "Şimdi" : gunSaatB.format(s);
+    surgu.value = Math.round(((Math.min(s, son) - bas) / (son - bas)) * 1000);
+    const yazi = an === null ? "Şimdi" : gunSaatB.format(s);
     if ($("anYazi").value !== yazi) {
         $("anYazi").value = yazi;
         surgu.setAttribute("aria-valuetext", yazi);
     }
     $("canli").hidden = an === null && !dizi;
     $("canli").textContent = dizi ? "Tümünü göster" : "Şimdiye dön";
-    $("sure").hidden = !dizi;
+    $("sure").hidden = !dizi || dizi.ana.t < Date.now() - HAFTA;
     oynatYaz();
-    $("eskiYazi").textContent = diziAcik() ? "6 saatten eski" : "6-24 saat";
 }
 
 surgu.addEventListener("input", () => {
     dur();
-    if (dizi) dizi.basladi = true;
     const [bas, son] = aralik();
     anAyarla(bas + (Number(surgu.value) / 1000) * (son - bas));
 });
@@ -355,10 +377,8 @@ function dur() {
 function oynat() {
     const [bas, son] = aralik();
     // Sonda ya da aralık dışındaysa baştan başlar.
-    let t = an === null || (dizi && !diziAcik()) || an < bas || an >= son - 1000 ? bas : an;
+    let t = an === null || an < bas || an >= son - 1000 ? bas : an;
     if (dizi) {
-        dizi.basladi = true;
-        secili ||= dizi.ana;
         if (t === bas) { secili = dizi.ana; harita?.halka(dizi.ana.id); }
         diziyeYaklas();
     }
@@ -378,28 +398,26 @@ function oynat() {
     };
     kare = requestAnimationFrame(adim);
 }
-const pencereSonrasi = (a, b) => depremler.filter((d) => d.t > a && d.t <= b && (!dizi || dizi.uyeler.has(d)));
+const pencereSonrasi = (a, b) => depremler.filter((d) => d.t > a && d.t <= b && (dizi ? dizi.uyeler.has(d) : !artciAna.has(d)));
 
 $("oynat").addEventListener("click", () => { if (oynuyor) { dur(); goster(); } else oynat(); });
 $("canli").addEventListener("click", () => {
-    dur();
-    if (diziAcik()) harita?.tumu();
-    secili = null;
-    dizi = null;
-    anAyarla(Date.now());
+    if (dizi) kapat();
+    else { dur(); anAyarla(Date.now()); }
     $("oynat").focus();
 });
+
+// Süre değişince o sürenin sonu gösterilir; oynatınca baştan başlar.
+function sureSec(ms) {
+    dur();
+    sure = ms;
+    for (const x of $("sure").children) x.setAttribute("aria-pressed", Number(x.dataset.s) * SAAT === ms);
+    secili = dizi.ana;
+    anAyarla(aralik()[1]);
+}
 $("sure").addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (!b) return;
-    dur();
-    sure = Number(b.dataset.s) * SAAT;
-    for (const x of $("sure").children) x.setAttribute("aria-pressed", x === b);
-    dizi.basladi = false;
-    secili = dizi.ana;
-    an = null;
-    if (!pencere().includes(dizi.ana)) an = Math.min(dizi.ana.t + 60e3, Date.now());
-    goster();
+    if (b) sureSec(Number(b.dataset.s) * SAAT);
 });
 
 /* ---------- Düğmeler ---------- */
@@ -425,7 +443,7 @@ $("fay").addEventListener("click", () => {
 try { if (localStorage.getItem("deprem-fay") === "0") $("fay").setAttribute("aria-pressed", "false"); } catch (e) { /* depo kapalı */ }
 $("arti").addEventListener("click", () => harita?.yakinlas(1.6));
 $("eksi").addEventListener("click", () => harita?.yakinlas(1 / 1.6));
-addEventListener("keydown", (e) => { if (e.key === "Escape" && (secili || dizi)) sec(null); });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && (secili || dizi)) kapat(); });
 
 const kok = document.documentElement;
 const temaYaz = () => { $("tema").textContent = kok.dataset.theme === "dark" ? "Açık tema" : "Koyu tema"; };

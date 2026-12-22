@@ -215,18 +215,25 @@ function deprem(kayitlar) {
 export const pencereKm = (m) => 10 ** (0.1238 * m + 0.983);
 export const pencereMs = (m) => (m >= 6.5 ? 10 ** (0.032 * m + 2.7389) : 10 ** (0.5409 * m - 0.547)) * 864e5;
 
-// d'nin ana depremi: penceresi d'yi içeren daha büyük önceki deprem ya da d'nin penceresinde olan daha büyük sonraki deprem.
-export function anaDeprem(d, depremler) {
-    let ana = d;
-    for (const e of depremler) {
-        if (e.mag <= ana.mag || e === d || uzaklikKm(e, d) > pencereKm(e.mag)) continue;
-        if (e.t <= d.t ? d.t - e.t <= pencereMs(e.mag) : e.t - d.t <= pencereMs(d.mag)) ana = e;
-    }
-    return ana;
-}
+// Yalnızca 4 ve üzeri depremler ana deprem sayılır; daha küçüklerin penceresi rastgele komşuları da toplar.
+export const ANA_EN_AZ = 4;
 
-export function olasiArtcilar(ana, depremler) {
-    const km = pencereKm(ana.mag);
-    const son = ana.t + pencereMs(ana.mag);
-    return depremler.filter((d) => d !== ana && d.t > ana.t && d.t <= son && d.mag <= ana.mag && uzaklikKm(ana, d) <= km);
+// Büyükten küçüğe: her ana deprem, kendinden sonra penceresine düşen ve henüz sahipsiz olanları alır.
+// Döner: ana deprem -> olası artçıları (eskiden yeniye).
+export function artciGruplari(depremler) {
+    const alinan = new Set();
+    const gruplar = new Map();
+    const zamanli = [...depremler].sort((a, b) => a.t - b.t);
+    const analar = zamanli.filter((d) => d.mag >= ANA_EN_AZ).sort((a, b) => b.mag - a.mag || a.t - b.t);
+    for (const ana of analar) {
+        if (alinan.has(ana)) continue;
+        const km = pencereKm(ana.mag);
+        const son = ana.t + pencereMs(ana.mag);
+        const l = zamanli.filter((d) => d !== ana && d.t >= ana.t && d.t <= son && d.mag <= ana.mag &&
+            !alinan.has(d) && !gruplar.has(d) && uzaklikKm(ana, d) <= km);
+        if (!l.length) continue;
+        for (const d of l) alinan.add(d);
+        gruplar.set(ana, l);
+    }
+    return gruplar;
 }

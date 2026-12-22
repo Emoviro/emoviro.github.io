@@ -49,7 +49,7 @@ export class Harita {
 
     renkOku() {
         const s = getComputedStyle(this.tuval);
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "halka", "ink", "fay"])
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart"])
             this.renk[a] = s.getPropertyValue("--" + a).trim();
         this.font = s.fontFamily;
         this.ciz();
@@ -61,10 +61,39 @@ export class Harita {
             for (const h of l) for (let i = 0; i < h.length; i += 2) p[i ? "lineTo" : "moveTo"](px(h[i]), py(h[i + 1]));
             return p;
         };
-        this.fay = [[cizgi(f.kucuk), 1.2, 0.75, false], [cizgi(f.buyuk), 2.4, 0.85, true]];
+        this.faylar = f.faylar;
+        for (const x of this.faylar) x.yol = cizgi([x.c]);
+        const sec = (b) => cizgi(this.faylar.filter((x) => Boolean(x.buyuk) === b).map((x) => x.c));
+        this.fay = [[sec(false), 1.2, 0.75, false], [sec(true), 2.4, 0.85, true]];
+    }
+
+    // İmlece en yakın fay; adı olan fayın bütün parçaları birlikte vurgulanır.
+    fayBul(ex, ey, pay) {
+        if (!this.fayAcik || !this.faylar) return null;
+        let en = null;
+        let enD = pay;
+        for (const f of this.faylar) {
+            let [ax, ay] = this.ekran(f.c[0], f.c[1]);
+            for (let i = 2; i < f.c.length; i += 2) {
+                const [bx, by] = this.ekran(f.c[i], f.c[i + 1]);
+                const u = (bx - ax) ** 2 + (by - ay) ** 2;
+                const o = u ? Math.max(0, Math.min(1, ((ex - ax) * (bx - ax) + (ey - ay) * (by - ay)) / u)) : 0;
+                const d = Math.hypot(ex - ax - o * (bx - ax), ey - ay - o * (by - ay));
+                if (d < enD) { enD = d; en = f; }
+                [ax, ay] = [bx, by];
+            }
+        }
+        return en;
+    }
+
+    fayVurgula(f) {
+        if (this.vurgulu === f) return;
+        this.vurgulu = f;
+        this.ciz();
     }
 
     fayGoster(acik) {
+        this.vurgulu = null;
         this.fayAcik = acik;
         this.ciz();
     }
@@ -234,10 +263,16 @@ export class Harita {
                 c.stroke(p);
             }
             c.globalAlpha = 1;
+            if (this.vurgulu) {
+                c.lineWidth = 4.5 / k;
+                for (const f of this.faylar) if (f === this.vurgulu || (f.ad && f.ad === this.vurgulu.ad)) c.stroke(f.yol);
+            }
         }
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.depremler();
+        this.rozetYerlestir();
         this.yazilar();
+        this.rozetCiz();
     }
 
     // İlin yazı noktası ekran dışındaysa, ilin görünen kısmında bir nokta bulur.
@@ -264,7 +299,7 @@ export class Harita {
 
     yazilar() {
         const { c, renk, dpr } = this;
-        const dolu = [];
+        const dolu = this.rozetler.map((q) => q.kutu);
         this.yazilan = 0;
         // Yazı sığmazsa komşu konumlar denenir; hiçbirine sığmayan yakınlaşınca görünür.
         const yaz = (ad, yer, boy, kalin, r, harf) => {
@@ -304,15 +339,51 @@ export class Harita {
         c.letterSpacing = "0px";
     }
 
+    // Kapalı artçı gruplarının sayıları. Önce büyük depreme yer verilir, il adları bunlardan kaçar.
+    rozetYerlestir() {
+        const { c } = this;
+        this.rozetler = [];
+        c.font = `600 12px ${this.font}`;
+        for (const n of this.noktalar.filter((x) => x.artci).sort((a, b) => b.d.mag - a.d.mag)) {
+            const [a, b] = this.ekran(n.d.lon, n.d.lat);
+            if (a < 0 || b < 0 || a > this.w || b > this.h) continue;
+            const r = yaricap(n.d.mag) * this.kat * 0.72;
+            const ad = `+${n.artci}`;
+            const g = c.measureText(ad).width + 12;
+            for (const [x, y] of [[a + r, b - r - 9], [a + r, b + r - 9], [a - r - g, b - r - 9], [a - r - g, b + r - 9], [a - g / 2, b - 9]]) {
+                const q = [x, y, x + g, y + 18];
+                if (q[0] < 2 || q[2] > this.w - 2 || q[1] < 2 || q[3] > this.h - 2) continue;
+                if (this.rozetler.some(({ kutu: o }) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue;
+                this.rozetler.push({ d: n.d, ad, kutu: q });
+                break;
+            }
+        }
+    }
+
+    rozetCiz() {
+        const { c, renk } = this;
+        c.font = `600 12px ${this.font}`;
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        for (const { ad, kutu: [x, y, x2, y2] } of this.rozetler) {
+            c.beginPath();
+            c.roundRect(x, y, x2 - x, y2 - y, 9);
+            c.fillStyle = renk.ink;
+            c.fill();
+            c.fillStyle = renk.kart;
+            c.fillText(ad, (x + x2) / 2, y + 9.5);
+        }
+    }
+
     depremler() {
         const { c, renk } = this;
-        const tonlar = [renk.yeni, renk.orta, renk.eski];
+        const tonlar = [renk.yeni, renk.orta, renk.eski, renk.sonuk];
         const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1);
         this.kat = buyut;
         let secili = null;
         const simdi = performance.now();
         // Eskiler altta, yeniler üstte.
-        for (const yas of [2, 1, 0]) {
+        for (const yas of [3, 2, 1, 0]) {
             for (const n of this.noktalar) {
                 if (n.yas !== yas) continue;
                 const [a, b] = this.ekran(n.d.lon, n.d.lat);
@@ -320,10 +391,10 @@ export class Harita {
                 if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
-                c.globalAlpha = n.soluk ? 0.12 : 0.72;
+                c.globalAlpha = 0.9;
                 c.fillStyle = tonlar[yas];
                 c.fill();
-                c.globalAlpha = n.soluk ? 0.2 : 1;
+                c.globalAlpha = 1;
                 c.lineWidth = 1;
                 c.strokeStyle = renk.halka;
                 c.stroke();
@@ -359,6 +430,8 @@ export class Harita {
     }
 
     bul(ex, ey, pay) {
+        const z = this.rozetler?.find(({ kutu: o }) => ex >= o[0] && ex <= o[2] && ey >= o[1] && ey <= o[3]);
+        if (z) return z.d;
         let en = null;
         let enD = Infinity;
         for (const n of this.noktalar) {
@@ -377,6 +450,8 @@ export class Harita {
         const yer = (e) => { const r = t.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
         t.addEventListener("pointerdown", (e) => {
             this.gecis = null;
+            this.fayVurgula(null);
+            this.uzerinde?.(null);
             t.setPointerCapture(e.pointerId);
             parmak.set(e.pointerId, yer(e));
             if (parmak.size === 1) gezdi = 0;
@@ -387,8 +462,12 @@ export class Harita {
             const o = parmak.get(e.pointerId);
             if (!o) {
                 const d = this.bul(a, b, 4);
-                t.style.cursor = d ? "pointer" : "grab";
-                if (e.pointerType === "mouse") this.uzerinde?.(d, a, b);
+                const f = d ? null : this.fayBul(a, b, 7);
+                t.style.cursor = d ? "pointer" : f ? "help" : "grab";
+                if (e.pointerType === "mouse") {
+                    this.fayVurgula(f);
+                    this.uzerinde?.(f ? { fay: f } : d, a, b);
+                }
                 return;
             }
             const eski = [...parmak.values()].map((v) => [...v]);
@@ -407,13 +486,25 @@ export class Harita {
             this.sinirla();
             this.ciz();
         });
-        t.addEventListener("pointerleave", () => this.uzerinde?.(null));
+        t.addEventListener("pointerleave", (e) => {
+            if (e.pointerType !== "mouse") return;
+            this.fayVurgula(null);
+            this.uzerinde?.(null);
+        });
         const birak = (e) => {
             if (!parmak.delete(e.pointerId)) return;
             aralik = 0;
             if (e.type === "pointerup" && gezdi < 5 && !parmak.size) {
                 const [a, b] = yer(e);
-                this.secildi(this.bul(a, b, e.pointerType === "touch" ? 14 : 5));
+                const dokunma = e.pointerType === "touch";
+                const d = this.bul(a, b, dokunma ? 14 : 5);
+                // Dokunmatik ekranda fay bilgisi basınca çıkar.
+                const f = d ? null : this.fayBul(a, b, dokunma ? 14 : 7);
+                if (dokunma) {
+                    this.fayVurgula(f);
+                    this.uzerinde?.(f && { fay: f }, a, b);
+                }
+                if (!f) this.secildi(d);
             }
         };
         t.addEventListener("pointerup", birak);
