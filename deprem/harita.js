@@ -393,7 +393,7 @@ export class Harita {
             c.fillStyle = "rgb(255 255 255/.2)";
             c.fill(ustte.yol);
         }
-        for (const [yol, en, r] of [[this.ilSinir, 1, renk.il], [this.ulkeSinir, 2, renk.sinir]]) {
+        for (const [yol, en, r] of [[this.ilSinir, 1, renk.il], [this.ulkeSinir, 1.4, renk.sinir]]) {
             c.lineWidth = en / k;
             c.strokeStyle = r;
             c.stroke(yol);

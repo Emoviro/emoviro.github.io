@@ -32,87 +32,69 @@
 <body>
 <header>
   <h1>Deprem haritası</h1>
-  <button id="filtreAc" type="button" aria-expanded="false" aria-controls="filtreler"></button>
+  <div class="secenek" id="donem" role="group" aria-label="Dönem">
+    <button type="button" data-d="24s">24 saat</button>
+    <button type="button" data-d="7g">7 gün</button>
+    <button type="button" data-d="30g">30 gün</button>
+    <button type="button" data-d="tum">Tüm yıllar</button>
+  </div>
+  <button id="filtreAc" type="button" aria-expanded="false" aria-controls="filtreler"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 6h7M15 6h3M2 14h3M11 14h7"/><circle cx="12" cy="6" r="2.5"/><circle cx="8" cy="14" r="2.5"/></svg>Filtreler</button>
+  <div id="etkinler" role="group" aria-label="Açık filtreler" hidden></div>
   <form id="filtreler" aria-label="Filtreler">
     <div class="sayfaUst"><h2>Filtreler</h2><button id="filtreKapat" type="button" aria-label="Filtreleri kapat">×</button></div>
-    <div class="alan" id="aDonem">
-      <button type="button" class="ac" aria-expanded="false" aria-controls="aDonemIc"><small>Dönem</small><span></span></button>
-      <div class="ic" id="aDonemIc" role="group" aria-label="Dönem">
-        <h3>Dönem</h3>
-        <div class="secenek" id="donem">
-          <button type="button" data-d="24s">24 saat</button>
-          <button type="button" data-d="7g">7 gün</button>
-          <button type="button" data-d="30g">30 gün</button>
-          <button type="button" data-d="tum">Tüm yıllar</button>
-        </div>
-        <div class="kay" id="kayYil">
-          <output></output>
-          <div class="ray"><input type="range" min="0" aria-label="İlk yıl"><input type="range" min="0" aria-label="Son yıl"></div>
-        </div>
-        <div class="cift">
-          <label>Başlangıç <input id="tarihBas" type="date"></label>
-          <label>Bitiş <input id="tarihSon" type="date"></label>
-        </div>
+    <div class="ic genis" role="group" aria-labelledby="fYil">
+      <h3 id="fYil">Yıl</h3>
+      <div class="kay" id="kayYil">
+        <output></output>
+        <div class="ray"><input type="range" min="0" aria-label="İlk yıl"><input type="range" min="0" aria-label="Son yıl"></div>
+      </div>
+      <div class="cift">
+        <label>Başlangıç <input id="tarihBas" type="date"></label>
+        <label>Bitiş <input id="tarihSon" type="date"></label>
       </div>
     </div>
-    <div class="alan" id="aBuyukluk">
-      <button type="button" class="ac" aria-expanded="false" aria-controls="aBuyuklukIc"><small>Büyüklük</small><span></span></button>
-      <div class="ic" id="aBuyuklukIc" role="group" aria-label="Büyüklük">
-        <h3>Büyüklük</h3>
-        <div class="kay" id="kayMag">
-          <output></output>
-          <div class="ray"><input type="range" min="0" aria-label="En az büyüklük"><input type="range" min="0" aria-label="En çok büyüklük"></div>
-        </div>
+    <div class="ic" role="group" aria-labelledby="fMag">
+      <h3 id="fMag">Büyüklük</h3>
+      <div class="kay" id="kayMag">
+        <output></output>
+        <div class="ray"><input type="range" min="0" aria-label="En az büyüklük"><input type="range" min="0" aria-label="En çok büyüklük"></div>
       </div>
     </div>
-    <div class="alan" id="aDerinlik">
-      <button type="button" class="ac" aria-expanded="false" aria-controls="aDerinlikIc"><small>Derinlik</small><span></span></button>
-      <div class="ic" id="aDerinlikIc" role="group" aria-label="Derinlik">
-        <h3>Derinlik</h3>
-        <div class="kay" id="kayDer">
-          <output></output>
-          <div class="ray"><input type="range" min="0" aria-label="En az derinlik"><input type="range" min="0" aria-label="En çok derinlik"></div>
-        </div>
+    <div class="ic" role="group" aria-labelledby="fDer">
+      <h3 id="fDer">Derinlik</h3>
+      <div class="kay" id="kayDer">
+        <output></output>
+        <div class="ray"><input type="range" min="0" aria-label="En az derinlik"><input type="range" min="0" aria-label="En çok derinlik"></div>
       </div>
     </div>
-    <div class="alan" id="aArtci">
-      <button type="button" class="ac" aria-expanded="false" aria-controls="aArtciIc"><small>Olası artçılar</small><span></span></button>
-      <div class="ic" id="aArtciIc" role="group" aria-label="Olası artçılar">
-        <h3>Olası artçılar</h3>
-        <div class="secenek" data-f="artci">
-          <button type="button" data-v="">Göster</button>
-          <button type="button" data-v="gizle">Gizle</button>
-        </div>
-        <label class="kutu"><input id="artcili" type="checkbox"> Yalnızca artçısı olan depremler</label>
+    <div class="ic" role="group" aria-labelledby="fArtci">
+      <h3 id="fArtci">Olası artçılar</h3>
+      <div class="secenek" data-f="artci">
+        <button type="button" data-v="">Göster</button>
+        <button type="button" data-v="gizle">Gizle</button>
+      </div>
+      <label class="kutu"><input id="artcili" type="checkbox"> Yalnızca artçısı olan depremler</label>
+    </div>
+    <div class="ic" role="group" aria-labelledby="fYer">
+      <h3 id="fYer">Yer</h3>
+      <div class="secenek" data-f="yer">
+        <button type="button" data-v="">Tümü</button>
+        <button type="button" data-v="kara">Karada</button>
+        <button type="button" data-v="deniz">Denizde</button>
       </div>
     </div>
-    <div class="alan" id="aYer">
-      <button type="button" class="ac" aria-expanded="false" aria-controls="aYerIc"><small>Yer</small><span></span></button>
-      <div class="ic" id="aYerIc" role="group" aria-label="Yer">
-        <h3>Yer</h3>
-        <div class="secenek" data-f="yer">
-          <button type="button" data-v="">Tümü</button>
-          <button type="button" data-v="kara">Karada</button>
-          <button type="button" data-v="deniz">Denizde</button>
-        </div>
+    <div class="ic genis fay" role="group" aria-labelledby="fFay">
+      <h3 id="fFay">Fay hatları</h3>
+      <div class="secenek" data-f="fay">
+        <button type="button" data-v="">Kapalı</button>
+        <button type="button" data-v="buyuk">Büyük faylar</button>
+        <button type="button" data-v="tumu">Tümü</button>
       </div>
-    </div>
-    <div class="alan" id="aFay">
-      <button type="button" class="ac" aria-expanded="false" aria-controls="aFayIc"><small>Fay hatları</small><span></span></button>
-      <div class="ic" id="aFayIc" role="group" aria-label="Fay hatları">
-        <h3>Fay hatları</h3>
-        <div class="secenek" data-f="fay">
-          <button type="button" data-v="">Kapalı</button>
-          <button type="button" data-v="buyuk">Büyük faylar</button>
-          <button type="button" data-v="tumu">Tümü</button>
-        </div>
-        <p>Fay türü</p>
-        <div class="secenek" data-f="fayTur">
-          <button type="button" data-v="">Hepsi</button>
-          <button type="button" data-v="yanal">Yanal</button>
-          <button type="button" data-v="normal">Normal</button>
-          <button type="button" data-v="ters">Ters</button>
-        </div>
+      <div class="secenek" data-f="fayTur" role="group" aria-label="Fay türü">
+        <button type="button" data-v="">Her tür</button>
+        <button type="button" data-v="yanal">Yanal</button>
+        <button type="button" data-v="normal">Normal</button>
+        <button type="button" data-v="ters">Ters</button>
       </div>
     </div>
     <div class="bitir">
@@ -120,7 +102,6 @@
       <button id="uygula" type="button"></button>
     </div>
   </form>
-  <p id="durum" role="status">Yükleniyor</p>
   <button id="tema" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
 </header>
 <main>
@@ -129,15 +110,11 @@
     <canvas id="derinAlt" aria-hidden="true" hidden></canvas>
     <canvas id="derin" tabindex="0" role="img" aria-label="Depremin yer altındaki konumu, üç boyutlu. Ok tuşlarıyla döner." hidden></canvas>
     <div class="solUst">
-      <div class="arac" id="arac">
-        <button id="noktaSec" type="button">Yerin geçmişi</button>
-      </div>
       <div class="yonerge" id="yonerge" hidden>
         <p id="yonergeYazi" role="status"></p>
         <button id="yonergeKisa" type="button"></button>
         <button id="yonergeKapat" type="button">Vazgeç</button>
       </div>
-      <button id="kalabalik" type="button" hidden></button>
     </div>
     <div class="yakin">
       <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
@@ -157,7 +134,7 @@
     </div>
   </section>
   <section class="zaman" aria-label="Zaman çubuğu">
-    <button id="oynat" type="button">Oynat</button>
+    <button id="oynat" type="button" aria-label="Oynat" title="Oynat"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path/></svg></button>
     <div class="sure" role="group" aria-label="Depremden sonraki süre" id="sure" hidden>
       <button type="button" data-s="1">1 saat</button>
       <button type="button" data-s="24">24 saat</button>
@@ -175,8 +152,7 @@
       <button id="geri" type="button" hidden>Türkiye</button>
       <div class="ad">
         <h2 id="baslik">Türkiye</h2>
-        <p id="sayi" role="status">Yükleniyor</p>
-        <p id="gecmis" hidden></p>
+        <p><span id="sayi" role="status">Yükleniyor</span><button id="kalabalik" type="button" hidden></button></p>
       </div>
       <div class="sirala">
         <div class="sekme" id="sekme" role="group" aria-label="Liste">
@@ -197,8 +173,9 @@
   </section>
 </main>
 <footer>
-  <p>Resmî uyarı kaynağı değildir. Resmî bilgi için <a href="https://deprem.afad.gov.tr">AFAD</a>. Veriler: AFAD, Kandilli, EMSC, USGS. Faylar: GEM.</p>
+  <p>Resmî uyarı kaynağı değildir, resmî bilgi: <a href="https://deprem.afad.gov.tr">AFAD</a></p>
   <button id="bilgiAc" type="button">Kaynaklar ve yöntem</button>
+  <p id="durum" role="status">Yükleniyor</p>
 </footer>
 <dialog id="bilgi" aria-labelledby="bilgiAd">
   <h2 id="bilgiAd">Kaynaklar ve yöntem</h2>
