@@ -763,7 +763,8 @@ main {
 .cover-anadil,
 .cover-os,
 .cover-shop,
-.cover-vet {
+.cover-vet,
+.cover-wind {
     background: radial-gradient(90% 80% at 100% 0%, var(--cover-from), var(--cover-to) 75%);
 }
 
@@ -873,6 +874,26 @@ main {
 .cover-card span:nth-of-type(2) { width: 78%; }
 .cover-card span:nth-of-type(3) { width: 58%; }
 .cover-card b { width: 45%; height: 1rem; background: var(--accent); }
+
+.cover-wind svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: color-mix(in srgb, var(--cover-ink) 60%, transparent);
+    stroke-width: 0.025;
+}
+
+.cover-wind .is-near {
+    stroke: var(--accent);
+    stroke-width: 0.05;
+}
+
+.cover-wind .cover-car,
+.cover-wind circle {
+    fill: var(--cover-ink);
+    stroke: var(--cover-to);
+}
 
 .cover-site {
     background: radial-gradient(90% 90% at 0% 100%, var(--cover-from), var(--cover-to) 70%);
