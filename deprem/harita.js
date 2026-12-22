@@ -17,7 +17,7 @@ export const sinifi = (mag) => (mag < 3 ? 0 : mag < 4 ? 1 : mag < 5 ? 2 : 3);
 export const konum = (d) => { d.x = px(d.lon); d.y = py(d.lat); return d; };
 
 // 5'ten sonra daha yavaş büyür, yoksa 7'lik bir deprem bütün ili kapatır.
-export const yaricap = (mag) => (mag > 5 ? 15.4 + (mag - 5) * 7 : Math.max(2.6, 1.9 * 1.52 ** mag));
+const yaricap = (mag) => (mag > 5 ? 15.4 + (mag - 5) * 7 : Math.max(2.6, 1.9 * 1.52 ** mag));
 
 function yol(parcalar) {
     const p = new Path2D();
@@ -29,7 +29,7 @@ function yol(parcalar) {
 }
 
 export class Harita {
-    // olay: { secildi(deprem), ilSecildi(no), uzerinde(deprem | {fay} | {il} | null, x, y), varinca(), boyut(kat) }
+    // olay: { secildi(deprem), ilSecildi(no), uzerinde(deprem | {fay} | {il} | null, x, y), varinca() }
     constructor(tuval, veri, olay) {
         this.tuval = tuval;
         this.c = tuval.getContext("2d");
@@ -79,13 +79,13 @@ export class Harita {
         this.fayFiltre(this.fayAyar || {});
     }
 
-    // goster: "" hepsi, "buyuk", "yok". tur: "" hepsi, "yanal", "normal", "ters" (dalma-batma ters sayılır)
+    // goster: "" kapalı, "buyuk", "tumu". tur: "" hepsi, "yanal", "normal", "ters" (dalma-batma ters sayılır)
     fayFiltre(ayar) {
         this.fayAyar = ayar;
         this.vurgulu = null;
         if (!this.faylar) return;
         const tur = { yanal: /^S[ao][ğl] yanal/, normal: /^Normal/, ters: /^(Ters|Dalma)/ }[ayar.tur];
-        this.gorunenFay = ayar.goster === "yok" ? [] : this.faylar.filter((x) => (x.buyuk || ayar.goster !== "buyuk") && (!tur || tur.test(x.tur)));
+        this.gorunenFay = !ayar.goster ? [] : this.faylar.filter((x) => (x.buyuk || ayar.goster !== "buyuk") && (!tur || tur.test(x.tur)));
         this.fay = [0, 1].map((b) => {
             const p = new Path2D();
             for (const x of this.gorunenFay) if (Number(x.buyuk) === b) p.addPath(x.yol);
@@ -412,7 +412,6 @@ export class Harita {
         const { c, renk, an } = this;
         const n = this.noktalar.length;
         const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1) * (n > 20000 ? 0.35 : n > 4000 ? 0.55 : n > 500 ? 0.75 : 1);
-        if (this.kat !== buyut) this.olay.boyut(buyut);
         this.kat = buyut;
         let secili = null;
         const simdi = performance.now();

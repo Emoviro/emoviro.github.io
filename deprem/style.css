@@ -78,15 +78,10 @@ header{display:flex;align-items:center;gap:20px;padding:8px 16px 8px 20px;positi
 main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 372px}
 .harita{position:relative;min-height:0;overflow:hidden}
 #tuval{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-.gosterge{position:absolute;left:14px;bottom:14px;display:flex;gap:8px 16px;font-size:14px;background:var(--bg);border-radius:8px;padding:6px 14px;pointer-events:none}
-.gosterge ul{display:flex;align-items:center;gap:12px}
-#yasRenk:not([hidden])+ul{border-left:1px solid var(--line);padding-left:16px}
-.gosterge li{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.gosterge i,#liste i{border-radius:50%;background:var(--eski);flex:none;width:12px;height:12px}
-.gosterge .boy i{background:none;border:1.5px solid var(--soft)}
+#liste i{border-radius:50%;background:var(--eski);flex:none;width:12px;height:12px}
 .yeni{background:var(--yeni)!important}.orta{background:var(--orta)!important}.sonuk{background:var(--sonuk)!important}
 .b0{background:var(--b0)!important}.b1{background:var(--b1)!important}.b2{background:var(--b2)!important}.b3{background:var(--b3)!important}
-.gosterge ul:first-child i,#liste i{box-shadow:0 0 0 1px var(--halka)}
+#liste i{box-shadow:0 0 0 1px var(--halka)}
 #kalabalik{position:absolute;top:14px;left:14px;background:var(--dolu);border-color:var(--dolu);color:#fff;font-weight:600}
 #ipucu{position:absolute;left:0;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.35;padding:6px 10px;border-radius:6px;white-space:nowrap}
 .yakin{position:absolute;right:14px;bottom:14px;display:grid;background:var(--bg);border-radius:8px;overflow:hidden}
@@ -95,7 +90,7 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,
 .yakin button:hover{background:var(--vurgu)}
 .yakin button:focus-visible{outline-offset:-4px}
 .yakin svg{width:18px;height:18px;display:block;margin:auto}
-#kart{position:absolute;left:14px;bottom:86px;width:min(320px,calc(100% - 28px));background:var(--bg);border-radius:10px;padding:14px 16px;box-shadow:0 14px 34px -14px rgb(6 26 32/.55)}
+#kart{position:absolute;left:14px;bottom:14px;width:min(320px,calc(100% - 28px));background:var(--bg);border-radius:10px;padding:14px 16px;box-shadow:0 14px 34px -14px rgb(6 26 32/.55)}
 #kart.yukari{top:14px;bottom:auto}
 #kart h2{padding-right:36px;font-size:19px;line-height:1.2}
 #kart p{color:var(--soft);font-size:15px;margin-top:3px}
@@ -157,7 +152,6 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding:2px 20p
   h1{flex:1;padding-top:4px}
   #filtreler{order:3;flex:0 0 100%;margin-left:-12px}
 }
-@media (min-width:861px) and (max-width:1060px){.gosterge .boy{display:none}#yasRenk{border:0!important}}
 @media (max-width:860px){
   html,body{height:auto}
   header{padding:10px 16px;flex-wrap:wrap;gap:6px 12px}
@@ -188,8 +182,6 @@ footer{display:flex;flex-wrap:wrap;align-items:center;gap:0 16px;padding:2px 20p
   .anlik{width:auto;flex:1;display:flex;justify-content:space-between;align-items:center;gap:12px}
   #liste{overflow:visible}
   .ust{padding:14px 16px 0}#liste button{padding:7px 16px}
-  .gosterge{left:10px;bottom:10px;padding:5px 11px;font-size:13px}.gosterge .boy{display:none}
-  .gosterge ul{gap:10px}
   #kalabalik{left:10px;top:10px}
   .harita:has(#kart:not([hidden])) #kalabalik{display:none}
   .yakin{right:10px;bottom:auto;top:10px}

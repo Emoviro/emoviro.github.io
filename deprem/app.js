@@ -2,7 +2,7 @@ import { KAYNAKLAR, eslestir, grupla, pencereMs } from "./veri.js";
 import { BOS, yilCoz } from "./arsiv.js";
 import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, denizAdi, ilNo } from "./bolge.js";
 import { araAl, emscAkis, kayitlariAl } from "./kaynak.js";
-import { Harita, konum, sinifi, yaricap, yasi } from "./harita.js";
+import { Harita, konum, sinifi, yasi } from "./harita.js";
 
 const $ = (id) => document.getElementById(id);
 const SAAT = 3600e3;
@@ -44,7 +44,7 @@ let surum = 0;                // veri değiştikçe artar
 
 let il = -1;                  // seçili ilin sırası, -1: Türkiye
 let donem = "24s";            // "24s", "7g", "30g", "tum", "2011" gibi bir yıl ya da "2011-10-01_2011-12-31"
-// fay, fayTur: haritadaki fay çizgileri. artci: "" ya da "gizle". derAz, derCok: km. yer: "kara", "deniz"
+// fay: "" kapalı, "buyuk", "tumu". fayTur: "" hepsi, "yanal", "normal", "ters". artci: "" ya da "gizle". derAz, derCok: km. yer: "kara", "deniz"
 const BOS_FILTRE = { enAz: 0, enCok: Infinity, derAz: 0, derCok: Infinity, artci: "", yer: "", artcili: false, fay: "", fayTur: "" };
 let filtre = { ...BOS_FILTRE };
 let sira = "yeni";
@@ -379,7 +379,7 @@ function etkinYaz() {
         aDerinlik: [aralikYazi(filtre.derAz, filtre.derCok, " km"), Boolean(filtre.derAz) || filtre.derCok !== Infinity],
         aArtci: [filtre.artcili ? "Artçısı olanlar" : secenekAdi("artci"), filtre.artcili || Boolean(filtre.artci)],
         aYer: [secenekAdi("yer"), Boolean(filtre.yer)],
-        aFay: [filtre.fayTur && filtre.fay !== "yok" ? `${secenekAdi("fayTur")}${filtre.fay ? ", büyük" : ""}` : secenekAdi("fay"), Boolean(filtre.fay || filtre.fayTur)]
+        aFay: [filtre.fay && filtre.fayTur ? `${secenekAdi("fayTur")}${filtre.fay === "buyuk" ? ", büyük" : ""}` : secenekAdi("fay"), Boolean(filtre.fay)]
     };
     let n = 0;
     for (const [id, [yazi, etkin]] of Object.entries(degerler)) {
@@ -790,9 +790,6 @@ function zamanYaz() {
     }
     $("sonaDon").hidden = an === null;
     $("sure").hidden = !ana;
-    $("yasRenk").hidden = $("boy").hidden = !renkli();
-    $("buyRenk").hidden = renkli();
-    $("dahaEski").hidden = donem === "24s" && !ana && !adaylar().gorunen.some((d) => yasi(d.t, s) === 3);
     oynatYaz();
 }
 
@@ -882,7 +879,12 @@ for (const id of ["tarihBas", "tarihSon"]) $(id).addEventListener("change", () =
 });
 for (const k of document.querySelectorAll("[data-f]")) k.addEventListener("click", (e) => {
     const b = e.target.closest("button");
-    if (b) filtreSec({ [k.dataset.f]: b.dataset.v });
+    if (!b) return;
+    const yeni = { [k.dataset.f]: b.dataset.v };
+    // Faylar kapalıyken tür seçmek onları açar; kapatınca tür seçimi de sıfırlanır.
+    if (yeni.fayTur && !filtre.fay) yeni.fay = "tumu";
+    if (yeni.fay === "") yeni.fayTur = "";
+    filtreSec(yeni);
 });
 $("artcili").addEventListener("change", () => filtreSec({ artcili: $("artcili").checked }));
 $("temizle").addEventListener("click", () => {
@@ -976,20 +978,7 @@ harita = new Harita($("tuval"), sinirlar, {
         else if (secili && !ana) kartKapat();
     },
     uzerinde: ipucuYaz,
-    varinca: kartYaz,
-    // Kalabalıkta ve yakınlaşınca noktaların boyu değişir; gösterge de ona uyar.
-    boyut(kat) {
-        $("boy").replaceChildren(...[2, 3, 4, 5].map((m) => {
-            const i = el("i");
-            i.style.width = i.style.height = `${yaricap(m) * 2 * kat}px`;
-            return el("li", {}, i, String(m));
-        }));
-        $("buyRenk").replaceChildren(...[["3'ten küçük", 2.5], ["3-4", 3.5], ["4-5", 4.5], ["5+", 5]].map(([ad, m], n) => {
-            const i = el("i", { className: `b${n}` });
-            i.style.width = i.style.height = `${Math.max(7, yaricap(m) * 2 * kat)}px`;
-            return el("li", {}, i, ad);
-        }));
-    }
+    varinca: kartYaz
 });
 json("fay.json").then((f) => {
     harita.fayYukle(f);
