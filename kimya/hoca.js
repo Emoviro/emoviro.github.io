@@ -2,15 +2,25 @@
 const Ses = (() => {
   let ac = null, off = false;
   try { off = localStorage.getItem('kimya-ses') === '0'; } catch (e) { }
+  const ctx = () => { if (off || !(navigator.userActivation?.hasBeenActive ?? true)) return null; try { ac = ac || new AudioContext(); return ac; } catch (e) { return null; } };
   function boom(k) {
-    if (off) return;
-    try {
-      ac = ac || new AudioContext(); const n = ac.sampleRate * (0.25 + k * 0.7), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
-      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
-      const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = k < 0.6 ? 1800 : 420; g.gain.value = 0.55; s.connect(f).connect(g).connect(ac.destination); s.start();
-    } catch (e) { }
+    const a = ctx(); if (!a) return;
+    const n = a.sampleRate * (0.25 + k * 0.7), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = 'lowpass'; f.frequency.value = k < 0.6 ? 1800 : 420; g.gain.value = 0.55; s.connect(f).connect(g).connect(a.destination); s.start();
   }
-  return { boom, get off() { return off; }, toggle() { off = !off; try { localStorage.setItem('kimya-ses', off ? '0' : '1'); } catch (e) { } } };
+  function ton(at, f0, f1, len, vol, type) {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type;
+    o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + 0.02);
+  }
+  // Hoca'nın mırıltısı: her heceye bir ses
+  function konus(hece, tiz) { if (!ctx()) return; for (let i = 0; i < Math.min(hece, 16); i++) { const f = 150 * tiz * (0.8 + Math.random() * 0.55); ton(i * 0.105, f, f * (Math.random() < 0.5 ? 1.35 : 0.7), 0.09, 0.05, 'sawtooth'); } }
+  const lup = () => { if (ctx()) for (let i = 0; i < 4; i++) ton(i * 0.11, 260 + i * 60, 620 + i * 80, 0.09, 0.09, 'sine'); };
+  const uc = () => { if (ctx()) { ton(0.15, 300, 1900, 0.55, 0.08, 'sine'); ton(1.0, 1900, 220, 0.6, 0.08, 'sine'); } };
+  const zafer = () => { if (ctx()) [392, 523, 659, 784, 659, 1046].forEach((f, i) => ton(i * 0.13, f, f, 0.2, 0.07, 'square')); };
+  return { boom, konus, lup, uc, zafer, get off() { return off; }, toggle() { off = !off; try { localStorage.setItem('kimya-ses', off ? '0' : '1'); } catch (e) { } } };
 })();
 
 const Hoca = (() => {
@@ -32,104 +42,192 @@ const Hoca = (() => {
   };
   const TOOLS = [['Mg', 'Magnezyum', '#c9ced3'], ['Zn', 'Çinko', '#8794a3'], ['Cu', 'Bakır', '#cf6b3c'], ['Na', 'Sodyum', '#e9e2cf'], ['kibrit', 'Kibrit', '#e23b2e']];
 
-  // Yüz ifadeleri. lid: göz kapağı (0 açık, 1 kapalı), kas: [açı, yükseklik], agiz: çizim
-  const M = {
-    smug: '<path d="M138 296Q176 316 216 288" class="l"/>', sirit: '<path d="M126 284Q178 300 232 280Q226 340 178 342Q134 340 126 284Z" fill="#7a1b2e" class="s"/><path d="M134 289Q178 302 224 286L222 301Q178 316 138 303Z" fill="#fff" class="t"/>',
-    o: '<ellipse cx="180" cy="312" rx="24" ry="30" fill="#7a1b2e" class="s"/><path d="M164 330Q180 318 196 330Q190 342 180 342Q170 342 164 330Z" fill="#f0788a"/>', duz: '<path d="M142 304H218" class="l"/>',
-    igrenc: '<path d="M134 310Q150 292 164 308T194 308T226 302" class="l"/><path d="M186 311Q184 346 200 346Q214 344 208 307Z" fill="#f0788a" class="s"/>', titrek: '<path d="M132 306l12-10 12 12 12-12 12 12 12-12 12 12 14-10" class="l"/>', ters: '<path d="M138 316Q178 286 220 314" class="l"/>',
-  };
+  // Yüz ifadeleri. goz: iki göz tipi, kas: [açı, yükseklik], cene: çenenin düşmesi, el: el duruşu, an: kafa hareketi
   const FACE = {
-    bos: { lid: 0.42, kas: [4, 0], agiz: 'smug' }, sikildi: { lid: 0.66, kas: [-3, 5], agiz: 'duz' }, mutlu: { lid: 0, kas: [-8, -10], agiz: 'sirit' }, sasir: { lid: 0, kas: [-6, -22], agiz: 'o', p: 7 },
-    igrenc: { lid: 0.5, kas: [16, 6], agiz: 'igrenc', ten: '#c5d88a' }, kork: { lid: 0, kas: [-20, -16], agiz: 'titrek', p: 5, el: 1 }, kizgin: { lid: 0.3, kas: [22, 10], agiz: 'ters' }, yanik: { lid: 0, kas: [-6, -14], agiz: 'titrek', p: 6, kul: 1 },
+    bos: { goz: 'yarim', kas: [6, 0], agiz: 'yamuk', el: 'tezgah', an: 'nefes' },
+    sikildi: { goz: 'bezgin', kas: [-10, 14], agiz: 'duz', el: 'cene', an: 'nefes' },
+    uyku: { goz: 'kapali', kas: [-12, 12], agiz: 'salya', el: 'tezgah', an: 'uyu', ek: 'zzz' },
+    mutlu: { goz: 'acik', kas: [-14, -20], agiz: 'sirit', el: 'parmak', an: 'zipla' },
+    altin: { goz: 'yildiz', kas: [-16, -30], agiz: 'sirit', el: 'yanak', an: 'zipla', ek: 'pirilti' },
+    sasir: { goz: 'firla', kas: [-8, -46], agiz: 'dus', cene: 52, el: 'yukari', an: 'boy' },
+    igrenc: { goz: 'kisik', kas: [20, 10], agiz: 'dil', el: 'dur', an: 'salla', ten: '#c3dc7c' },
+    kork: { goz: 'firla', kas: [-24, -34], agiz: 'tak', el: 'panik', an: 'titre', ek: 'ter' },
+    kizgin: { goz: 'kizgin', kas: [28, 16], agiz: 'hirla', el: 'yumruk', an: 'titre', ten: '#ff8a6b', ek: 'buhar' },
+    yanik: { goz: 'spiral', kas: null, agiz: 'dis', el: 'tezgah', an: 'salla', kul: 1, ek: 'duman' },
   };
-  let mood = 'bos', back = 0, idle = 0, on = false, want = 0, stars = 0;
+  const EL = {
+    tezgah: [[52, 446, -8, 'a'], [308, 446, 8, 'a']], cene: [[52, 446, -8, 'a'], [262, 372, -18, 'y']], parmak: [[52, 446, -8, 'a'], [330, 318, 10, 'p']], yanak: [[66, 316, 24, 'a'], [294, 316, -24, 'a']],
+    yukari: [[6, 236, -26, 'a'], [354, 236, 26, 'a']], panik: [[0, 130, -24, 'a'], [360, 130, 24, 'a']], dur: [[40, 446, -8, 'a'], [338, 300, 12, 'a']], yumruk: [[26, 330, -10, 'y'], [334, 330, 10, 'y']],
+  };
+  let mood = 'bos', back = 0, idle = 0, on = false, want = 0, bozuk = 0, fin = false;
 
-  function drawHoca() {
-    const f = FACE[mood], ten = f.ten || '#ffc79a', kul = f.kul, p = f.p || 11, sac = kul ? '#8a4a24' : '#ff7a1f';
-    const eye = (x) => `<g><circle cx="${x}" cy="196" r="41" fill="#fff" class="s"/><g class="pupil"><circle cx="${x}" cy="196" r="${p}" fill="${K}"/><circle cx="${x + p * 0.35}" cy="${196 - p * 0.35}" r="${p * 0.3}" fill="#fff"/></g><g clip-path="url(#g${x})"><rect class="lid" x="${x - 44}" y="152" width="88" height="${88 * f.lid}" fill="${ten}"/>${f.lid ? `<path class="lid" d="M${x - 44} ${152 + 88 * f.lid}h88" stroke="${K}" stroke-width="6"/>` : ''}<rect class="blink" x="${x - 44}" y="152" width="88" height="90" fill="${ten}"/></g><circle cx="${x}" cy="196" r="41" fill="none" class="s"/>${kul ? `<path d="M${x - 28} 178l18 12-8 12 20 8" class="t" fill="none"/>` : ''}</g>`;
-    const brow = (x, s) => `<path transform="translate(${x} ${140 + f.kas[1]}) rotate(${s * f.kas[0]})" d="M-34 6Q-30 -12 0 -12T34 4Q20 12 0 8T-34 6Z" fill="${sac}" class="s"/>`;
-    // normalde yanlardan fırlayan kıvırcık tutamlar; patlamadan sonra dimdik
-    const hair = kul
-      ? '<path d="M92 150L52 92L98 112L88 40L128 92L142 14L170 82L196 6L212 84L254 26L250 100L302 74L268 152Z"/>'
-      : '<path d="M92 210Q52 226 46 194Q14 186 32 156Q14 126 48 118Q56 86 88 100Q106 104 104 128Z"/><path d="M266 210Q308 228 314 194Q346 186 328 156Q346 126 312 118Q304 86 272 100Q252 104 256 128Z"/><path d="M168 74Q150 34 184 22Q172 40 192 44Q214 46 200 74Z"/>';
-    const el = (x, s) => f.el
-      ? `<g transform="translate(${x} 262) scale(${s} 1)"><path d="M-30 100Q-34 40 -20 18Q-16 -18 -4 -16Q4 -14 2 4Q6 -26 18 -22Q28 -18 22 6Q30 -16 40 -8Q46 0 34 24Q28 60 26 104Z" fill="#ffd21f" class="s"/></g>`
-      : `<g transform="translate(${x} 432) scale(${s} 1)"><path d="M-42 34Q-46 -2 -18 -8Q-8 -20 4 -10Q14 -20 24 -8Q36 -12 40 4Q46 20 40 34Z" fill="#ffd21f" class="s"/><path d="M-6 -4V12M10 -6V12M25 -2V13" class="t"/></g>`;
-    $('hoca').innerHTML = `<defs><clipPath id="g136"><circle cx="136" cy="196" r="40"/></clipPath><clipPath id="g226"><circle cx="226" cy="196" r="40"/></clipPath></defs>
-      <path d="M22 480Q20 392 104 366L180 392L256 366Q340 392 338 480Z" fill="${kul ? '#b9b2bd' : '#fff'}" class="s"/><path d="M130 356L180 480L230 356Z" fill="#17a596" class="s"/>
-      <path d="M112 362L128 350L172 480H128L98 430L118 420Z" fill="${kul ? '#cfc8d2' : '#eef3f6'}" class="s"/><path d="M248 362L232 350L188 480H232L262 430L242 420Z" fill="${kul ? '#cfc8d2' : '#eef3f6'}" class="s"/>
-      <path d="M280 424h36v34h-36z" fill="none" class="t"/><path d="M288 424v-18M298 424v-24" stroke="#e8523a" stroke-width="6"/>
-      <g class="kafa"><g fill="${sac}" class="s">${hair}</g>
-        <path d="M92 214Q66 194 64 222Q66 250 98 246M268 214Q294 194 296 222Q294 250 262 246" fill="${ten}" class="s"/>
-        <path d="M92 176Q86 76 180 72Q274 76 268 176Q272 236 262 292Q250 372 180 374Q110 372 98 292Q88 236 92 176Z" fill="${ten}" class="s"/>
-        ${kul ? '' : '<path d="M262 130Q276 236 250 306Q236 354 196 368Q246 368 260 292Q272 236 266 176Z" fill="#e8955f" opacity=".55"/>'}
-        ${kul ? '<g fill="#6d6677" opacity=".85"><path d="M112 118l14-20 18 8 16-16 10 22 22 2-14 16-26-2-16 12-8-14z"/><path d="M232 262l18-8 6 16-4 26-14 8 2-16-14-6z"/><path d="M104 268l16-6 8 14 12 2-10 14-16 2z"/><path d="M196 346l16-8 14 6-12 14-18 2z"/><path d="M206 96l14 4 10 14-16 2z"/></g>' : ''}${M[f.agiz]}${eye(136)}${eye(226)}<path d="M177 190Q181 184 185 190" class="s" fill="none"/>${kul ? '' : brow(134, 1) + brow(228, -1)}
-        <path d="M160 238Q152 272 182 274Q212 272 202 238Q194 216 181 216Q168 216 160 238Z" fill="#ff9d77" class="s"/><ellipse cx="173" cy="240" rx="6" ry="9" fill="#fff" opacity=".55"/>
-        ${kul ? '<g fill="#8d8594" class="duman"><circle cx="120" cy="30" r="13"/><circle cx="216" cy="14" r="16"/><circle cx="262" cy="42" r="10"/></g>' : ''}
-      </g>${el(f.el ? 84 : 84, 1)}${el(f.el ? 276 : 276, -1)}`;
+  function agiz(t, c) {
+    const Y = 312, dis = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#fff" class="t"/>`;
+    switch (t) {
+      case 'yamuk': return `<path d="M112 ${Y - 4}Q176 ${Y + 34} 250 ${Y - 24}Q258 ${Y - 32} 262 ${Y - 22}" class="l"/>${dis(150, Y + 8, 20, 24)}`;
+      case 'duz': return `<path d="M124 ${Y + 6}Q180 ${Y - 8} 240 ${Y + 8}" class="l"/><path d="M130 ${Y + 28}Q180 ${Y + 18} 226 ${Y + 28}" class="t" fill="none"/>`;
+      case 'salya': return `<ellipse cx="196" cy="${Y + 6}" rx="26" ry="18" fill="#7a1b2e" class="s"/><path class="salya" d="M214 ${Y + 16}Q232 ${Y + 46} 222 ${Y + 58}Q206 ${Y + 58} 206 ${Y + 20}Z" fill="#a9e4ff" stroke="${K}" stroke-width="4"/>`;
+      case 'sirit': return `<path d="M84 ${Y - 26}Q180 ${Y + 12} 276 ${Y - 26}Q280 ${Y + 58} 180 ${Y + 62}Q80 ${Y + 58} 84 ${Y - 26}Z" fill="#7a1b2e" class="s"/><path d="M96 ${Y - 20}Q180 ${Y + 14} 264 ${Y - 20}L260 ${Y + 6}Q180 ${Y + 36} 100 ${Y + 6}Z" fill="#fff" class="t"/><path d="M130 ${Y - 9}v28M160 ${Y - 3}v28M200 ${Y - 3}v28M230 ${Y - 9}v28" class="t"/><path d="M160 ${Y - 2}L200 ${Y - 2}L196 ${Y + 24}L164 ${Y + 24}Z" fill="#7a1b2e" class="t"/><path d="M132 ${Y + 50}Q180 ${Y + 26} 230 ${Y + 50}Q180 ${Y + 68} 132 ${Y + 50}Z" fill="#ff7d92"/>`;
+      case 'dus': return `<path d="M122 ${Y - 8}Q180 ${Y - 34} 238 ${Y - 8}Q252 ${Y + 40 + c} 180 ${Y + 44 + c}Q108 ${Y + 40 + c} 122 ${Y - 8}Z" fill="#7a1b2e" class="s"/>${dis(156, Y - 16, 22, 24)}${dis(181, Y - 16, 22, 24)}<path d="M132 ${Y + 20 + c}Q180 ${Y - 14 + c} 228 ${Y + 20 + c}Q212 ${Y + 38 + c} 180 ${Y + 38 + c}Q148 ${Y + 38 + c} 132 ${Y + 20 + c}Z" fill="#ff7d92" class="t"/>`;
+      case 'dil': return `<path d="M96 ${Y + 14}Q120 ${Y - 18} 144 ${Y + 6}T194 ${Y + 6}T260 ${Y - 8}" class="l"/><path class="dil" d="M178 ${Y + 8}Q170 ${Y + 78} 194 ${Y + 102}Q230 ${Y + 100} 226 ${Y + 2}Z" fill="#ff7d92" class="s"/><path d="M200 ${Y + 12}Q198 ${Y + 50} 204 ${Y + 74}" class="t" fill="none"/>`.replace('class="dil" ', '');
+      case 'tak': return `<g><rect x="94" y="${Y - 24}" width="172" height="58" rx="22" fill="#fff" class="s"/><path d="M96 ${Y + 5}L118 ${Y - 3}L140 ${Y + 11}L162 ${Y - 3}L184 ${Y + 11}L206 ${Y - 3}L228 ${Y + 11}L264 ${Y + 1}M124 ${Y - 22}v54M152 ${Y - 22}v54M180 ${Y - 22}v54M208 ${Y - 22}v54M236 ${Y - 22}v54" class="t" fill="none"/></g>`;
+      case 'hirla': return `<path d="M88 ${Y + 32}Q180 ${Y - 52} 272 ${Y + 32}Q180 ${Y + 14} 88 ${Y + 32}Z" fill="#fff" class="s"/><path d="M126 ${Y + 2}v18M154 ${Y - 8}v24M180 ${Y - 10}v24M206 ${Y - 8}v24M234 ${Y + 2}v18" class="t"/>`;
+      default: return `<path d="M96 ${Y}Q180 ${Y + 20} 264 ${Y - 6}L258 ${Y + 28}Q180 ${Y + 48} 102 ${Y + 32}Z" fill="#7a1b2e" class="s"/>${dis(118, Y + 7, 24, 22)}${dis(206, Y + 8, 26, 18)}${dis(168, Y + 22, 18, 16)}`;
+    }
   }
-  function say(t) { const b = $('bubble'); b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
-  const any = (a) => a[Math.floor(Math.random() * a.length)];
-  function act(m, lines, sec = 4) { if (mood !== m) { mood = m; drawHoca(); } say(any(lines)); idle = 0; clearTimeout(back); back = setTimeout(rest, sec * 1000); }
-  function rest() { mood = 'bos'; drawHoca(); say(WANT[want % WANT.length][1]); }
+  const star = (x, y, R) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, r = i % 2 ? R * 0.45 : R; d += (i ? 'L' : 'M') + (x + r * Math.cos(a)).toFixed(1) + ' ' + (y + r * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+  function goz(t, x, y, r, i, ten) {
+    const cam = (rr, ic) => `<circle cx="${x}" cy="${y}" r="${rr}" fill="#fff" class="s"/>${ic}`;
+    const beb = (p) => `<g class="pupil"><circle cx="${x}" cy="${y}" r="${p}" fill="${K}"/><circle cx="${x + p * 0.35}" cy="${y - p * 0.35}" r="${p * 0.32}" fill="#fff"/></g>`;
+    const kapak = (o, eg = 0) => `<g clip-path="url(#g${i})"><g transform="rotate(${eg} ${x} ${y})"><rect x="${x - r * 1.5}" y="${y - r * 1.6}" width="${r * 3}" height="${r * (0.6 + 2 * o)}" fill="${ten}"/><path d="M${x - r * 1.5} ${y - r + 2 * r * o}h${r * 3}" stroke="${K}" stroke-width="7"/></g></g><circle cx="${x}" cy="${y}" r="${r}" fill="none" class="s"/>`;
+    const kirp = `<g clip-path="url(#g${i})"><rect class="blink" style="transform-origin:0 ${y - r}px" x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" fill="${ten}"/></g><circle cx="${x}" cy="${y}" r="${r}" fill="none" class="s"/>`;
+    switch (t) {
+      case 'yarim': return cam(r, beb(r * 0.3)) + kapak(i ? 0.5 : 0.26, i ? 4 : -4) + kirp;
+      case 'bezgin': return cam(r, beb(r * 0.26)) + kapak(0.62) + `<path d="M${x - r * 0.7} ${y + r + 10}Q${x} ${y + r + 24} ${x + r * 0.7} ${y + r + 10}" class="t" fill="none"/>`;
+      case 'kapali': return `<circle cx="${x}" cy="${y}" r="${r}" fill="${ten}" class="s"/><path d="M${x - r * 0.6} ${y + 4}Q${x} ${y + r * 0.6} ${x + r * 0.6} ${y + 4}" class="l"/>`;
+      case 'acik': return cam(r * 1.06, beb(r * 0.36)) + kirp.replaceAll(`r="${r}"`, `r="${r * 1.06}"`);
+      case 'yildiz': return `<circle cx="${x}" cy="${y}" r="${r * 1.1}" fill="#fff" class="s"/><g class="don"><path d="${star(x, y, r * 0.86)}" fill="#ffc81f" class="t"/></g>`;
+      case 'firla': return `<g class="firla">${cam(r * 1.42, `<path d="M${x - r * 1.3} ${y - 8}l${r * 0.45} 6l${r * 0.1} 12M${x + r * 1.3} ${y + 10}l-${r * 0.45} -4l-${r * 0.12} 10M${x - 4} ${y + r * 1.35}l4 -${r * 0.4}" stroke="#e8453c" stroke-width="3" fill="none"/>` + beb(r * 0.17))}</g>`;
+      case 'kisik': return cam(r, beb(r * 0.28)) + kapak(0.46, i ? -14 : 14) + `<path d="M${x - r * 0.8} ${y + r * 0.55}Q${x} ${y + r * 0.2} ${x + r * 0.8} ${y + r * 0.55}" class="t" fill="none"/>`;
+      case 'kizgin': return cam(r, beb(r * 0.22)) + kapak(0.34, i ? -22 : 22);
+      default: { let d = `M${x} ${y}`; for (let a = 0.4; a < 15; a += 0.4) { const q = (r * 0.78 * a) / 15; d += `L${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; } return cam(r, `<g class="don"><path d="${d}" class="t" fill="none"/></g>`) + (i ? `<path d="M${x - 26} ${y - 24}l16 14-8 10 24 10" class="t" fill="none"/>` : ''); }
+    }
+  }
+  const eldiven = ([x, y, rot, tip], sol) => {
+    const g = tip === 'a' ? '<path d="M-24 34Q-34 8 -46 -6Q-50 -20 -36 -20Q-26 -16 -20 -4L-24 -42Q-22 -56 -10 -52Q-4 -48 -4 -14L2 -52Q8 -64 18 -56Q22 -50 14 -12L28 -40Q38 -50 44 -38Q46 -30 32 0Q34 20 26 36Z" fill="#ffd21f" class="s"/>'
+      : tip === 'p' ? '<path d="M-30 -8Q-34 30 -8 32H22Q36 32 34 14Q40 4 32 -6Q34 -20 16 -20H2Q12 -50 2 -62Q-14 -66 -14 -46Q-14 -26 -30 -8Z" fill="#ffd21f" class="s"/><path d="M8 -4H30M8 14H32" class="t"/>'
+        : '<path d="M-32 -4Q-36 30 -8 34H20Q36 32 34 8Q38 -26 14 -28H-14Q-32 -26 -32 -4Z" fill="#ffd21f" class="s"/><path d="M-12 -26V-4M4 -27V-4M20 -24V-4" class="t"/>';
+    return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${sol ? 1 : -1} 1)"><g class="${tip === 'a' && y < 260 ? 'salin' : ''}">${g}<path d="M-28 34Q0 44 30 34V46Q0 56 -28 46Z" fill="#ffb300" class="t"/></g></g>`;
+  };
+  const kol = (x0, [x, y], sol) => { const d = `M${x0} 424Q${sol ? Math.min(x - 10, 60) : Math.max(x + 10, 300)} ${y > 400 ? 470 : 430} ${x} ${Math.min(y + 44, 450)}`; return `<path d="${d}" fill="none" stroke="${K}" stroke-width="38" stroke-linecap="round"/><path d="${d}" fill="none" stroke="var(--onluk)" stroke-width="26" stroke-linecap="round"/>`; };
+  function drawHoca() {
+    const f = FACE[mood], ten = f.ten || '#ffc79a', kul = f.kul, c = f.cene || 0, sac = kul ? '#8a4a24' : '#ff7a1f', [L, R] = EL[f.el], ust = L[1] < 400 || R[1] < 400;
+    const hair = kul
+      ? '<path d="M100 150L34 118L84 104L30 40L104 70L98 -14L142 46L170 -36L192 44L240 -20L238 60L318 18L276 96L334 118L258 152Z"/>'
+      : '<path d="M108 178Q62 206 48 172Q8 176 20 138Q-14 118 18 92Q12 52 54 60Q74 28 104 62Q124 84 114 122Z"/><path d="M254 178Q300 206 314 172Q354 176 342 138Q376 118 344 92Q350 52 308 60Q288 28 258 62Q238 84 248 122Z"/><path d="M166 66Q134 26 168 4Q160 26 184 20Q178 2 206 -4Q196 14 214 24Q226 44 198 66Z"/>';
+    const kas = (x, y, s) => f.kas ? `<path class="kas" transform="translate(${x} ${y + f.kas[1]}) rotate(${s * f.kas[0]})" d="M-46 10Q-42 -14 -22 -8Q-10 -24 4 -12Q20 -24 28 -8Q48 -10 44 10Q20 18 0 10T-46 10Z" fill="${sac}" class="s"/>`.replace('class="kas" ', '') : '';
+    const ek = { zzz: '<g class="zzz" fill="#fff" stroke="' + K + '" stroke-width="5" paint-order="stroke" font-family="Baloo 2,sans-serif" font-weight="800"><text x="276" y="70" font-size="44">Z</text><text x="312" y="26" font-size="60">Z</text></g><circle class="balon" cx="150" cy="270" r="26" fill="#d6f4ff" opacity=".85" stroke="' + K + '" stroke-width="4"/>',
+      pirilti: [[18, 40, 22], [338, 24, 28], [350, 210, 18], [6, 200, 16]].map((s) => `<path class="pir" d="${star(...s)}" fill="#ffe45c" stroke="${K}" stroke-width="4"/>`).join(''),
+      ter: [[60, 60], [300, 54], [32, 220], [330, 226]].map(([x, y]) => `<path class="ter" d="M${x} ${y}q16 24 0 32q-16 -8 0 -32z" fill="#8fdcff" stroke="${K}" stroke-width="4"/>`).join(''),
+      buhar: `<g class="buhar" fill="#fff" stroke="${K}" stroke-width="4"><circle cx="36" cy="176" r="16"/><circle cx="10" cy="160" r="22"/><circle cx="326" cy="176" r="16"/><circle cx="352" cy="160" r="22"/></g>`,
+      duman: '<g fill="#8d8594" class="duman"><circle cx="110" cy="-6" r="17"/><circle cx="188" cy="-34" r="22"/><circle cx="262" cy="-2" r="14"/></g>' }[f.ek] || '';
+    const kafa = `<path d="M92 372Q180 ${400 + c * 0.7} 268 372L262 330H98Z" fill="${K}" opacity="0"/>
+      <g fill="${sac}" class="s">${hair}</g>
+      <path d="M108 172Q64 142 58 184Q60 224 100 216M252 172Q296 142 302 184Q300 224 260 216" fill="${ten}" class="s"/><path d="M80 180q10 4 8 18M280 180q-10 4 -8 18" class="t" fill="none"/>
+      <path d="M108 142Q104 52 180 50Q256 52 252 142Q254 196 280 236Q318 ${312 + c * 0.6} 266 ${352 + c}Q222 ${384 + c} 180 ${372 + c}Q138 ${384 + c} 94 ${352 + c}Q42 ${312 + c * 0.6} 80 236Q106 196 108 142Z" fill="${ten}" class="s"/>
+      <path d="M172 ${364 + c}Q180 ${352 + c} 188 ${364 + c}" class="t" fill="none"/>
+      ${kul ? '<g fill="#6d6677" opacity=".85"><path d="M120 96l16-22 22 6 18-16 12 22 24 0-14 18-28-2-18 14-10-14z"/><path d="M250 246l22-10 14 22-4 30-18 10 0-22-16-8z"/><path d="M78 268l20-8 8 18 14 2-12 18-20 2z"/><path d="M196 356l18-10 18 6-14 14-20 4z"/></g>' : `<g fill="${ten === '#ffc79a' ? '#ff9f7d' : ten}" opacity=".7"><ellipse cx="86" cy="284" rx="17" ry="12"/><ellipse cx="276" cy="284" rx="17" ry="12"/></g><g fill="#c97f52"><circle cx="112" cy="${352 + c}" r="2.5"/><circle cx="130" cy="${360 + c}" r="2.5"/><circle cx="230" cy="${360 + c}" r="2.5"/><circle cx="248" cy="${352 + c}" r="2.5"/></g>`}
+      <g class="agiz">${agiz(f.agiz, c)}</g>
+      ${goz(f.goz, 134, 160, 48, 0, ten)}${goz(f.goz, 230, 168, 37, 1, ten)}
+      <g class="burun"><path d="M172 176Q152 214 150 244Q150 288 186 288Q224 288 222 246Q218 212 196 176Q184 164 172 176Z" fill="${ten === '#ffc79a' ? '#ff9d77' : ten}" class="s"/><ellipse cx="174" cy="242" rx="8" ry="14" fill="#fff" opacity=".55"/><path d="M168 278q6 -8 14 -2M194 277q8 -6 14 2" class="t" fill="none"/></g>
+      ${kas(132, 96, 1)}${kas(232, 112, -1)}`;
+    $('hoca').innerHTML = `<defs><clipPath id="g0"><circle cx="134" cy="160" r="${f.goz === 'acik' ? 50 : 47}"/></clipPath><clipPath id="g1"><circle cx="230" cy="168" r="${f.goz === 'acik' ? 38 : 36}"/></clipPath></defs>
+      <g class="govde" style="--onluk:${kul ? '#b9b2bd' : '#fff'}">
+        <path d="M84 490Q86 396 142 384H218Q274 396 276 490Z" fill="var(--onluk)" class="s"/><path d="M148 384L180 470L212 384Z" fill="#17a596" class="s"/><path d="M172 392h16l8 62-16 22-16-22z" fill="#e8523a" class="s"/>
+        ${ust ? '' : kol(108, L, 1) + kol(252, R, 0)}
+        <g class="kafa an-${f.an}">${kafa}${ek}</g>
+        ${ust ? kol(108, L, 1) + kol(252, R, 0) : ''}${eldiven(L, 1)}${eldiven(R, 0)}
+      </g>`;
+    const s = $('hoca'); s.classList.remove('gir'); void s.getBoundingClientRect(); s.classList.add('gir');
+  }
+  let sus = 0;
+  function say(t) {
+    const b = $('bubble'); b.textContent = t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+    const hece = (t.match(/[aeıioöuüâî]/gi) || []).length;
+    $('hoca').classList.add('konusuyor'); clearTimeout(sus); sus = setTimeout(() => $('hoca').classList.remove('konusuyor'), Math.min(hece, 16) * 105);
+    if (on) Ses.konus(hece, { kork: 1.9, sasir: 1.7, uyku: 0.55, kizgin: 0.75, yanik: 0.7, altin: 1.5 }[mood] || 1);
+  }
+  let son = '';
+  const any = (a) => { const b = a.filter((x) => x !== son); son = (b.length ? b : a)[Math.floor(Math.random() * (b.length || a.length))]; return son; };
+  function act(m, lines, sec = 4.5) { mood = m; drawHoca(); say(any(lines)); idle = 0; clearTimeout(back); back = setTimeout(rest, sec * 1000); }
+  function rest() { mood = 'bos'; drawHoca(); say(WANT[want][1]); }
 
   // İstekler: tamamlayan olay, cümle
   const WANT = [
-    [(t) => t === 'tasma' || t === 'kopuk', 'Köpürt şunu.'],
-    [(t, d) => t === 'cokelek' && d === 'PbI2', 'Altın sarısı bir şey istiyorum.'],
-    [(t, d) => t === 'cokelek' && d === 'CuOH2', 'Dibine mavi çöktür.'],
-    [(t, d) => t === 'lahana' && d < 3, 'Lahana suyunu kırmızı yap.'],
-    [(t, d) => t === 'kaplama' && d === 'Cu', 'Bir metali bakırla kapla.'],
-    [(t, d) => t === 'lahana' && d > 9.5 && d < 12.7, 'Şimdi de lahanayı yeşil yap.'],
-    [(t, d) => t === 'patlama' && d === 'pat', 'Metalle gaz çıkar, kibriti çak.'],
-    [(t, d) => t === 'patlama' && d === 'bum', 'Sodyuma sakın dokunma.'],
+    [(t) => t === 'tasma' || t === 'kopuk', 'Köpürt şunu! Köpük istiyorum, KÖPÜK!'],
+    [(t, d) => t === 'cokelek' && d === 'PbI2', 'Bana altın sarısı bir şey yap. Kirayı ödeyeceğim.'],
+    [(t, d) => t === 'cokelek' && d === 'CuOH2', 'Dibine mavi çöktür. Mavi olmazsa ağlarım.'],
+    [(t, d) => t === 'lahana' && d < 3, 'Lahana suyunu kırmızı yap. Lahana hazır, ben hazırım.'],
+    [(t, d) => t === 'cokelek' && SOLIDS[d].renk === 'Beyaz', 'Ayran gibi bembeyaz bir şey istiyorum. İçmeyeceğim, söz.'],
+    [(t, d) => t === 'kaplama' && d === 'Cu', 'Bir metali bakırla kapla. Anneme bilezik lazım.'],
+    [(t, d) => t === 'lahana' && d > 9.5 && d < 12.7, 'Lahana suyunu yeşil yap. Marslı misafirim var.'],
+    [(t) => t === 'notr', 'Asitle bazı barıştır. Üç gündür küsler!'],
+    [(t) => t === 'sondu', 'Kibriti üflemeden söndür. Üfleyen kaybeder.'],
+    [(t, d) => t === 'patlama' && d === 'pat', 'Asitle metalden gaz çıkar, kibriti çak. Ben şöyle saklanayım.'],
+    [(t, d) => t === 'patlama' && d === 'bum', 'Sodyuma SAKIN dokunma. Suya hele HİÇ atma. Duydun mu? HİÇ!'],
   ];
   const SAY = {
-    ilk: ['bos', ['E, sonra?', 'Güzel. Tek başına sıkıcı.', 'Devam et, bakıyorum.']],
-    yok: ['sikildi', ['Hiçbir şey olmadı.', 'Çorba yaptın.', 'Uykum geldi.', 'Annem de böyle karıştırırdı.']],
-    kopuk: ['sasir', ['Gıdıklanıyor bu!', 'Gazoz mu bu?']],
-    tasma: ['kork', ['Taşıyor! Taşıyor!', 'Tezgâhı yeni sildim!', 'Köpük banyosu istemedim!']],
-    isindi: ['sasir', ['Ooo, ısındı bu.', 'Çay demleyelim mi?']],
-    notr: ['mutlu', ['Barıştılar.', 'Asit bitti, baz bitti. Tuzlu su kaldı.']],
-    cozundu: ['sasir', ['Nereye gitti o?', 'Vay, yok oldu.']],
-    kaplama: ['mutlu', ['Metal kılık değiştirdi!', 'Kuyumcu musun sen?']],
-    hidrojen: ['sasir', ['Hidrojen çıkıyor. Kibrit nerede?', 'Fokur fokur. Adımı söylüyor.']],
-    metalyok: ['sikildi', ['Metal banyo yapıyor. O kadar.', 'Kaşık koymuş gibi oldun.']],
-    kuru: ['kizgin', ['Su yok. Şükür.', 'Bırak onu yerine.']],
-    kibrit: ['sikildi', ['Doğum günüm değil.', 'Yandı, söndü, bitti.']],
-    sondu: ['sasir', ['Kibriti karbondioksit söndürdü!', 'Bedava yangın tüpü.']],
-    dolu: ['kizgin', ['Doldu! Dur!', 'Kova mı bu?']],
-    yeni: ['kizgin', ['Yeni beher. Harçlığından kestim.', 'Buna dokunma, son beher.']],
+    ilk: ['bos', ['Eee? Bu kadar mı? Alkışlayayım mı?', 'Tek malzemeli tarif. Büyük şef!', 'Nefesimi tuttum. Çabuk ol, morarıyorum.']],
+    yok: ['sikildi', ['Hiçbir şey olmadı. HİÇ. BİR. ŞEY.', 'Tebrikler, dünyanın en pahalı çorbası!', 'Boya kuruması izlesem daha heyecanlıydı.', 'Babaannem uykusunda daha iyi karıştırır.']],
+    su: ['sikildi', ['Suya su kattın. Nobel yolda!', 'Su mu? SU MU? Ben de deney sandım!']],
+    kopuk: ['sasir', ['Burnuma kaçtı! Hapşu geliyor, HAP...', 'Kaynıyor! Makarna atın!']],
+    tasma: ['kork', ['TAŞIYOR! Gemiyi terk edin!', 'Köpük canavarı! Önce kravatımı yiyecek!', 'Paspas! Kova! ANNEEE!']],
+    isindi: ['sasir', ['Yandı yandı yandı! Üstünde yumurta pişer!', 'Beher ateşlendi! Doktor çağırın!']],
+    notr: ['mutlu', ['Barıştılar! Düğün var, takılar bende!', 'Asit bitti, baz bitti. Kaldı tuzlu su. Turşu kuralım!']],
+    cozundu: ['sasir', ['Yok oldu! Beherde kara delik var!', 'Nereye gitti? Cebime mi girdi?']],
+    kaplama: ['altin', ['Metal kostüm giydi! Maskeli balo!', 'Kuyumcu açıyoruz! Ortağız, yüzde doksan benim!']],
+    hidrojen: ['sasir', ['Fokur fokur! Benim adımı sayıklıyor!', 'Hidrojen çıkıyor! Kibriti kim sakladı?']],
+    metalyok: ['sikildi', ['Metal jakuziye girdi. Havlu da ister şimdi.', 'Çaya kaşık attın. Bravo, evladım. Bravo.']],
+    kuru: ['kizgin', ['Su yokmuş. Ömrümden on yıl gitti!', 'Bırak onu! Yavaşça! Göz teması kurma!']],
+    kibrit: ['sikildi', ['Doğum günüm mü? Pasta nerede?', 'Yandı, söndü. Benim futbol kariyerim gibi.']],
+    sondu: ['sasir', ['Kibriti karbondioksit boğdu! Katil gaz!', 'Görünmez itfaiyeci! Alkış!']],
+    dolu: ['kizgin', ['DOLDU! Bu beher, yüzme havuzu değil!', 'Yeter! Beherin de bir gururu var!']],
+    bosalt: ['bos', ['Lavabo ağladı ama tertemiz.', 'Balıklardan ben özür dilerim.']],
+    yeni: ['kizgin', ['Yeni beher. Buna adını koydum: Cemil. CEMİL\'E DOKUNMA!', 'Bu beheri maaşımdan kestiler. Maaşım bir beher.']],
+    durt: ['kizgin', ['Elleme! Gıdıklanıyorum!', 'Burnum düğme değil!', 'Bir daha dürtersen asistanım olursun. Maaş yok!']],
   };
-  const COLOR = { PbI2: ['mutlu', ['Altın! Zengin olduk!', 'Altın değilmiş. Olsun.']], CuOH2: ['mutlu', ['Mavi jöle! Yeme.', 'Şirin ezmesi gibi.']], Ag2O: ['igrenc', ['Bu renk hoşuma gitmedi.', 'Iyy, çamur.']], CuI: ['igrenc', ['Kanalizasyon mu bu?', 'Kokusu bana kadar geldi.']], Cu2OH2CO3: ['mutlu', ['Heykel yeşili!', 'Özgürlük Heykeli eridi mi?']], AgI: ['igrenc', ['Muhallebi bozulmuş.']] };
-  const BUM = { bum: ['Demiştim.', 'Kaşlarım nerede?', 'Kulağım çınlıyor. Efendim?', 'Müdüre sen anlatırsın.'], pat: ['Bıyığım olsa yanardı!', 'Bir daha! Yok, yapma.'] };
+  const COLOR = {
+    PbI2: ['altin', ['ALTIN! Zengin olduk! Yat alıyorum!', 'Altın yağıyor! Şemsiyeyi ters tut!']], CuOH2: ['mutlu', ['Mavi jöle! Kaşığım nerede? Şaka, YEME!', 'Şirinler hamamı burası!']], Ag2O: ['igrenc', ['Öğk! Bataklık yaptın! Timsah çıkacak!', 'Iyy! Çoraplarımın suyu bu!']],
+    CuI: ['igrenc', ['Lağım patladı! Burun kıllarım istifa etti!']], Cu2OH2CO3: ['mutlu', ['Heykel yeşili! Yanında dur, güvercin konsun.']], AgI: ['igrenc', ['Muhallebi bozulmuş! Üç yıl önce!']],
+    beyaz: ['igrenc', ['Süt kesildi! İnek dava açacak!', 'Kar yağdı! Okullar tatil!', 'Yoğurt oldu! Kaymağı benim!']],
+  };
+  const BUM = {
+    bum: [() => 'Demiştim. DEMİŞTİM! Kaşlarımı gören var mı?', () => 'Kulağım çınlıyor! Alo? Anne sen misin?', () => 'Uçtum! Aşağıda evi gördüm, ocak açık kalmış!', () => `Kırılan beher: ${bozuk}. Kalan akıl: sıfır!`],
+    pat: [() => 'Bıyığım olsa yanardı! Yok, çok şükür!', () => 'Kalbim durdu! Tamam, geri geldi.'],
+  };
 
   function react(t, d) {
-    if (!on) return;
-    if (t === 'yeni' && mood === 'yanik') { setTimeout(() => on && act(...SAY.yeni), 1800); return; }
-    if (t === 'patlama') act('yanik', BUM[d], 6);
-    else if (t === 'cokelek') act(...(COLOR[d] || ['igrenc', ['Süt mü kesildi?', 'Ayran olmuş.', 'Dibe kar yağdı.']]));
-    else if (t === 'lahana') { const [f] = WANT[want % WANT.length]; if (!f(t, d)) return; }
+    if (!on || fin) return;
+    const ok = WANT[want][0](t, d);
+    if (t === 'yeni') { if (mood === 'yanik') setTimeout(() => on && !fin && act(...SAY.yeni, 5), 2600); return; }
+    if (t === 'patlama') {
+      const g = $('game'); g.classList.remove('sars', 'ucur'); void g.offsetWidth; g.classList.add('sars'); setTimeout(() => g.classList.remove('sars'), 900);
+      if (d === 'bum') {
+        bozuk++; g.classList.add('ucur'); setTimeout(() => g.classList.remove('ucur'), 1700);
+        mood = 'kork'; drawHoca(); say('AAAAAAAA!'); clearTimeout(back); setTimeout(Ses.uc, 0);
+        setTimeout(() => { if (on) act('yanik', BUM.bum.map((l) => l()), 6); }, 1000);
+      } else act('yanik', BUM.pat.map((l) => l()), 5);
+    } else if (t === 'cokelek') act(...(COLOR[d] || COLOR.beyaz));
+    else if (t === 'lahana') { if (ok) act('mutlu', d < 7 ? ['Kıpkırmızı! Lahana utandı!'] : ['Yemyeşil! Marslılar bayılacak!']); }
+    else if (t === 'yok' && d === 'su') act(...SAY.su);
     else if (SAY[t]) act(...SAY[t]);
-    if (WANT[want % WANT.length][0](t, d)) {
-      want++; stars++; try { localStorage.setItem('kimya-istek', want); } catch (e) { }
-      if (t === 'lahana') act('mutlu', ['İşte bu!', 'Salata değil, bilim!']);
-      drawStars();
+    if (ok) {
+      want++; const bitti = want === WANT.length; drawStars();
+      if (bitti) { fin = true; want = 0; setTimeout(final, 6200); }
+      try { localStorage.setItem('kimya-istek2', want); } catch (e) { }
     }
   }
-  const drawStars = () => { $('stars').innerHTML = WANT.map((_, i) => `<i class="${i < Math.min(want, WANT.length) ? 'on' : ''}"></i>`).join(''); };
+  function final() {
+    fin = false; if (!on) { drawStars(); return; }
+    act('altin', ['BÜTÜN YILDIZLAR! Diplomanı peçeteye yazdım!', 'BİTİRDİN! Laboratuvar senin! Borçları da!'], 8); Ses.zafer();
+    const r = ['#ffe45c', '#e8523a', '#2f8fe0', '#ff7a1f', '#fff', '#b04fb8'], k = document.createElement('div'); k.className = 'konfeti';
+    k.innerHTML = Array.from({ length: calm ? 0 : 90 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${r[i % 6]};animation-delay:${(Math.random() * 1.6).toFixed(2)}s;--d:${(Math.random() * 160 - 80).toFixed(0)}px"></i>`).join('');
+    $('game').append(k); setTimeout(() => { k.remove(); drawStars(); }, 6000);
+  }
+  const drawStars = () => { $('stars').innerHTML = WANT.map((_, i) => `<i class="${i < want ? 'on' : ''}"></i>`).join(''); };
 
   function start() {
-    try { want = +localStorage.getItem('kimya-istek') || 0; } catch (e) { }
+    try { want = (+localStorage.getItem('kimya-istek2') || 0) % WANT.length; } catch (e) { }
     $('shelves').innerHTML = SHELF.map(bottle).join('');
     $('tools').innerHTML = TOOLS.map(([id, ad, c]) => `<button data-m="${id}"><svg viewBox="0 0 40 40" aria-hidden="true">${id === 'kibrit' ? `<path d="M8 34L27 13" stroke="${K}" stroke-width="9" stroke-linecap="round"/><path d="M8 34L27 13" stroke="#f0c98a" stroke-width="4" stroke-linecap="round"/><circle cx="29" cy="11" r="6" fill="${c}" stroke="${K}" stroke-width="3"/>` : id === 'Na' ? `<path d="M7 27L13 11L28 9L35 22L27 33L13 34Z" fill="${c}" stroke="${K}" stroke-width="3.5" stroke-linejoin="round"/><path d="M14 16l10-2" stroke="#fff" stroke-width="3"/>` : `<path d="M11 6h13l5 28H16z" fill="${c}" stroke="${K}" stroke-width="3.5" stroke-linejoin="round"/><path d="M16 11l3 18" stroke="#fff" stroke-width="3" opacity=".7"/>`}</svg>${ad}</button>`).join('');
-    $('shelves').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; look(-6, -2); if (b.dataset.b === 'lahana') Mix.indicator('lahana'); else { Mix.setAmount(20); Mix.pour(b.dataset.b); Mix.setAmount(10); } };
+    $('shelves').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; look(-12, 4); Ses.lup(); if (b.dataset.b === 'lahana') Mix.indicator('lahana'); else { Mix.setAmount(20); Mix.pour(b.dataset.b); Mix.setAmount(10); } };
     $('tools').onclick = (e) => { const b = e.target.closest('button'); if (b) Mix.tool(b.dataset.m); };
-    $('gclear').onclick = () => { Mix.clear(); if (mood !== 'yanik') act('bos', ['Lavaboya değil! Neyse.', 'Tertemiz.'], 2.5); };
+    $('gclear').onclick = () => { Mix.clear(); if (mood !== 'yanik') act(...SAY.bosalt, 3); };
     const mu = () => { $('mute').textContent = Ses.off ? 'Sesi aç' : 'Sesi kapat'; }; mu(); $('mute').onclick = () => { Ses.toggle(); mu(); };
     addEventListener('pointermove', (e) => { if (!on || calm) return; const r = $('hoca').getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height * 0.42, k = Math.hypot(x, y) || 1; look((x / k) * 15, (y / k) * 13); });
+    $('hoca').onclick = () => { if (fin || mood === 'yanik' || mood === 'kork') return; act(...SAY.durt, 3); };
     Mix.on(react); drawHoca(); drawStars(); rest();
-    if (!calm) setInterval(() => { if (on && !document.hidden && ++idle === 25 && mood === 'bos') act('sikildi', ['Uyudun mu?', 'Ben beklerim. Maaşım işliyor.'], 3); }, 1000);
+    if (!calm) setInterval(() => { if (on && !document.hidden && ++idle === 22 && mood === 'bos') act('uyku', ['Horrr... beş dakika daha anne... horrr...', 'Zzz... patates... sodyum... zzz...'], 9); }, 1000);
   }
   const look = (x, y) => { $('hoca').style.setProperty('--px', x + 'px'); $('hoca').style.setProperty('--py', y + 'px'); };
   function active(v) { if (on === v) return; on = v; clearTimeout(back); if (v) { Mix.clear(); rest(); } }

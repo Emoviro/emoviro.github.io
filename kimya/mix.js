@@ -298,7 +298,7 @@ const Mix = (() => {
   function setScreen(s) { screen = s; }
   function clearAll() { if (broken > 0 || (!st.V && !Object.keys(added).length)) return; save(); reset(); drawInds(); drawLog(); info(); }
   function indicator(i) { if (broken > 0 || inds.includes(i)) return; save(); inds.push(i); log(`${INDICATORS[i].ad} eklendi.`); drawInds(); if (st.V) renk(); else emit('ilk'); }
-  function reset() { st = Chem.empty(); added = {}; inds = []; entries = []; flakes = []; bubbles = []; view.fizz = view.h2 = view.cloud = air = 0; }
+  function reset() { st = Chem.empty(); added = {}; inds = []; entries = []; flakes = []; bubbles = []; view.fizz = view.h2 = view.cloud = view.stream = air = 0; }
   const tool = (m) => (m === 'Na' ? sodium() : m === 'kibrit' ? match() : addMetal(m));
   function ui() {
     const amts = [1, 5, 10, 20];
