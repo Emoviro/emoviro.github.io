@@ -12,11 +12,11 @@ const kure = {
     v: `in vec2 a;uniform mat4 u;uniform float gst,r;out vec3 n;out vec2 k;
 void main(){float b=a.x*6.28318530718,e=(a.y-.5)*3.14159265359;n=vec3(cos(e)*cos(b),cos(e)*sin(b),sin(e));
 k=vec2(a.x+.5,1.-a.y);float s=sin(gst),c=cos(gst);n=vec3(n.x*c-n.y*s,n.x*s+n.y*c,n.z);gl_Position=u*vec4(n*r,1.);}`,
-    f: `in vec3 n;in vec2 k;uniform sampler2D gunduz,gece;uniform vec3 gunes,goz;uniform float binek;out vec4 c;
-void main(){vec3 m=normalize(n);float g=dot(m,gunes);float d=smoothstep(-.12,.2,g);
+    f: `in vec3 n;in vec2 k;uniform sampler2D gunduz,gece;uniform vec3 gunes,goz;uniform float binek,belirgin;uniform vec4 kesit;out vec4 c;
+void main(){vec2 k=k*kesit.xy-kesit.zw;vec3 m=normalize(n);float g=dot(m,gunes);float d=smoothstep(-.12,.2,g);
 vec3 a=pow(texture(gunduz,k).rgb,vec3(.8))*1.12;vec3 b=texture(gece,k).rgb*vec3(1.15,1.,.8)+a*.055;
 vec3 y=mix(b,a*(.45+.55*clamp(g*1.4,0.,1.)),d);
-float w=pow(1.-max(dot(m,normalize(goz-m)),0.),3.);y+=vec3(.25,.5,.85)*w*(binek>0.?.05+.38*d:.12+.55*d);c=vec4(y,1.);}`
+float w=pow(1.-max(dot(m,normalize(goz-m)),0.),3.);y+=vec3(.25,.5,.85)*w*(binek>0.?.05+.38*d:.12+.55*d);c=vec4(y,belirgin);}`
 };
 const hava = {
     v: kure.v,
@@ -64,7 +64,10 @@ export class Sahne {
 
         const X = 128, Y = 64, v = [], d = [];
         for (let y = 0; y <= Y; y++) for (let x = 0; x <= X; x++) v.push(x / X, y / Y);
-        for (let y = 0; y < Y; y++) for (let x = 0; x < X; x++) {
+        // Üçgenler 8x4 karo hâlinde sıralanır ki yakındaki karolar net görüntüyle ayrıca çizilebilsin (0. boylamdan doğuya, kuzeyden güneye).
+        const K = X / 8;
+        for (let s = 0; s < X * Y; s++) {
+            const q = Math.floor(s / (K * K)), x = q % 8 * K + s % K, y = Y - 1 - (Math.floor(q / 8) * K + Math.floor(s / K) % K);
             const a = y * (X + 1) + x, b = a + X + 1;
             d.push(a, a + 1, b, b, a + 1, b + 1);
         }
@@ -91,27 +94,79 @@ export class Sahne {
         this.bCizgi = dizi(null, 3);
         this.cizgiN = 0;
 
+        this.karolar = new Map();
         this.gunduz = this.doku("gorsel/gunduz.webp", [22, 38, 58]);
         this.gece = this.doku("gorsel/gece.webp", [4, 7, 14]);
         gl.enable(gl.BLEND);
     }
 
-    doku(adres, renk) {
+    doku(adres, renk, bitince) {
         const gl = this.gl, t = gl.createTexture();
         gl.bindTexture(gl.TEXTURE_2D, t);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(renk));
         const g = new Image();
         g.onload = () => {
+            if (!gl.isTexture(t)) return;
             gl.bindTexture(gl.TEXTURE_2D, t);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, g);
             gl.generateMipmap(gl.TEXTURE_2D);
             gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, bitince ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
             const af = gl.getExtension("EXT_texture_filter_anisotropic");
             if (af) gl.texParameterf(gl.TEXTURE_2D, af.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+            bitince?.();
         };
         g.src = adres;
         return t;
+    }
+
+    // Yere yakınken kameranın altındaki karoların net görüntüsü yüklenir. En çok altısı bellekte kalır.
+    karoSec(t) {
+        const g = this.goz, u = Math.hypot(...g), h = u - 1, l = [];
+        if (h < 1.5) {
+            const en = Math.asin(g[2] / u) / RAD, boy = ((Math.atan2(g[1], g[0]) - yildizZamani(t)) / RAD + 720) % 360;
+            for (let q = 0; q < 32; q++) {
+                const orta = q % 8 * 45 + 22.5, alt = 45 - Math.floor(q / 8) * 45;
+                const de = Math.max(0, alt - en, en - alt - 45), db = Math.max(0, Math.abs((boy - orta + 540) % 360 - 180) - 22.5) * cos(en * RAD);
+                const d = Math.hypot(de, db);
+                if (d < (this.binek ? 20 : 8 + h * 20)) l.push([d, q]);
+            }
+        }
+        const sec = l.sort((a, b) => a[0] - b[0]).slice(0, 6).map((x) => x[1]), gl = this.gl;
+        for (const q of sec) {
+            let k = this.karolar.get(q);
+            if (k) this.karolar.delete(q);
+            else {
+                k = { n: 0, a: 0 };
+                const ad = `${(q + 4) % 8}${Math.floor(q / 8)}.webp`, bitti = () => { k.n++; };
+                k.gunduz = this.doku(`gorsel/gunduz/${ad}`, [0, 0, 0], bitti);
+                k.gece = this.doku(`gorsel/gece/${ad}`, [0, 0, 0], bitti);
+            }
+            this.karolar.set(q, k);
+        }
+        for (const [q, k] of this.karolar) {
+            if (this.karolar.size <= 6) break;
+            if (sec.includes(q)) continue;
+            gl.deleteTexture(k.gunduz); gl.deleteTexture(k.gece);
+            this.karolar.delete(q);
+        }
+        for (const [q, k] of this.karolar) k.a = k.n === 2 && sec.includes(q) ? Math.min(1, k.a + 0.05) : 0;
+    }
+
+    karoCiz() {
+        const gl = this.gl, u = this.kure.u;
+        gl.depthFunc(gl.LEQUAL);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        for (const [q, k] of this.karolar) {
+            if (!k.a) continue;
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, k.gece);
+            gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, k.gunduz);
+            gl.uniform4f(u.kesit, 8, 4, q % 8 + 4, Math.floor(q / 8));
+            gl.uniform1f(u.belirgin, k.a);
+            gl.drawElements(gl.TRIANGLES, this.dizin / 32, gl.UNSIGNED_SHORT, q * this.dizin / 32 * 2);
+        }
+        gl.depthFunc(gl.LESS);
     }
 
     // sira: her cismin nokta rengi; verilmezse kendi türü
@@ -187,6 +242,7 @@ export class Sahne {
         const gl = this.gl;
         this.boyutla();
         this.kamera(t, kay);
+        this.karoSec(t);
         gl.viewport(0, 0, this.tuval.width, this.tuval.height);
         gl.clearColor(0.027, 0.031, 0.043, 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -207,9 +263,11 @@ export class Sahne {
                 gl.enable(gl.DEPTH_TEST); gl.blendFunc(gl.ONE, gl.ZERO);
                 gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.gece); gl.uniform1i(o.u.gece, 1);
                 gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.gunduz); gl.uniform1i(o.u.gunduz, 0);
+                gl.uniform4f(o.u.kesit, 1, 1, 0, 0); gl.uniform1f(o.u.belirgin, 1);
             }
             gl.drawElements(gl.TRIANGLES, this.dizin, gl.UNSIGNED_SHORT, 0);
         }
+        this.karoCiz();
         gl.disable(gl.CULL_FACE);
         if (this.binek) { this.cizilen = []; return; }
         gl.depthMask(false);
