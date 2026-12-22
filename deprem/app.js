@@ -843,8 +843,8 @@ function kartYaz() {
     const aktaran = (o) => (o.kaynak === "emsc" && o.aktaran && !/^EMSC/i.test(o.aktaran) ? { KAN: "Kandilli", KOERI: "Kandilli", ISK: "Kandilli", DDA: "AFAD" }[o.aktaran.toUpperCase()] || o.aktaran : "");
     const adlar = new Set(d.kayitlar?.map((o) => ADLAR[o.kaynak]));
     for (const o of d.kayitlar || [{ kaynak: d.usgs ? "usgs" : "emsc", mag: d.mag, der: d.der }]) {
-        const der = Number.isFinite(o.der) ? `${d.kayitlar ? sayiB.format(o.der) : o.der} km derinde` : "";
-        const dd = el("dd", {}, el("b", { textContent: sayiB.format(o.mag) }), der);
+        const der = Number.isFinite(o.der) ? `${d.kayitlar ? sayiB.format(o.der) : o.der} km` : "";
+        const dd = el("dd", {}, el("b", { textContent: sayiB.format(o.mag) }), der, ...(der ? [el("span", { textContent: " derinde" })] : []));
         // EMSC, AFAD ya da Kandilli ölçümünü aktarmış olabilir; kurumun kendi kaydı varken yinelenmez.
         const a = aktaran(o);
         if (adlar.has(a)) continue;

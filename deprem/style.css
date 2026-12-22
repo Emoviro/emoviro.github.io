@@ -123,6 +123,9 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,
 #kart dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
 #kart dt,#kart dd{margin:0;font-size:14px;color:var(--soft)}
 #kart dd b{display:block;font-size:32px;line-height:1.05;font-weight:750;font-stretch:112%;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+/* Tek ölçümde yer vardır; yan yana üç kurumda yalnızca kilometre yazar. */
+#kart dl>:not(:only-child) dd span{display:none}
+#kart dl:has(>:only-child){grid-template-columns:1fr}
 .artci{margin-top:10px;font-size:15px}
 .artci:empty{display:none}
 #kart .ilk{margin-top:8px;color:var(--ink)}
