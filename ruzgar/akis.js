@@ -1,0 +1,422 @@
+// Hava akışı: iki boyutlu Lattice Boltzmann (D2Q9), ekran kartında.
+// Çarpışma adımı düzenlileştirilmiş BGK, küçük girdaplar için Smagorinsky.
+// Hücrelerde f yerine f - w saklanır; küçük sayılar yuvarlama hatasını azaltır.
+//
+// Doku düzeni: A = (D, B, K, G)  B = (KD, GB, KB, GD)  C = (f0, rho-1, ux, uy)
+// Engel dokusu: r = 0 hava, 1 şekil, 2 yol; g ve b = o yönün geldiği komşu
+// şekil (g) ya da yol (b) ise bir bit. Bit sırası dokulardaki yön sırasıdır.
+
+const YON = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [-1, 1], [1, -1]];
+const YUZEY_UC = 28;         // şeklin yüzeyinden çıkan duman sayısı
+const LISTE_EN = 128, LISTE_BOY = 64;
+
+const TAM = `#version 300 es
+void main(){ gl_Position = vec4(vec2((gl_VertexID<<1)&2, gl_VertexID&2)*2.-1., 0., 1.); }`;
+
+const BAS = `#version 300 es
+precision highp float; precision highp int;
+precision highp sampler2D; precision highp usampler2D;
+uniform sampler2D uA, uB, uC; uniform usampler2D uE;
+uniform float uU; uniform ivec2 uN;
+vec4 hucre(vec2 p){
+  p = clamp(p, vec2(0.5), vec2(uN) - 0.51) - 0.5;
+  ivec2 i = ivec2(p); vec2 k = p - vec2(i); ivec2 s = uN - 1;
+  return mix(mix(texelFetch(uC, i, 0), texelFetch(uC, min(i+ivec2(1,0), s), 0), k.x),
+             mix(texelFetch(uC, min(i+ivec2(0,1), s), 0), texelFetch(uC, min(i+1, s), 0), k.x), k.y);
+}`;
+
+const ADIM = `${BAS}
+uniform float uTau, uYan, uSerit;
+layout(location=0) out vec4 oA; layout(location=1) out vec4 oB; layout(location=2) out vec4 oC;
+const vec4 AX = vec4(1,-1,0,0), AY = vec4(0,0,1,-1), BX = vec4(1,-1,-1,1), BY = vec4(1,-1,1,-1);
+void yaz(float r, vec2 u, vec3 P){
+  float rho = 1. + r, uu = 1.5 * dot(u, u);
+  // Üçüncü derece terimler (özyinelemeli düzenlileştirme) ince havada hesabı kararlı tutar.
+  vec2 T = vec2(rho*u.x*u.y*u.y + u.x*P.y + 2.*u.y*P.z, rho*u.x*u.x*u.y + u.y*P.x + 2.*u.x*P.z);
+  vec4 a = AX*u.x + AY*u.y, b = BX*u.x + BY*u.y;
+  oA = (r + rho*(3.*a + 4.5*a*a - uu) + 4.5*((AX*AX-1./3.)*P.x + (AY*AY-1./3.)*P.y) - 4.5*(AX*T.x + AY*T.y)) / 9.;
+  oB = (r + rho*(3.*b + 4.5*b*b - uu) + 4.5*(2./3.*(P.x+P.y) + 2.*BX*BY*P.z) + 9.*(BX*T.x + BY*T.y)) / 36.;
+  oC = vec4((r - rho*uu - 1.5*(P.x+P.y)) * 4./9., r, u);
+}
+void main(){
+  ivec2 p = ivec2(gl_FragCoord.xy);
+  uvec4 e = texelFetch(uE, p, 0);
+  if (e.r != 0u) { oA = oB = vec4(0); oC = vec4(0, 0, e.r == 2u ? uU : 0., 0); return; }
+  if (p.x == 0) { yaz(texelFetch(uC, p+ivec2(1,0), 0).y, vec2(uU, 0), vec3(0)); return; }
+  if (p.x == uN.x-1) { yaz(0., vec2(uU, 0), vec3(0)); return; }
+  // Tünelin alt ve üst duvarı pürüzsüzdür: hava boyunca kayar, içinden geçemez.
+  if (p.y == 0 || p.y == uN.y-1) {
+    vec4 k = texelFetch(uC, p + ivec2(0, p.y == 0 ? 1 : -1), 0);
+    yaz(k.y, vec2(k.z, 0), vec3(0)); return;
+  }
+
+  vec4 a0 = texelFetch(uA, p, 0), b0 = texelFetch(uB, p, 0), a, b;
+  uint k = e.g | e.b;
+  a.x = (k&1u)   != 0u ? a0.y : texelFetch(uA, p-ivec2(1,0), 0).x;
+  a.y = (k&2u)   != 0u ? a0.x : texelFetch(uA, p+ivec2(1,0), 0).y;
+  a.z = (k&4u)   != 0u ? a0.w : texelFetch(uA, p-ivec2(0,1), 0).z;
+  a.w = (k&8u)   != 0u ? a0.z : texelFetch(uA, p+ivec2(0,1), 0).w;
+  b.x = (k&16u)  != 0u ? b0.y : texelFetch(uB, p-ivec2(1,1), 0).x;
+  b.y = (k&32u)  != 0u ? b0.x : texelFetch(uB, p+ivec2(1,1), 0).y;
+  b.z = (k&64u)  != 0u ? b0.w : texelFetch(uB, p-ivec2(-1,1), 0).z;
+  b.w = (k&128u) != 0u ? b0.z : texelFetch(uB, p-ivec2(1,-1), 0).w;
+  // Yol, rüzgârla aynı hızda kayan bir banttır.
+  b += BX * vec4(notEqual(uvec4(e.b) & uvec4(16,32,64,128), uvec4(0))) * uU / 6.;
+
+  vec4 bir = vec4(1);
+  float r = texelFetch(uC, p, 0).x + dot(a, bir) + dot(b, bir), rho = 1. + r;
+  vec2 u = vec2(dot(a, AX) + dot(b, BX), dot(a, AY) + dot(b, BY)) / rho;
+  // Giriş ve çıkıştaki şeritler havayı düz akışa çeker: girdapları ve ses dalgalarını
+  // yutar, yoksa bunlar uçlardan yansıyıp dumanı titretir. Şeritler ekranda görünmez.
+  float gir = 1. - smoothstep(0., uSerit, float(p.x)), cik = 1. - smoothstep(0., uSerit, float(uN.x - 1 - p.x));
+  float yut = max(0.04*gir*gir, 0.12*cik*cik);
+  r *= 1. - cik*cik*0.12; rho = 1. + r;
+  u = mix(u, vec2(uU, uYan), yut);
+  u *= min(1., 0.4 / max(length(u), 1e-6));
+  float sb = dot(b, bir);
+  vec3 P = vec3(a.x+a.y+sb - r/3. - rho*u.x*u.x, a.z+a.w+sb - r/3. - rho*u.y*u.y, dot(b, BX*BY) - rho*u.x*u.y);
+  float tau = uTau;
+  float Q = sqrt(2. * (P.x*P.x + P.y*P.y + 2.*P.z*P.z));
+  tau = 0.5 * (tau + sqrt(tau*tau + 18. * 0.0225 * Q / rho));
+  // Yine de bozulan hücre olursa akışın geri kalanına yayılmadan düzeltilir.
+  if (!(abs(r) < 0.4 && Q < 0.2)) { r = clamp(texelFetch(uC, p-ivec2(1,0), 0).y, -.1, .1); u = vec2(uU, 0); P = vec3(0); }
+  yaz(r, u, P * (1. - 1./tau));
+}`;
+
+// Şekle değen her hücrede havanın duvara bıraktığı momentum.
+const KUVVET = `${BAS}
+uniform usampler2D uL; uniform int uSay; out vec4 o;
+void main(){
+  ivec2 q = ivec2(gl_FragCoord.xy); o = vec4(0);
+  if (q.y*${LISTE_EN} + q.x >= uSay) return;
+  ivec2 p = ivec2(texelFetch(uL, q, 0).xy);
+  uint k = texelFetch(uE, p, 0).g;
+  vec4 a = texelFetch(uA, p, 0).yxwz * vec4(notEqual(uvec4(k) & uvec4(1,2,4,8), uvec4(0)));
+  vec4 b = texelFetch(uB, p, 0).yxwz * vec4(notEqual(uvec4(k) & uvec4(16,32,64,128), uvec4(0)));
+  o.xy = 2. * vec2(a.y - a.x + b.y + b.z - b.x - b.w, a.w - a.z + b.y + b.w - b.x - b.z);
+}`;
+
+// Duman tanecikleri: her satır bir duman ucu, her sütun oradan çıkan bir tanecik.
+const TANE = `${BAS}
+uniform sampler2D uP; uniform float uDt, uAra; uniform int uBas, uYeni, uUc; uniform vec2 uYer[${YUZEY_UC}]; out vec4 o;
+void main(){
+  ivec2 q = ivec2(gl_FragCoord.xy);
+  if (uYeni == 1 && q.x == uBas) {
+    o = vec4(2., (float(q.y)+0.5)*uAra, 1., 1.);
+    if (q.y >= uUc) { o.xy = uYer[q.y - uUc]; o.zw = vec2(o.x > 0. ? 1. : 0., 0.); }
+    return;
+  }
+  o = texelFetch(uP, q, 0);
+  if (o.z < 0.5) return;
+  vec2 u = hucre(o.xy + 0.5*uDt*hucre(o.xy).zw).zw;
+  o.xy += uDt * u;
+  o.w = length(u) / max(uU, 1e-4);
+  ivec2 c = ivec2(o.xy);
+  if (o.x > float(uN.x)-3. || o.y < 1. || o.y > float(uN.y)-1. || texelFetch(uE, c, 0).r != 0u) o.z = 0.;
+}`;
+
+const CIZGI_V = `#version 300 es
+precision highp float; precision highp int; precision highp sampler2D;
+uniform sampler2D uP; uniform int uBas, uBoy; uniform vec4 uBak; uniform vec2 uEkran;
+uniform float uKalin, uOnce;
+out float vYan, vHiz, vAlfa;
+void main(){
+  int n = uBoy - 1, yas = gl_InstanceID % n, sat = gl_InstanceID / n;
+  vec4 a = texelFetch(uP, ivec2((uBas - yas + uBoy) % uBoy, sat), 0);
+  vec4 b = texelFetch(uP, ivec2((uBas - yas - 1 + uBoy*2) % uBoy, sat), 0);
+  float boy = distance(a.xy, b.xy);
+  vAlfa = a.z*b.z * min(1., pow(uOnce / max(boy, 1e-3), 0.8)) * smoothstep(9., 4., boy) * smoothstep(1., 0.8, float(yas)/float(n));
+  if (vAlfa < 0.01) { gl_Position = vec4(2,2,2,1); return; }
+  vec2 pa = (a.xy - uBak.xy) / uBak.zw * uEkran, pb = (b.xy - uBak.xy) / uBak.zw * uEkran;
+  vec2 d = normalize(pb - pa + 1e-5);
+  // Komşu parçayla aynı kenarı paylaşsın ki ek yerinde çatlak kalmasın.
+  int uc = gl_VertexID > 1 ? yas + 2 : yas - 1;
+  if (uc >= 0 && uc < uBoy) {
+    vec4 c = texelFetch(uP, ivec2((uBas - uc + uBoy*2) % uBoy, sat), 0);
+    vec2 pc = (c.xy - uBak.xy) / uBak.zw * uEkran;
+    vec2 d2 = normalize((gl_VertexID > 1 ? pc - pb : pa - pc) + 1e-5);
+    if (c.z > 0.5 && dot(d, d2) > 0.) d = normalize(d + d2);
+  }
+  float s = float(gl_VertexID & 1)*2. - 1., t = float(gl_VertexID >> 1);
+  float g = uKalin*0.5 + 0.75;
+  vec2 r = mix(pa, pb, t) + vec2(-d.y, d.x)*s*g;
+  vYan = s*g; vHiz = mix(a.w, b.w, t);
+  gl_Position = vec4(r / uEkran * 2. - 1., 0, 1);
+}`;
+const CIZGI_F = `#version 300 es
+precision highp float;
+in float vYan, vHiz, vAlfa; uniform float uKalin, uAlfa; uniform int uKip; out vec4 o;
+void main(){
+  vec3 c = vec3(.957,.945,.875);
+  if (uKip == 0) {
+    c = mix(c, vec3(1.,.478,.4), smoothstep(.75, .15, vHiz));
+    c = mix(c, vec3(1.,.8,.2), smoothstep(1.1, 1.5, vHiz));
+  }
+  float a = vAlfa * uAlfa * clamp(uKalin*0.5 + 0.5 - abs(vYan), 0., 1.);
+  o = vec4(c*a, a);
+}`;
+
+const ZEMIN = `${BAS}
+uniform vec4 uBak; uniform vec2 uEkran; uniform int uKip; uniform float uYol, uKay, uMetre; out vec4 o;
+void main(){
+  vec2 p = uBak.xy + gl_FragCoord.xy / uEkran * uBak.zw;
+  vec3 z = vec3(.078,.243,.212);
+  if (p.y < uYol) {
+    float der = (uYol - p.y) / uMetre;
+    z = vec3(.045,.15,.13);
+    float x = fract((p.x - uKay) / uMetre / 1.6);
+    if (der < .035) z = vec3(.62,.68,.6);
+    else if (der > .07 && der < .105 && x < .5) z = vec3(.3,.42,.37);
+    o = vec4(z, 1); return;
+  }
+  vec4 h = hucre(p);
+  float basinc = clamp(h.y / 1.5 / max(uU*uU, 1e-6), -3., 1.5);  // basınç katsayısı
+  float hiz = length(h.zw) / max(uU, 1e-4);
+  vec3 yuksek = vec3(1.,.44,.36), alcak = vec3(.42,.72,1.);
+  if (uKip == 1) z = basinc > 0. ? mix(z, yuksek, basinc/1.5) : mix(z, alcak, -basinc/3.);
+  else if (uKip == 2) z = hiz < 1. ? mix(vec3(.03,.09,.1), vec3(.12,.42,.36), hiz) : mix(vec3(.12,.42,.36), vec3(1.,.82,.25), min((hiz-1.)/.7, 1.));
+  else z *= 1. + .28*clamp(basinc, -1.2, 1.);
+  o = vec4(z, 1);
+}`;
+
+export class Akis {
+  constructor(tuval) {
+    const gl = (this.gl = tuval.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" }));
+    if (!gl) throw new Error("webgl2 yok");
+    if (!gl.getExtension("EXT_color_buffer_float")) throw new Error("float doku yok");
+    gl.bindVertexArray(gl.createVertexArray());
+    this.p = {
+      adim: this.#program(TAM, ADIM), kuvvet: this.#program(TAM, KUVVET), tane: this.#program(TAM, TANE),
+      cizgi: this.#program(CIZGI_V, CIZGI_F), zemin: this.#program(TAM, ZEMIN),
+    };
+    this.kDoku = this.#doku(gl.RGBA32F, LISTE_EN, LISTE_BOY);
+    this.kTampon = this.#tampon([this.kDoku]);
+    this.pbo = gl.createBuffer();
+    this.lDoku = gl.createTexture();
+    this.eDoku = gl.createTexture();
+  }
+
+  // en, boy: hücre sayısı. uc: duman ucu sayısı. nu: havanın koyuluğu (kafes birimi).
+  // serit: giriş ve çıkıştaki yutucu şeridin kalınlığı (hücre).
+  kur(en, boy, uc, nu, serit) {
+    const gl = this.gl;
+    this.#sil();
+    Object.assign(this, { en, boy, uc, serit, U: 0, tau: 3 * nu + 0.5, sira: 0, bas: 0, birikim: 0, kay: 0, toplamAdim: 0 });
+    this.tBoy = Math.ceil((en / 1.5) * 1.9);
+    this.hal = [0, 1].map(() => {
+      const d = [0, 1, 2].map(() => this.#doku(gl.RGBA32F, en, boy));
+      return { d, t: this.#tampon(d) };
+    });
+    this.tane = [0, 1].map(() => {
+      const d = this.#doku(gl.RGBA32F, this.tBoy, uc + YUZEY_UC);
+      return { d, t: this.#tampon([d]) };
+    });
+    this.engelKoy(new Uint8Array(en * boy), 0);
+  }
+
+  // dolu: şeklin kapladığı hücreler (y yukarı). yol: yol yüzeyinin altındaki satır sayısı.
+  engelKoy(dolu, yol) {
+    const { gl, en, boy } = this, e = new Uint8Array(en * boy * 4), liste = [];
+    const tur = (x, y) => (y < yol ? 2 : x < 0 || x >= en || y >= boy ? 0 : dolu[y * en + x] ? 1 : 0);
+    for (let y = 0; y < boy; y++) for (let x = 0; x < en; x++) {
+      const i = (y * en + x) * 4, t = (e[i] = tur(x, y));
+      if (t || !x || !y || x === en - 1 || y === boy - 1) continue;
+      YON.forEach(([cx, cy], b) => {
+        const k = tur(x - cx, y - cy);
+        if (k) e[i + k] |= 1 << b;
+      });
+      if (e[i + 1] && liste.length < LISTE_EN * LISTE_BOY * 2) liste.push(x, y);
+    }
+    this.yol = yol;
+    this.#yuzeyUclari(liste, e);
+    this.say = liste.length / 2;
+    const l = new Uint16Array(LISTE_EN * LISTE_BOY * 2);
+    l.set(liste);
+    const koy = (d, ic, w, h, f, t, v) => {
+      gl.bindTexture(gl.TEXTURE_2D, d);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, ic, w, h, 0, f, t, v);
+      this.#yakin();
+    };
+    koy(this.eDoku, gl.RGBA8UI, en, boy, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, e);
+    koy(this.lDoku, gl.RG16UI, LISTE_EN, LISTE_BOY, gl.RG_INTEGER, gl.UNSIGNED_SHORT, l);
+  }
+
+  // Yüzeye eşit aralıkla duman uçları dizer; bunlar şeklin arkasındaki girdapları görünür kılar.
+  #yuzeyUclari(liste, e) {
+    this.yuzey = new Float32Array(YUZEY_UC * 2);
+    const n = liste.length / 2, h = [];
+    let mx = 0, my = 0;
+    for (let i = 0; i < n; i++) { mx += liste[i * 2] / n; my += liste[i * 2 + 1] / n; }
+    for (let i = 0; i < n; i++) {
+      const x = liste[i * 2], y = liste[i * 2 + 1], b = e[(y * this.en + x) * 4 + 1];
+      let nx = 0, ny = 0;
+      YON.forEach(([cx, cy], k) => { if (b & (1 << k)) { nx += cx; ny += cy; } });
+      const l = Math.hypot(nx, ny) || 1;
+      h.push([Math.atan2(y - my, x - mx), x + 0.5 + (nx / l) * 1.5, y + 0.5 + (ny / l) * 1.5]);
+    }
+    h.sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i < YUZEY_UC && n; i++) this.yuzey.set(h[Math.floor(((i + 0.5) * n) / YUZEY_UC)].slice(1), i * 2);
+  }
+
+  // n adım ilerletir; rüzgâr hedef hıza yavaşça yaklaşır.
+  ilerle(n, hedef) {
+    const gl = this.gl;
+    gl.disable(gl.BLEND);
+    gl.viewport(0, 0, this.en, this.boy);
+    for (let i = 0; i < n; i++) {
+      this.U += Math.max(-6e-5, Math.min(6e-5, hedef - this.U));
+      const p = this.#kullan("adim", this.hal[this.sira]);
+      gl.uniform1f(p.uTau, this.tau);
+      gl.uniform1f(p.uSerit, this.serit);
+      // İlk esinti hafif yandan gelir ki simetrik şekillerin arkasında da girdaplar başlasın.
+      gl.uniform1f(p.uYan, this.kay < this.en ? 0.06 * this.U * Math.sin((this.kay / this.en) * 6.283) : 0);
+      this.sira ^= 1;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.hal[this.sira].t);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      this.kay += this.U;
+    }
+    this.toplamAdim += n;
+    this.birikim += n * this.U;
+    const yeni = this.birikim >= 1.5;
+    if (yeni) { this.birikim %= 1.5; this.bas = (this.bas + 1) % this.tBoy; }
+    const p = this.#kullan("tane", this.hal[this.sira]);
+    this.#bagla(p.uP, 4, this.tane[0].d);
+    gl.uniform1f(p.uDt, n);
+    gl.uniform1f(p.uAra, this.boy / this.uc);
+    gl.uniform1i(p.uBas, this.bas);
+    gl.uniform1i(p.uYeni, yeni ? 1 : 0);
+    gl.uniform1i(p.uUc, this.uc);
+    gl.uniform2fv(p["uYer[0]"], this.yuzey);
+    gl.viewport(0, 0, this.tBoy, this.uc + YUZEY_UC);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.tane[1].t);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.tane.reverse();
+  }
+
+  // bak: görünen alan (hücre): sol, alt, en, boy. metre: bir metredeki hücre sayısı.
+  ciz(ekranEn, ekranBoy, bak, kip, kalin, metre) {
+    const gl = this.gl;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, ekranEn, ekranBoy);
+    let p = this.#kullan("zemin", this.hal[this.sira]);
+    gl.uniform4f(p.uBak, ...bak);
+    gl.uniform2f(p.uEkran, ekranEn, ekranBoy);
+    gl.uniform1i(p.uKip, kip);
+    gl.uniform1f(p.uYol, this.yol);
+    gl.uniform1f(p.uKay, this.kay % (metre * 1.6));
+    gl.uniform1f(p.uMetre, metre);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    p = this.p.cizgi;
+    gl.useProgram(p.id);
+    this.#bagla(p.uP, 4, this.tane[0].d);
+    gl.uniform1i(p.uBas, this.bas);
+    gl.uniform1i(p.uBoy, this.tBoy);
+    gl.uniform4f(p.uBak, ...bak);
+    gl.uniform2f(p.uEkran, ekranEn, ekranBoy);
+    gl.uniform1f(p.uOnce, 1.6);
+    gl.uniform1i(p.uKip, kip);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    for (const [k, a] of kip ? [[1, 0.45]] : [[5, 0.09], [1, 0.85]]) {
+      gl.uniform1f(p.uKalin, kalin * k);
+      gl.uniform1f(p.uAlfa, a);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, (this.tBoy - 1) * (this.uc + YUZEY_UC));
+    }
+  }
+
+  // Şekle binen kuvveti okur. Ekran kartı bekletilmez: sonuç birkaç kare sonra gelir.
+  kuvvet() {
+    const gl = this.gl;
+    let sonuc = null;
+    if (this.bekle) {
+      const d = gl.clientWaitSync(this.bekle.s, 0, 0);
+      if (d === gl.TIMEOUT_EXPIRED) return null;
+      gl.deleteSync(this.bekle.s);
+      const v = new Float32Array(LISTE_EN * this.bekle.h * 4);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, v);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      let x = 0, y = 0;
+      for (let i = 0; i < v.length; i += 4) { x += v[i]; y += v[i + 1]; }
+      sonuc = { x, y, U: this.bekle.U, adim: this.bekle.adim };
+      this.bekle = null;
+    }
+    const h = Math.max(1, Math.ceil(this.say / LISTE_EN));
+    gl.disable(gl.BLEND);
+    const p = this.#kullan("kuvvet", this.hal[this.sira]);
+    this.#bagla(p.uL, 5, this.lDoku);
+    gl.uniform1i(p.uSay, this.say);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.kTampon);
+    gl.viewport(0, 0, LISTE_EN, h);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, LISTE_EN * h * 16, gl.STREAM_READ);
+    gl.readPixels(0, 0, LISTE_EN, h, gl.RGBA, gl.FLOAT, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    this.bekle = { s: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), h, U: this.U, adim: this.toplamAdim };
+    gl.flush();
+    return sonuc;
+  }
+
+  #kullan(ad, hal) {
+    const gl = this.gl, p = this.p[ad];
+    gl.useProgram(p.id);
+    [p.uA, p.uB, p.uC].forEach((u, i) => this.#bagla(u, i, hal.d[i]));
+    this.#bagla(p.uE, 3, this.eDoku);
+    gl.uniform1f(p.uU, this.U);
+    gl.uniform2i(p.uN, this.en, this.boy);
+    return p;
+  }
+  #bagla(yer, birim, doku) {
+    const gl = this.gl;
+    if (!yer) return;
+    gl.activeTexture(gl.TEXTURE0 + birim);
+    gl.bindTexture(gl.TEXTURE_2D, doku);
+    gl.uniform1i(yer, birim);
+  }
+  #program(v, f) {
+    const gl = this.gl, id = gl.createProgram(), p = { id };
+    for (const [t, k] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) {
+      const s = gl.createShader(t);
+      gl.shaderSource(s, k);
+      gl.compileShader(s);
+      gl.attachShader(id, s);
+    }
+    gl.linkProgram(id);
+    if (!gl.getProgramParameter(id, gl.LINK_STATUS) && !gl.isContextLost())
+      throw new Error(gl.getProgramInfoLog(id) + gl.getAttachedShaders(id).map((s) => gl.getShaderInfoLog(s)).join("\n"));
+    const n = gl.getProgramParameter(id, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const u = gl.getActiveUniform(id, i).name; p[u] = gl.getUniformLocation(id, u); }
+    return p;
+  }
+  #yakin() {
+    const gl = this.gl;
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+  }
+  #doku(ic, w, h) {
+    const gl = this.gl, d = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, d);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, ic, w, h);
+    this.#yakin();
+    return d;
+  }
+  #tampon(dokular) {
+    const gl = this.gl, t = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t);
+    dokular.forEach((d, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, d, 0));
+    gl.drawBuffers(dokular.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) throw new Error("tampon kurulamadı");
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    return t;
+  }
+  #sil() {
+    const gl = this.gl;
+    for (const h of [...(this.hal || []), ...(this.tane || [])]) { [h.d].flat().forEach((d) => gl.deleteTexture(d)); gl.deleteFramebuffer(h.t); }
+    if (this.bekle) gl.deleteSync(this.bekle.s);
+    this.bekle = null;
+  }
+}
