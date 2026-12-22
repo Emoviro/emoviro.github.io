@@ -19,6 +19,7 @@
   <canvas id="hava"></canvas>
   <canvas id="cisim" role="img" aria-label="Tüneldeki şekil. Üstüne parmakla ya da fareyle çizilebilir."></canvas>
   <svg id="oklar" aria-hidden="true">
+    <path id="iten"/><path id="emen"/>
     <g id="okS"><path/></g>
     <g id="okK"><path/></g>
   </svg>
@@ -37,6 +38,8 @@
       <button type="button" aria-pressed="false">Sil</button>
     </div>
     <button type="button" id="geri" disabled>Geri al</button>
+    <canvas id="grafik" aria-hidden="true"></canvas>
+    <button type="button" id="paylas">Paylaş</button>
     <button type="button" id="dur">Durdur</button>
   </div>
   <p id="hata" role="alert" hidden></p>

@@ -91,6 +91,9 @@ function olc(k) {
   if (k.U < 0.005) return;
   const b = 0.5 * k.U * k.U * hm, x = k.x / b, y = k.y / b;
   if (!Number.isFinite(x)) return;
+  gecmis.push([akis.kay, x, y]);
+  while (gecmis[0][0] < akis.kay - akis.en * 1.5) gecmis.shift();
+  if (kip === 2) yuzeyOku(k, b);
   const a = 0.06;
   yumusak = yumusak && akis.kay > akis.en * 0.1 ? { x: yumusak.x + (x - yumusak.x) * a, y: yumusak.y + (y - yumusak.y) * a } : { x, y };
   if (akis.kay > sakin) {
@@ -103,9 +106,68 @@ function olc(k) {
 }
 const hazir = () => ort && akis.kay - ort.bas > akis.en * 0.5;
 
+// --- Yüzey okları: havanın şekle nerede bastırdığı, nereden emdiği ---
+let yama = new Map(), yamaKabuk = null;
+function yuzeyOku(k, b) {
+  if (yamaKabuk !== k.kabuk) { yama = new Map(); yamaKabuk = k.kabuk; }
+  const kare = 0.2 * hm, top = new Map();
+  k.kabuk.forEach(([x, y, nx, ny], i) => {
+    // Aynı karede şeklin iki yüzü varsa karışmasınlar diye yön de anahtara girer.
+    const yon = Math.abs(nx) > Math.abs(ny) ? (nx > 0 ? 0 : 1) : ny > 0 ? 2 : 3;
+    const ad = `${Math.floor(x / kare)},${Math.floor(y / kare)},${yon}`;
+    const t = top.get(ad) || top.set(ad, [0, 0, 0, 0, 0, 0]).get(ad);
+    t[0] += x; t[1] += y; t[2] += nx; t[3] += ny; t[4]++;
+    t[5] -= k.v[i * 4] * nx + k.v[i * 4 + 1] * ny;
+  });
+  for (const [ad, [x, y, nx, ny, n, f]] of top) {
+    if (n < 3) continue;
+    const l = Math.hypot(nx, ny) || 1, cp = (f / n) * (hm / b), e = yama.get(ad);
+    yama.set(ad, [x / n, y / n, nx / l, ny / l, e ? e[4] + (cp - e[4]) * 0.12 : cp]);
+  }
+}
+function yuzeyCiz(goster) {
+  let iten = "", emen = "";
+  if (goster) for (const [x, y, nx, ny, cp] of yama.values()) {
+    const X = (x / hm - GIZLI) * pxm, Y = boy - (y / hm - alt) * pxm, l = Math.min(Math.abs(cp) * 0.24, 0.75) * pxm;
+    if (l < 5) continue;
+    const dis = [X + nx * (l + 3), Y - ny * (l + 3)], ic = [X + nx * 3, Y - ny * 3];
+    const [bas, uc, s] = cp > 0 ? [dis, ic, 1] : [ic, dis, -1], u = Math.min(5, l * 0.5);
+    const p = [nx * s * u, -ny * s * u];
+    const d = `M${bas.map((q) => q.toFixed(1))}L${uc.map((q) => q.toFixed(1))}M${(uc[0] + p[0] - p[1] * 0.7).toFixed(1)},${(uc[1] + p[1] + p[0] * 0.7).toFixed(1)}L${uc.map((q) => q.toFixed(1))}L${(uc[0] + p[0] + p[1] * 0.7).toFixed(1)},${(uc[1] + p[1] - p[0] * 0.7).toFixed(1)}`;
+    if (cp > 0) iten += d; else emen += d;
+  }
+  $("#iten").setAttribute("d", iten); $("#emen").setAttribute("d", emen);
+}
+
+// --- Kuvvetin son saniyelerdeki seyri ---
+let gecmis = [], grafikUst = 1;
+function grafikCiz() {
+  const t = $("#grafik"), g = t.getContext("2d"), w = t.clientWidth, h = t.clientHeight;
+  if (!w) return;
+  if (t.width !== Math.round(w * dpr) || t.height !== Math.round(h * dpr)) { t.width = Math.round(w * dpr); t.height = Math.round(h * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const son = gecmis.filter((n) => n[0] > akis.en * 0.5);
+  let ust = 0.5;
+  for (const n of son) ust = Math.max(ust, Math.abs(n[1]), Math.abs(n[2]));
+  grafikUst += (ust * 1.1 - grafikUst) * 0.15;
+  g.fillStyle = "#3a4450";
+  g.fillRect(0, h / 2, w, 1);
+  g.lineWidth = 1.6; g.lineJoin = "round";
+  for (const [i, renk] of [[2, "#ffe14a"], [1, "#ff4fb8"]]) {
+    g.strokeStyle = renk;
+    g.beginPath();
+    son.forEach((n, j) => {
+      const x = w - 4 - ((akis.kay - n[0]) / (akis.en * 1.5)) * (w - 8), y = h / 2 - (n[i] / grafikUst) * (h / 2 - 3);
+      j ? g.lineTo(x, y) : g.moveTo(x, y);
+    });
+    g.stroke();
+  }
+}
+
 let sonYazi = 0, sonDurum = "";
 function yaz(t) {
-  if (t - sonYazi < 150) return;
+  if (t - sonYazi < 100) return;
   sonYazi = t;
   const bosMu = !akis.say, tamam = hazir();
   const v = bosMu ? { x: 0, y: 0 } : tamam ? { x: ort.x / ort.n, y: ort.y / ort.n } : yumusak || { x: 0, y: 0 };
@@ -128,6 +190,8 @@ function yaz(t) {
     b.lastElementChild.textContent = o === undefined ? "" : `${sayi(birimKuvvet(o))} N`;
   }
   oklar(bosMu || erken ? null : yumusak);
+  yuzeyCiz(kip === 2 && !bosMu && !erken);
+  grafikCiz();
 }
 
 function oklar(v) {
@@ -218,7 +282,7 @@ function sekilSec(yeni) {
   [...$("#sekiller").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.ad === ad));
   if (ad === "bos") { silgi = false; sec($("#kalem"), 0); }
   ipucu(ad === "bos" ? "Bir şekil çiz" : "");
-  ayarYaz(); yumusak = null;
+  ayarYaz(); yumusak = null; gecmis = [];
   sekliKoy();
 }
 for (const [k, s] of Object.entries(SEKILLER)) {
@@ -244,6 +308,60 @@ function durdur(d) {
   $("#dur").textContent = d ? "Başlat" : "Durdur";
 }
 $("#dur").addEventListener("click", () => durdur(!dur));
+
+// --- Paylaşma: şekil, çizimler ve ayarlar adresin # kısmında taşınır ---
+// Çizimler santimetre cinsinden; ilk nokta tam, sonrakiler bir öncekine göre fark.
+function adres() {
+  const cizim = isler.map((is) => {
+    let [px, py] = [0, 0];
+    const n = is.nokta.filter((p, i, d) => !(i % 2) || i === d.length - 1).map(([x, y]) => {
+      const [X, Y] = [Math.round(x * 100), Math.round(y * 100)], f = `${(X - px).toString(36)}.${(Y - py).toString(36)}`;
+      [px, py] = [X, Y];
+      return f;
+    });
+    return (is.sil ? "s" : is.dolu ? "d" : "c") + n.join("_");
+  });
+  const p = new URLSearchParams({ sekil: ad, hiz, aci, gorunum: kip });
+  if (cizim.length) p.set("cizim", cizim.join("!"));
+  return `${location.origin}${location.pathname}#${p}`;
+}
+function adresOku() {
+  const p = new URLSearchParams(location.hash.slice(1)), k = p.get("sekil");
+  if (!Object.hasOwn(SEKILLER, k)) return false;
+  const oku = (id, v, d) => { const e = $(id); e.value = Number.isFinite(+v) && v !== null ? v : d; return +e.value; };
+  hiz = oku("#hiz", p.get("hiz"), 120);
+  sekilSec(k);
+  if (!sekil().yer) aci = oku("#aci", p.get("aci"), aci);
+  for (const c of (p.get("cizim") || "").split("!").slice(0, 200)) {
+    let [x, y] = [0, 0];
+    const nokta = c.slice(1).split("_").slice(0, 3000).map((n) => {
+      const [dx, dy] = n.split(".").map((q) => parseInt(q, 36));
+      x += dx; y += dy;
+      return [x / 100, y / 100];
+    });
+    if ("sdc".includes(c[0]) && nokta.every((n) => n.every((q) => Math.abs(q) < 50))) isler.push({ sil: c[0] === "s", dolu: c[0] === "d", nokta });
+  }
+  if (isler.length) ipucu("");
+  $("#kip").children[+p.get("gorunum")]?.click();
+  ayarYaz(); degisti();
+  return true;
+}
+let paylasSaat;
+$("#paylas").addEventListener("click", async () => {
+  const url = adres(), b = $("#paylas");
+  let yazi = "Kopyalandı";
+  try {
+    if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "Rüzgâr tüneli", url }); return; }
+    await navigator.clipboard.writeText(url);
+  } catch (h) {
+    if (h.name === "AbortError") return;
+    history.replaceState(null, "", url);
+    yazi = "Adres çubuğunda";
+  }
+  b.textContent = yazi;
+  clearTimeout(paylasSaat);
+  paylasSaat = setTimeout(() => (b.textContent = "Paylaş"), 1800);
+});
 
 // --- Döngü: adım sayısı ekran kartının hızına göre ayarlanır ---
 let once = 0, adimHizi = 1000, artik = 0, sure = 0, kare = 0;
@@ -285,7 +403,8 @@ try {
 function sekilSecIlk() {
   en = tunel.clientWidth;
   yerlestir();
-  sekilSec("araba");
+  if (!adresOku()) sekilSec("araba");
+  addEventListener("hashchange", adresOku);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) durdur(true);
   let bekle;
   new ResizeObserver(() => {

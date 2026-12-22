@@ -60,8 +60,9 @@ void main(){
   b.y = (k&32u)  != 0u ? b0.x : texelFetch(uB, p+ivec2(1,1), 0).y;
   b.z = (k&64u)  != 0u ? b0.w : texelFetch(uB, p-ivec2(-1,1), 0).z;
   b.w = (k&128u) != 0u ? b0.z : texelFetch(uB, p-ivec2(1,-1), 0).w;
-  // Yol, rüzgârla aynı hızda kayan bir banttır.
-  b += BX * vec4(notEqual(uvec4(e.b) & uvec4(16,32,64,128), uvec4(0))) * uU / 6.;
+  // Yol rüzgârla birlikte kayar: havayı frenlemez, aşağı ineni ayna gibi yukarı yollar.
+  if ((e.b & 16u) != 0u && (e.g & 1u) == 0u) b.x = texelFetch(uB, p-ivec2(1,0), 0).w;
+  if ((e.b & 64u) != 0u && (e.g & 2u) == 0u) b.z = texelFetch(uB, p+ivec2(1,0), 0).y;
 
   vec4 bir = vec4(1);
   float r = texelFetch(uC, p, 0).x + dot(a, bir) + dot(b, bir), rho = 1. + r;
@@ -262,6 +263,7 @@ export class Akis {
   // Yüzeye eşit aralıkla duman uçları dizer; bunlar şeklin arkasındaki girdapları görünür kılar.
   #yuzeyUclari(liste, e) {
     this.yuzey = new Float32Array(YUZEY_UC * 2);
+    this.kabuk = [];             // şekle değen hücreler: [x, y, dışa bakan yön]
     const n = liste.length / 2, h = [];
     let mx = 0, my = 0;
     for (let i = 0; i < n; i++) { mx += liste[i * 2] / n; my += liste[i * 2 + 1] / n; }
@@ -270,6 +272,7 @@ export class Akis {
       let nx = 0, ny = 0;
       YON.forEach(([cx, cy], k) => { if (b & (1 << k)) { nx += cx; ny += cy; } });
       const l = Math.hypot(nx, ny) || 1;
+      this.kabuk.push([x + 0.5, y + 0.5, nx / l, ny / l]);
       h.push([Math.atan2(y - my, x - mx), x + 0.5 + (nx / l) * 1.5, y + 0.5 + (ny / l) * 1.5]);
     }
     h.sort((a, b) => a[0] - b[0]);
@@ -357,7 +360,7 @@ export class Akis {
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       let x = 0, y = 0;
       for (let i = 0; i < v.length; i += 4) { x += v[i]; y += v[i + 1]; }
-      sonuc = { x, y, U: this.bekle.U, adim: this.bekle.adim };
+      sonuc = { x, y, U: this.bekle.U, adim: this.bekle.adim, v, kabuk: this.bekle.kabuk };
       this.bekle = null;
     }
     const h = Math.max(1, Math.ceil(this.say / LISTE_EN));
@@ -372,7 +375,7 @@ export class Akis {
     gl.bufferData(gl.PIXEL_PACK_BUFFER, LISTE_EN * h * 16, gl.STREAM_READ);
     gl.readPixels(0, 0, LISTE_EN, h, gl.RGBA, gl.FLOAT, 0);
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    this.bekle = { s: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), h, U: this.U, adim: this.toplamAdim };
+    this.bekle = { s: gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), h, U: this.U, adim: this.toplamAdim, kabuk: this.kabuk };
     gl.flush();
     return sonuc;
   }
