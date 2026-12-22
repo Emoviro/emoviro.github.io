@@ -1367,7 +1367,7 @@ main {
     min-height: 15rem;
 }
 
-/* ============ Ekran görüntüsü ve proje hikâyesi ============ */
+/* ============ Ekran görüntüsü ============ */
 
 .row-shot {
     margin: 0;
@@ -1401,22 +1401,4 @@ main {
     height: 100%;
     object-fit: cover;
     object-position: left top;
-}
-
-.story {
-    display: grid;
-    gap: 1rem;
-}
-
-.story dt {
-    color: var(--accent-ink);
-    font-size: var(--t-sm);
-    font-weight: 600;
-}
-
-.story dd {
-    margin-top: 0.25rem;
-    color: var(--ink-soft);
-    font-size: var(--t-sm);
-    line-height: 1.6;
 }

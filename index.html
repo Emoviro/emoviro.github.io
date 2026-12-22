@@ -214,18 +214,37 @@
               </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A small Rust-based programming language and compiler MVP built around Turkish keywords. It includes a lexer, parser, semantic analysis, typed AST, and a Windows x64 native executable pipeline.">Türkçe anahtar kelimelerle yazılan, Rust tabanlı küçük bir programlama dili ve compiler MVP'si. Lexer, parser, semantic analiz, typed AST ve Windows x64 native executable üretim hattı içerir.</p>
-                <dl class="story">
-                  <div>
-                    <dt data-en="The hard part">Zor kısım</dt>
-                    <dd data-en="Producing a working .exe without a ready-made backend like LLVM or the C runtime. The compiler writes the x64 assembly itself, so stack alignment and the Windows calling convention are its job too. Tests run the example programs both interpreted and compiled, then compare the output.">LLVM gibi hazır bir altyapı ya da C kütüphanesi kullanmadan çalışan bir .exe üretmek. Derleyici x64 assembly kodunu kendisi yazıyor; yığın hizası ve Windows çağrı kuralı da ona ait. Testler örnek programları hem yorumlayıcıda hem derlenmiş hâliyle çalıştırıp çıktıları karşılaştırıyor.</dd>
-                  </div>
-                  <div>
-                    <dt data-en="My role">Rolüm</dt>
-                    <dd data-en="A two-person course project, and I wrote nearly all of it: the native compiler, the assembly runtime, the interpreter, the desktop IDE, and the tests.">İki kişilik bir ders projesi, neredeyse tamamını ben yazdım: native derleyici, assembly ile yazılan çalışma zamanı, yorumlayıcı, masaüstü IDE ve testler.</dd>
-                  </div>
-                </dl>
                 <ul class="chips" role="list"><li>Rust</li><li>Compiler</li><li>IDE</li></ul>
                 <a class="pill pill-dark" href="https://github.com/Emoviro/anadil" target="_blank" rel="noopener noreferrer">
+                  <span data-en="Open on GitHub">GitHub'da aç</span>
+                  <span class="pill-icon" aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </li>
+        <li class="row" data-project="akemiros">
+          <button type="button" class="row-head" aria-expanded="false" aria-controls="p-akemiros">
+            <span class="row-name">AkemirOS</span>
+            <span class="row-kind" data-en="Operating system">İşletim sistemi</span>
+            <span class="row-tech">Rust, x86-64</span>
+            <span class="row-status row-status-done" aria-hidden="true"></span>
+            <span class="row-icon" aria-hidden="true"></span>
+          </button>
+          <div class="row-body" id="p-akemiros" hidden>
+            <div class="row-inner">
+              <figure class="row-shot">
+                <a class="row-art" href="images/akemiros-kabuk.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/akemiros-kabuk.webp" width="1504" height="864" loading="lazy" decoding="async"
+                       alt="AkemirOS kabuğu: mem, heap, vec, str, mapdemo, echo ve uptime komutlarının çıktıları siyah ekranda açık mavi yazıyla görünüyor."
+                       data-en-alt="The AkemirOS shell: output of the mem, heap, vec, str, mapdemo, echo, and uptime commands in light blue text on a black screen." />
+                </a>
+                <figcaption data-en="The October 2025 version of AkemirOS in the QEMU virtual machine: boot and shell commands.">AkemirOS'un Ekim 2025 sürümü QEMU sanal makinesinde: açılış ve kabuk komutları.</figcaption>
+              </figure>
+              <div class="row-copy">
+                <p class="row-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, an in-memory file system, and a command shell.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, bellekte duran bir dosya sistemi ve komut kabuğu içerir.</p>
+                <ul class="chips" role="list"><li>Rust</li><li>x86-64</li><li>Paging</li></ul>
+                <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/akemir_os" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
                   <span class="pill-icon" aria-hidden="true">↗</span>
                 </a>
@@ -256,16 +275,6 @@
               </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A shopping assistant built with a Go backend and React frontend, with AI-assisted recommendations for comparing products and price-performance.">Go backend ve React frontend ile geliştirilmiş alışveriş asistanı. Ürün karşılaştırma ve fiyat-performans için yapay zekâ destekli öneriler sunar.</p>
-                <dl class="story">
-                  <div>
-                    <dt data-en="The hard part">Zor kısım</dt>
-                    <dd data-en="Trendyol, Teknosa, MediaMarkt, and Amazon all structure their pages differently. Each site has its own scraper, and all of them convert products to one shared format. The four sites are searched at the same time, and if one fails, results from the others still arrive.">Trendyol, Teknosa, MediaMarkt ve Amazon'un sayfa yapıları birbirinden farklı. Her site için ayrı bir toplayıcı var ve hepsi ürünü aynı biçime çeviriyor. Dört site aynı anda aranıyor; biri yanıt vermezse diğerlerinin sonuçları yine geliyor.</dd>
-                  </div>
-                  <div>
-                    <dt data-en="My role">Rolüm</dt>
-                    <dd data-en="A team project. I added the accessibility menu and text-to-speech: it can read the whole page or the text under the cursor aloud.">Bir ekip projesi. Erişilebilirlik menüsünü ve sesli okumayı ben ekledim: sayfanın tamamı ya da imlecin üzerine geldiği metin sesli okunabiliyor.</dd>
-                  </div>
-                </dl>
                 <ul class="chips" role="list"><li>Go</li><li>React</li><li>AI</li></ul>
                 <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/SmartyShop" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
@@ -278,7 +287,7 @@
         <li class="row" data-project="vetpanel">
           <button type="button" class="row-head" aria-expanded="false" aria-controls="p-vetpanel">
             <span class="row-name">VetPanel</span>
-            <span class="row-kind" data-en="Desktop application">Masaüstü uygulaması</span>
+            <span class="row-kind" data-en="Web application">Web uygulaması</span>
             <span class="row-tech">C#, SQL</span>
             <span class="row-status row-status-done" aria-hidden="true"></span>
             <span class="row-icon" aria-hidden="true"></span>
@@ -295,13 +304,7 @@
               </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A database-driven management panel for patient records and treatment processes in veterinary clinics.">Veteriner kliniklerinde hasta kayıtları ve tedavi süreçleri için veritabanı tabanlı yönetim paneli.</p>
-                <dl class="story">
-                  <div>
-                    <dt data-en="The hard part">Zor kısım</dt>
-                    <dd data-en="Patient registration, writing prescriptions, and past prescriptions are separate screens, but they share one API and one session. The token received at login is attached to every request these screens make.">Hasta kaydı, reçete yazma ve geçmiş reçeteler ayrı ekranlar, ama hepsi aynı API'ye ve aynı oturuma bağlı. Girişte alınan jeton bu ekranların her isteğine ekleniyor.</dd>
-                  </div>
-                </dl>
-                <ul class="chips" role="list"><li>C#</li><li>SQL</li><li>Desktop</li></ul>
+                <ul class="chips" role="list"><li>C#</li><li>SQL</li><li>Web</li></ul>
                 <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/VetPanel" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
                   <span class="pill-icon" aria-hidden="true">↗</span>
