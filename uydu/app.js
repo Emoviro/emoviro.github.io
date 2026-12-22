@@ -20,7 +20,8 @@ const tuval = $("#tuval");
 const hareketAz = matchMedia("(prefers-reduced-motion: reduce)");
 const dar = matchMedia("(max-width: 820px)");
 let sahne, kat, sira, adlar, aranan, secili = -1, seciliYor = null, uzerinde = -1;
-const acik = [true, true, true, true];
+// Enkazın şekli bilinmez, nokta olarak çizilir. Harita kalabalıklaşmasın diye yalnızca istenince görünür.
+const acik = [true, true, true, false];
 
 // ---- Zaman ----
 let hiz = 1, bagT = Date.now(), bagG = performance.now();
@@ -95,17 +96,19 @@ function kare(g) {
     kamera(dt);
     const y = kayma();
     if (!kay || hareketAz.matches) kay = y; else kay = kay.map((v, i) => v + (y[i] - v) * (1 - Math.exp(-dt / 160)));
-    if (sahne.c && sahne.m && g - sonYakin > 120) { sonYakin = g; sahne.yakinlar(t, acik, kat.tur, secili); }
-    sahne.ciz(t, renkler, { k: secili, renk: [...(secili < 0 ? [1, 1, 1] : RENK[kat.tur[secili]].slice(0, 3)), 0.75] }, kay);
+    if (sahne.c && sahne.m && sahne.oncelik && g - sonYakin > 200) { sonYakin = g; sahne.yakinlar(t, acik, secili); }
+    sahne.ciz(t, renkler, noktaTur[3] ? noktaRenk : null, { k: secili, renk: [...(secili < 0 ? [1, 1, 1] : RENK[kat.tur[secili]].slice(0, 3)), 0.75] }, kay);
     halkala(t);
     if (secili >= 0 && sahne.anahtar[secili]) vitrin.ciz(sahne.anahtar[secili], hareketAz.matches ? 0 : dt);
     if (g - sonYazi > 250) { sonYazi = g; canliYaz(t); }
     requestAnimationFrame(kare);
 }
-let renkler = new Float32Array(20);
+let renkler, noktaRenk, noktaTur;
 function renkle() {
-    renkler = new Float32Array(20);
-    RENK.forEach((r, i) => { if (acik[i]) renkler.set(r, i * 4); });
+    // Yalnızca çöp gösterilirken ölü uydularla roket parçaları da nokta olur ki kalabalık görülsün.
+    noktaTur = [false, acik[3] && !acik[0] && acik[1], acik[3] && !acik[0] && acik[2], acik[3]];
+    const sec = (l) => { const d = new Float32Array(20); RENK.forEach((r, i) => { if (l[i]) d.set(r, i * 4); }); return d; };
+    renkler = sec(acik); noktaRenk = sec(noktaTur);
 }
 renkle();
 
@@ -113,7 +116,7 @@ function halkala(t) {
     const e = secili >= 0 && sahne.c ? sahne.ekran(secili, t) : null;
     $("#halka").toggleAttribute("hidden", !e);
     if (e) $("#halka").style.transform = `translate(${e[0]}px,${e[1]}px)`;
-    if (e) $("#halka circle").setAttribute("r", sahne.anahtar[secili] ? sahne.boyu(secili, 0, secili) + 6 : 13);
+    if (e) $("#halka circle").setAttribute("r", sahne.anahtar[secili] ? sahne.boyu(secili, secili) + 6 : 13);
     const u = uzerinde >= 0 ? sahne.ekran(uzerinde, t) : null;
     $("#ipucu").hidden = !u;
     if (u) {
@@ -272,7 +275,7 @@ $("#turler").addEventListener("click", (e) => {
 $("#cop").addEventListener("click", () => {
     const yalniz = $("#cop").getAttribute("aria-pressed") !== "true";
     acik.fill(true);
-    acik[0] = !yalniz;
+    acik[yalniz ? 0 : 3] = false;
     if (secili >= 0 && !acik[kat.tur[secili]]) sec(-1);
     turYaz();
 });
@@ -345,7 +348,7 @@ tuval.addEventListener("pointermove", (e) => {
     const o = parmak.get(e.pointerId);
     if (!o) {
         if (e.pointerType === "mouse" && kat && sahne.c) {
-            uzerinde = sahne.bul(e.clientX, e.clientY, simdi(), acik, kat.tur, 9);
+            uzerinde = sahne.bul(e.clientX, e.clientY, simdi(), noktaTur, 9);
             tuval.classList.toggle("uzerinde", uzerinde >= 0);
         }
         return;
@@ -373,7 +376,7 @@ const birak = (e) => {
     ara2 = 0;
     tuval.classList.remove("tut");
     if (e.type === "pointerup" && !tasindi && kat && sahne.c) {
-        const k = sahne.bul(e.clientX, e.clientY, simdi(), acik, kat.tur, e.pointerType === "mouse" ? 10 : 22);
+        const k = sahne.bul(e.clientX, e.clientY, simdi(), noktaTur, e.pointerType === "mouse" ? 10 : 22);
         if (k >= 0 || secili >= 0) sec(k);
         if (dar.matches) document.activeElement?.blur();
     }
@@ -422,7 +425,7 @@ function hazirla() {
     for (let k = 0; k < kat.n; k++) if (sahne.c[k * 6]) say[kat.tur[k]]++;
     const top = say.reduce((a, b) => a + b), cop = top - say[0];
     const b = (n) => { const e = document.createElement("b"); e.textContent = sayi(n); return e; };
-    $("#ozet").replaceChildren("Haritada ", b(top), " cisim var, ", b(cop), " tanesi çöp.");
+    $("#ozet").replaceChildren("Yörüngede ", b(top), " cisim izleniyor, ", b(cop), " tanesi çöp.");
     document.querySelectorAll("#turler b").forEach((e, i) => { e.textContent = sayi(say[i]); });
     $("#kaynak").textContent = `Katalogdaki ${sayi(kat.toplam)} cisimden yörünge verisi güncel olanlar gösteriliyor. Son veri: ${saatBicim.format(kat.zaman)}.`;
     for (const s of ["#turler", "#cop", "#araKutu"]) $(s).hidden = false;
@@ -452,6 +455,10 @@ try {
     model = adlar.map((_, i) => esle({ no: k.no[i], ad: k.ad[i] || "", bus: k.bus[i] || "", tur: k.tur[i], sekil: k.sekil[i] || "", cospar: k.cospar[i] }));
     sahne.anahtar = model.map((m, i) => m ? `m:${m.dosya}` : anahtar(k.no[i], k.sekil[i], k.olcu[i], k.bus[i], k.tur[i]));
     sahne.genislik = k.olcu.map((o, i) => k.no[i] === 25544 ? 109 : Math.max(...olculer(o).slice(0, 3)));
+    // Yer darken kim öne geçer: önce bilinen uydular, sonra kendi modeli olanlar ve büyükler. Karışım her açılışta aynıdır.
+    const puan = adlar.map((_, i) => (ONERI.includes(k.no[i]) ? 9 : 0) + (model[i]?.yakinlik === 0 ? 0.35 : 0) + [0.1, 0.2, -0.45][k.tur[i] % 3]
+        + Math.log10(1 + sahne.genislik[i]) * 0.35 + (Math.imul(k.no[i], 2654435761) >>> 0) / 2 ** 32 * 0.8);
+    sahne.oncelik = adlar.map((_, i) => i).filter((i) => sahne.anahtar[i] && k.tur[i] < 3).sort((a, b) => puan[b] - puan[a]);
     iste();
 } catch (e) {
     console.error(e);
