@@ -5,7 +5,7 @@
 // https://celestrak.org/usage-policy.php
 // Yerelde denemek için: wrangler dev --var CELESTRAK_URL:http://localhost:8200
 import { DurableObject } from "cloudflare:workers";
-import { METIN, TUR, coz, csv, kodla, ogeler } from "./katalog.js";
+import { TUR, addan, coz, csv, kodla, nesneler, ogeler } from "./katalog.js";
 
 const SAAT = 3600e3, GUN = 24 * SAAT;
 const ARA = 5e3;          // iki istek arası
@@ -16,7 +16,10 @@ const PARCA = 1e6;        // satır boyu sınırlı olduğu için dosyalar böl�
 // CelesTrak'ta çalışmayan cisimleri veren tek bir liste yok; adlarına göre aranır.
 const CALISMAYAN = ["DEB", "R/B", "COSMOS", "OPS", "GLOBALSTAR", "METEOR", "NAVSTAR", "ORBCOMM", "IRIDIUM", "DSCS", "DMSP", "NOAA",
     "ASTRA", "MOLNIYA", "GORIZONT", "EKRAN", "GONETS", "TRANSIT", "ESSA", "EXPRESS", "OV1", "EXPLORER", "TIROS", "METEOSAT", "RADUGA",
-    "NADEZHDA", "NIMBUS", "GOES", "SATCOM", "INTELSAT", "VANGUARD", "FENGYUN", "ENVISAT", "SPOT", "ERS", "TURKSAT"];
+    "NADEZHDA", "NIMBUS", "GOES", "SATCOM", "INTELSAT", "VANGUARD", "FENGYUN", "ENVISAT", "SPOT", "ERS", "TURKSAT", "DSP",
+    "AMC", "COSMIC", "HIMAWARI", "TELECOM", "IRS", "JCSAT", "ECHOSTAR", "ANIK", "NATO", "SAKURA", "YURI", "TDRS", "SUPERBIRD", "BSAT",
+    "SIRIUS", "BEIDOU", "XM-", "INSAT", "LEMUR", "CHINASAT", "ETS"];
+
 const LISTE = [
     { ad: "active", sorgu: "GROUP=active", sure: 6 * SAAT },
     ...CALISMAYAN.map((a) => ({ ad: a, sorgu: `NAME=${encodeURIComponent(a)}`, sure: 7 * GUN }))
@@ -85,22 +88,18 @@ export class UyduDeposu extends DurableObject {
 
     async birlestir() {
         const k = await coz(await (await this.env.ASSETS.fetch("https://site/uydu/veri/katalog.gz")).arrayBuffer());
-        const cisim = new Map();
-        for (let i = 0; i < k.n; i++) {
-            const o = { no: k.no[i], tur: k.tur[i], cospar: k.cospar[i], og: k.og[i * 8] ? [...k.og.subarray(i * 8, i * 8 + 8)] : null };
-            for (const a of METIN) o[a] = k[a][i];
-            cisim.set(o.no, o);
-        }
+        const cisim = new Map(nesneler(k).map((o) => [o.no, o])), atla = new Set(k.atla);
         let zaman = 0;
         for (const { ad } of LISTE) {
             const b = this.oku(`liste:${ad}`);
             if (!b.length) continue;
             for (const [no, isim, cospar, og] of JSON.parse(new TextDecoder().decode(b))) {
+                if (atla.has(no)) continue;
                 let o = cisim.get(no);
                 if (!o) {
-                    // Katalog dosyasından sonra fırlatılanlar: yalnızca adı ve türü bilinir.
-                    const tur = / R\/B/.test(isim) ? TUR.roket : / DEB/.test(isim) ? TUR.enkaz : ad === "active" ? TUR.calisan : TUR.islevsiz;
-                    o = { no, tur, cospar, og: null, ad: isim, ucusNo: cospar.slice(0, 8), program: /^STARLINK/.test(isim) ? "Starlink" : "" };
+                    // Katalog dosyasından sonra fırlatılanlar
+                    const tur = / R\/B/.test(isim) ? TUR.roket : / DEB/.test(isim) ? TUR.enkaz : ad === "active" || no >= 100000 ? TUR.calisan : TUR.islevsiz;
+                    o = { no, tur, cospar, og: null, ad: isim, ucusNo: cospar.slice(0, 8), ...(tur < 2 && addan(isim)) };
                     cisim.set(no, o);
                 }
                 if (!o.og || og[0] > o.og[0]) o.og = og;
@@ -108,7 +107,7 @@ export class UyduDeposu extends DurableObject {
             }
         }
         for (const o of cisim.values()) if (o.og && Date.now() - o.og[0] > ESKI) o.og = null;
-        this.yaz("katalog", await kodla([...cisim.values()], { zaman: zaman || k.zaman, kurumAd: k.kurumAd, ucus: k.ucus }));
+        this.yaz("katalog", await kodla([...cisim.values()], { zaman: zaman || k.zaman, kurumAd: k.kurumAd, ucus: k.ucus, atla: k.atla }));
     }
 }
 

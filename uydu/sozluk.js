@@ -28,7 +28,7 @@ const KURUM = {
     NAVAIR: "ABD Deniz Kuvvetleri", BUWEPS: "ABD Deniz Kuvvetleri", NOAA: "NOAA", ESSA: "ESSA", ESA: "ESA", CNES: "CNES", COPERN: "Avrupa Birliği",
     ZZB: "Çin ordusu", ZLZB: "Çin ordusu", CNSA: "Çin Ulusal Uzay İdaresi", CNSAS: "Çin Ulusal Uzay İdaresi",
     CASC, CAST: CASC, SAST: CASC, CALT: CASC, CGWIC: CASC, ZHSH: CASC, CZHJ: CASC, ZKYT: "CAS Space", XIDO: "Galactic Energy", EXPACE: "ExPace",
-    LANDSP: "LandSpace", DFK: "Orienspace", XJRY: "iSpace", YUANX: "Qianfan (Çin)", ZXW: "China SatNet", GEESP: "GeeSpace", CGSTL: "Chang Guang",
+    LANDSP: "LandSpace", DFK: "Orienspace", XJRY: "iSpace", YUANX: "Qianfan", ZXW: "China SatNet", GEESP: "GeeSpace", CGSTL: "Chang Guang",
     NSMC: "Çin Meteoroloji İdaresi", PLAN: "Planet", IRID: "Iridium", IRIDS: "Iridium", ORBC: "Orbcomm", GLOB: "Globalstar", GLOBL: "Globalstar", GLOBT: "Globalstar",
     OKB10: "Reşetnyov", NPOPM: "Reşetnyov", AE: "Arianespace", AESP: "Arianespace", ULAL: "ULA", ULAB: "ULA", ULAD: "ULA", KHRU: "Hruniçev", STSM: "Starsem",
     ILSK: "ILS", ILSL: "ILS", RLABN: "Rocket Lab", RLABU: "Rocket Lab", OSC: "Orbital Sciences", OSCC: "Orbital Sciences", NGIS: "Northrop Grumman",
@@ -38,14 +38,14 @@ const KURUM = {
     MMCLS: "Martin Marietta", MMA: "Martin Marietta", EUROK: "Eurockot", FFLY: "Firefly", AVIO: "Avio", IRSA: "İran Uzay Ajansı", ISA: "İsrail Uzay Ajansı",
     IRGC: "İran Devrim Muhafızları", KCST: "Kuzey Kore", ADD: "Güney Kore ordusu", RAE: "Royal Aircraft Establishment", ABMA: "ABD Kara Kuvvetleri",
     TURKP: "Türk Telekom", TURKT: "Türk Telekom", TURKS: "Türksat", EURSG: "Türksat ve Alcatel", MSBTR: "Millî Savunma Bakanlığı", TUBTU: "TÜBİTAK UZAY",
-    ITUTR: "İTÜ", PLNSST: "Plan-S", EUMET: "EUMETSAT", GSAEU: "Avrupa Birliği", EUTSA: "Eutelsat", TUB: "Berlin Teknik Üniversitesi",
+    ITUTR: "İTÜ", B1440: "Bureau 1440", PLNSST: "Plan-S", EUMET: "EUMETSAT", GSAEU: "Avrupa Birliği", EUTSA: "Eutelsat", TUB: "Berlin Teknik Üniversitesi",
     KACST: "KACST"
 };
 // Ortak işlerde ilk kurum yazılır. ad: katalogdaki kısa ad, karşılığı olmayanlar için.
 export const kurumAdi = (kod, ad) => KURUM[kod] || KURUM[kod.split("/")[0]] || (ad && ad !== "-" ? ad.split(" / ")[0] : "");
 
 export const SAHA = {
-    CC: "Cape Canaveral, ABD", KSC: "Kennedy Uzay Merkezi, ABD", SPFLA: "Cape Canaveral, ABD", V: "Vandenberg, ABD", VS: "Vandenberg, ABD", VSFB: "Vandenberg, ABD",
+    CC: "Cape Canaveral, ABD", KSC: "Kennedy Uzay Merkezi, ABD", STB: "Starbase, ABD", SPFLA: "Cape Canaveral, ABD", V: "Vandenberg, ABD", VS: "Vandenberg, ABD", VSFB: "Vandenberg, ABD",
     VSFBS: "Vandenberg, ABD", PA: "Point Arguello, ABD", EAFB: "Kaliforniya üzerinde uçaktan", WI: "Wallops Adası, ABD", WIMB: "Wallops Adası, ABD",
     MARS: "Wallops Adası, ABD", KLC: "Kodiak, Alaska", KMR: "Kwajalein, Marshall Adaları", TYSC: "Taiyuan, Çin", XSC: "Xichang, Çin", JQ: "Jiuquan, Çin",
     WEN: "Wenchang, Çin", HCSLS: "Hainan, Çin", HHAI: "Sarıdeniz'de gemiden", YJ: "Yangjiang açıklarında gemiden", "NIIP-53": "Plesetsk, Rusya", GNIIPV: "Plesetsk, Rusya",
@@ -88,6 +88,7 @@ const SERI = [
     [/^OneWeb/, "Uzaydan internet sağlayan OneWeb ağının parçası."],
     [/^Kuiper/, "Amazon'un uzaydan internet ağının parçası."],
     [/^(Qianfan|HWD)/, "Çin'in uzaydan internet ağlarından birinin parçası."],
+    [/^Rassvet/, "Rusya'nın uzaydan internet ağının parçası."],
     [/^GPS/, "GPS uydusu. Telefonların ve araçların konumunu bulmasını sağlar."],
     [/^Uragan/, "Rusya'nın konum sistemi GLONASS'ın uydusu."],
     [/^Galileo/, "Avrupa'nın konum sistemi Galileo'nun uydusu."],
@@ -140,7 +141,7 @@ const duzelt = (ad) => TURK.reduce((a, [r, y]) => a.replace(r, y), ad);
 export function adi(no, ad, tur) {
     if (OZEL[no]?.[0]) return OZEL[no][0];
     const s = duzelt(ad.replace(/^deb /, ""));
-    return tur === 3 && ad.startsWith("deb ") ? `${s} parçası` : s;
+    return tur === 3 && /^deb | DEB$/.test(ad) ? `${s.replace(/ DEB$/, "")} parçası` : s;
 }
 
 // Ne işe yarıyor? Bilinmiyorsa boş döner.

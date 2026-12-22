@@ -76,3 +76,20 @@ export async function coz(gz) {
     for (const a of METIN) j[a] = j[a].s.map((x) => j[a].d[x]);
     return { ...j, n, no, og, tur: Uint8Array.from(j.tur, Number) };
 }
+
+// coz'un verdiği sütunları kodla'nın istediği nesnelere çevirir.
+export const nesneler = (k) => Array.from(k.no, (no, i) => {
+    const o = { no, tur: k.tur[i], cospar: k.cospar[i], og: k.og[i * 8] ? [...k.og.subarray(i * 8, i * 8 + 8)] : null };
+    for (const a of METIN) o[a] = k[a][i];
+    return o;
+});
+
+// GCAT'e henüz girmemiş yeni uyduların bilgisi adından çıkarılır.
+const YENI = [
+    [/^STARLINK/, { program: "Starlink", sahip: "SPXS", ulke: "US" }], [/^KUIPER/, { program: "Kuiper", sahip: "KUIP", ulke: "US" }],
+    [/^ONEWEB/, { program: "OneWeb", sahip: "ONEWEB", ulke: "UK" }], [/^QIANFAN/, { program: "Qianfan", sahip: "YUANX", ulke: "CN" }],
+    [/^HULIANWANG/, { program: "HWD", sahip: "ZXW", ulke: "CN" }], [/^FLOCK/, { program: "Flock", sahip: "PLAN", ulke: "US" }],
+    [/^LEMUR/, { program: "Spire", sahip: "SPIRE", ulke: "US" }], [/^RASSVET/, { program: "Rassvet", sahip: "B1440", ulke: "RU" }],
+    [/^YAOGAN/, { amac: "IMG", askeri: "1", ulke: "CN" }]
+];
+export const addan = (ad) => YENI.find(([r]) => r.test(ad))?.[1];
