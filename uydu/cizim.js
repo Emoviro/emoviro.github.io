@@ -61,7 +61,7 @@ export class Sahne {
         this.n = 0;
         const BAS = "#version 300 es\nprecision highp float;\n", prog = (o) => program(gl, BAS + o.v, BAS + o.f);
         this.kure = prog(kure); this.hava = prog(hava); this.nokta = prog(nokta); this.cizgi = prog(cizgi); this.hale = prog(hale);
-        this.modeller = new Modeller(gl);
+        this.modeller = new Modeller(gl, false);
         this.yakin = []; this.olcek = 1;
 
         const X = 128, Y = 64, v = [], d = [];
@@ -287,7 +287,7 @@ export class Sahne {
         for (const [k, p, yon, r] of cizilecek) {
             // Seçili uydu en sonda ve komşularının önünde.
             if (k === secili) gl.clear(gl.DEPTH_BUFFER_BIT);
-            this.modeller.ciz(this.anahtar[k], p, yon, r, golgede(p.map((x) => x * YARICAP), g) ? (k === secili ? 1 : 0.2) : 1);
+            this.modeller.ciz(this.anahtar[k], p, yon, r, golgede(p.map((x) => x * YARICAP), g) ? (k === secili ? 1 : 0.2) : 1, k === secili || undefined);
         }
     }
 

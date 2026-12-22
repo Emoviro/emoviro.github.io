@@ -1,6 +1,7 @@
 import { METIN, coz } from "./katalog.js";
 import { Sahne } from "./cizim.js";
 import { Vitrin } from "./model.js";
+import { eslestirici } from "./esleme.js";
 import { anahtar, olculer } from "./sekil.js";
 import { altNokta, sonrakiGecis, yonAdi } from "./gok.js";
 import { SAHA, ULKE, adi, gorev, kurumAdi, ortakSahip } from "./sozluk.js";
@@ -85,7 +86,7 @@ function kayma() {
 let kay = null;
 
 // ---- Çizim döngüsü ----
-let onceki = 0, sonYazi = 0, sonYakin = 0, vitrin = null;
+let onceki = 0, sonYazi = 0, sonYakin = 0, vitrin = null, model = [];
 function kare(g) {
     const dt = Math.min(100, g - onceki);
     onceki = g;
@@ -161,6 +162,16 @@ function agirlik(k) {
     return (kat.olcu[k].split("|")[3].startsWith("~") ? "yaklaşık " : "") + (m < 1000 ? `${sayi(m, m < 10 ? 1 : 0)} kg` : `${sayi(m / 1000, 1)} ton`);
 }
 
+// Modelin gerçeğe ne kadar yakın olduğu
+function sekilNotu(k) {
+    const a = sahne.anahtar[k], m = model[k];
+    if (!a) return kat.tur[k] === 3 ? "" : "Şekli bilinmiyor.";
+    if (!m) return /^[ob]/.test(a) ? "Bilinen düzenine göre çizildi." : "Gerçek görüntüsü elimizde yok, yalnızca ölçülerinden çizildi.";
+    if (m.yakinlik === 2) return "Görüntüsü yayımlanmadı, temsilî çizim.";
+    if (m.yakinlik === 1) return "Aynı türün modeli, ayrıntıları farklı olabilir.";
+    return m.dosya.startsWith("n-") ? "NASA'nın kendi modeli." : "";
+}
+
 function sec(k, uc) {
     secili = k;
     const kart = $("#kart");
@@ -202,6 +213,7 @@ function sec(k, uc) {
     ]));
     $("#kModel").hidden = !sahne.anahtar[k];
     if (sahne.anahtar[k]) vitrin ||= new Vitrin($("#kModel"));
+    $("#kSekil").textContent = sekilNotu(k);
     kart.scrollTop = 0;
     canliYaz(simdi());
     $("#kGecis").hidden = !PARLAK.has(no);
@@ -429,14 +441,16 @@ try {
         $("#il").replaceChildren(...l.map(([a]) => new Option(a, a, false, a === il)));
         if (secili >= 0 && PARLAK.has(kat.no[secili])) gecisYaz();
     });
-    const k = sikistir(await indir());
+    const [ham, tablo] = await Promise.all([indir(), fetch("veri/modeller.json").then((y) => y.json())]);
+    const k = sikistir(ham), esle = eslestirici(tablo);
     adlar = k.ad.map((a, i) => adi(k.no[i], a, k.tur[i]));
     aranan = adlar.map((a, i) => sade(`${a} ${k.ad[i]} ${k.no[i] === 25544 ? "iss" : ""}`));
     sira = new Map(Array.from(k.no, (n, i) => [n, i]));
     kat = k;
     isci.postMessage({ og: k.og });
     sahne.turler(k.tur);
-    sahne.anahtar = adlar.map((_, i) => anahtar(k.no[i], k.sekil[i], k.olcu[i], k.bus[i], k.tur[i]));
+    model = adlar.map((_, i) => esle({ no: k.no[i], ad: k.ad[i] || "", bus: k.bus[i] || "", tur: k.tur[i], sekil: k.sekil[i] || "", cospar: k.cospar[i] }));
+    sahne.anahtar = model.map((m, i) => m ? `m:${m.dosya}` : anahtar(k.no[i], k.sekil[i], k.olcu[i], k.bus[i], k.tur[i]));
     sahne.genislik = k.olcu.map((o, i) => k.no[i] === 25544 ? 109 : Math.max(...olculer(o).slice(0, 3)));
     iste();
 } catch (e) {
