@@ -113,7 +113,7 @@ function karaHazirla(c) {
   if (kara) return;
   const f = document.createElement("iframe");
   f.title = c.ad;
-  f.src = `../kara-delik/?ad=${encodeURIComponent(c.kara)}`;
+  f.src = `../${c.sayfa ?? "kara-delik"}/?ad=${encodeURIComponent(c.kara)}`;
   kara = { c, f, acik: false };
   $("kara").replaceChildren(f);
   $("kara").hidden = false;
@@ -139,8 +139,9 @@ addEventListener("message", (e) => {
   const c = kara.c;
   karaKapat();
   kam.L = c.L + 0.6;
-  hedef.L = c.id === "sgra" ? 20.9 : 21.9;
-  odakYap(cisimler.find((q) => q.id === (c.id === "sgra" ? "samanyolu" : "M87")));
+  const m87 = c.id === "m87kara";
+  hedef.L = m87 ? 21.9 : 20.9;
+  odakYap(cisimler.find((q) => q.id === (m87 ? "M87" : "samanyolu")));
   son = 0;
   tuval.focus();
 });

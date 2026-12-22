@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Nötron yıldızı</title>
+<meta name="description" content="Tarayıcıda gezilen nötron yıldızı: Yengeç Atarcası, manyetik alanı ve ışın demetleri.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Nötron yıldızı">
+<meta property="og:description" content="Yengeç Atarcası, manyetik alanı ve ışın demetleri.">
+<meta property="og:url" content="https://emircanbaz.dev/notron/">
+<meta property="og:image" content="https://emircanbaz.dev/notron/kapak.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="../kara-delik/style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="tuval" tabindex="0" role="application" aria-label="Nötron yıldızı. Ok tuşlarıyla çevresinde dön, artı ve eksiyle yaklaş ya da uzaklaş."></canvas>
+
+<header>
+  <h1>Yengeç Atarcası</h1>
+  <p id="durum">Yükleniyor</p>
+  <button id="don" type="button" hidden>Evrene dön</button>
+</header>
+<p id="haber" role="status"></p>
+
+<div id="sag">
+  <button id="ayarAc" type="button" aria-expanded="false" aria-controls="ayarlar">Ayarlar</button>
+  <button id="bilgiAc" type="button" aria-expanded="false" aria-controls="bilgi">Ne görüyorum?</button>
+</div>
+
+<section id="ayarlar" class="panel" aria-label="Ayarlar" hidden>
+  <label for="hiz">Dönüş <output id="hizY" for="hiz"></output></label>
+  <input id="hiz" type="range" min="0" max="1.5" step="0.05" value="0.6">
+  <label class="tik"><input id="alan" type="checkbox" checked><span>Manyetik alan</span></label>
+  <label class="tik"><input id="demet" type="checkbox" checked><span>Işın demetleri</span></label>
+</section>
+
+<section id="bilgi" class="panel" aria-label="Ne görüyorum?" hidden>
+  <dl>
+    <dt>Ölçüler</dt>
+    <dd>Çapı yaklaşık 24 km, kütlesi yaklaşık 1,4 Güneş. Saniyede 30 kez döner.</dd>
+    <dt>Kutuplardaki parlak noktalar</dt>
+    <dd>Demetlerin çıktığı yer. Geri düşen parçacıklar yüzeyi burada ısıtır.</dd>
+    <dt>İki ışın demeti</dt>
+    <dd>Manyetik eksen dönme ekseninden eğik olduğu için demetler uzayı tarar. Dünya'dan her geçişte bir çakma görülür.</dd>
+    <dt>Kıvrılan ışıklı teller</dt>
+    <dd>Manyetik alan çizgileri. Alan, Dünya'nınkinin trilyonlarca katı.</dd>
+    <dt>Yüzey</dt>
+    <dd>Kütleçekimi ışığı büktüğü için yüzeyin yarısı değil, dörtte üçü görünür.</dd>
+    <dt>Arkadaki lifler</dt>
+    <dd>Yengeç Bulutsusu'nun içi. 1054'te görülen patlamanın artığı.</dd>
+  </dl>
+  <p>Işığın bükülmesi hesaplanır. Demetler ve alan çizgileri yandan gözle görülmez, burada görünür renkle çizildi. Yüzeyin ve bulutsunun dokusu temsilîdir.</p>
+  <p>Samanyolu: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png">Kevinmloch</a>, ESA/Gaia/DPAC (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>), küçültüldü. Yıldızlar: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>.</p>
+</section>
+
+<nav aria-label="Bakış">
+  <button type="button" data-b="yandan">Yandan</button>
+  <button type="button" data-b="tepe">Tepeden</button>
+  <button type="button" data-b="yakin">Yakından</button>
+</nav>
+</body>
+</html>

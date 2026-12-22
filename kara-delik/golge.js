@@ -1,6 +1,54 @@
 // GLSL gölgelendiriciler. Işık izleme fizik.js ile aynı denklemleri kullanır.
 import { BAS } from "../ortak/golge.js";
 
+// Arkadaki gökyüzü: Samanyolu görüntüsü ve gerçek yıldızlar. notron/ da kullanır.
+// Sayfada uSamanyolu ve uYildiz dokuları tanımlı olmalı.
+export const GOK = `
+// Yıldızlar: gerçek konum, parlaklık ve renkler. J: bir pikselin gökyüzünde kapladığı alan.
+vec3 yildizlar(vec3 d, vec3 jx, vec3 jy, float buyutme) {
+  vec3 m = abs(d);
+  int e = m.x > m.y ? (m.x > m.z ? 0 : 2) : (m.y > m.z ? 1 : 2);
+  float ana = d[e];
+  int yuz = e * 2 + (ana < 0. ? 1 : 0);
+  int e1 = (e + 1) % 3, e2 = (e + 2) % 3;
+  vec2 g = (vec2(d[e1], d[e2]) / abs(ana) * .5 + .5) * 96.;
+  float a = dot(jx, jx), b = dot(jx, jy), c = dot(jy, jy), det = a * c - b * b;
+  vec3 s = vec3(0.);
+  if (det < 1e-24) return s;
+  ivec2 t0 = ivec2(floor(g - .5));
+  for (int i = 0; i < 4; i++) {
+    ivec2 h = t0 + ivec2(i & 1, i >> 1);
+    if (min(h.x, h.y) < 0 || max(h.x, h.y) > 95) continue;
+    vec4 y = texelFetch(uYildiz, ivec2(h.x, h.y + yuz * 96), 0);
+    if (y.b == 0.) continue;
+    vec2 uv = ((vec2(h) + y.rg) / 96. - .5) * 2.;
+    vec3 v;
+    v[e] = sign(ana); v[e1] = uv.x; v[e2] = uv.y;
+    v = normalize(v) - d;
+    // Yıldızın ekrandaki uzaklığı (piksel)
+    vec2 q = vec2(dot(v, jx), dot(v, jy));
+    vec2 p = vec2(c * q.x - b * q.y, a * q.y - b * q.x) / det;
+    float isik = exp2((5. - (y.b * 10.2 - 2.)) * 1.15) * .55;
+    float par = exp(-dot(p, p) * 1.1);
+    // Çok parlak yıldızların çevresinde hafif hale
+    par += .012 * exp(-dot(p, p) * .06);
+    float bv = y.a * 2.4 - .4;
+    vec3 rk = mix(vec3(.62, .76, 1.), vec3(1., .94, .86), smoothstep(-.3, .65, bv));
+    rk = mix(rk, vec3(1., .62, .34), smoothstep(.6, 1.9, bv));
+    s += rk * isik * par;
+  }
+  return s * min(buyutme, 12.);
+}
+
+vec3 gokyuzu(vec3 d, vec3 jx, vec3 jy, float buyutme) {
+  vec2 uv = vec2(.5 - atan(d.y, d.x) / 6.2831853, .5 - asin(clamp(d.z, -1., 1.)) / 3.14159265);
+  float iz = max(length(jx), length(jy)) * 3840. / 6.2831853;
+  vec3 s = textureLod(uSamanyolu, uv, clamp(log2(iz), 0., 9.)).rgb;
+  s = pow(s, vec3(2.7)) * vec3(1.12, .94, .92);
+  s = mix(vec3(dot(s, vec3(.2126, .7152, .0722))), s, .75) * .17;
+  return s + yildizlar(d, jx, jy, buyutme) * .9;
+}`;
+
 export const SAHNE = `${BAS}
 uniform vec2 uBoyut, uKayma;
 uniform float uAci;              // dikey görüş açısının yarısının tanjantı
@@ -100,42 +148,7 @@ void disk(vec3 X, vec3 P, float pt, float dl, float yol, inout vec3 renk, inout 
   gec *= k;
 }
 
-// Yıldızlar: gerçek konum, parlaklık ve renkler. J: bir pikselin gökyüzünde kapladığı alan.
-vec3 yildizlar(vec3 d, vec3 jx, vec3 jy, float buyutme) {
-  vec3 m = abs(d);
-  int e = m.x > m.y ? (m.x > m.z ? 0 : 2) : (m.y > m.z ? 1 : 2);
-  float ana = d[e];
-  int yuz = e * 2 + (ana < 0. ? 1 : 0);
-  int e1 = (e + 1) % 3, e2 = (e + 2) % 3;
-  vec2 g = (vec2(d[e1], d[e2]) / abs(ana) * .5 + .5) * 96.;
-  float a = dot(jx, jx), b = dot(jx, jy), c = dot(jy, jy), det = a * c - b * b;
-  vec3 s = vec3(0.);
-  if (det < 1e-24) return s;
-  ivec2 t0 = ivec2(floor(g - .5));
-  for (int i = 0; i < 4; i++) {
-    ivec2 h = t0 + ivec2(i & 1, i >> 1);
-    if (min(h.x, h.y) < 0 || max(h.x, h.y) > 95) continue;
-    vec4 y = texelFetch(uYildiz, ivec2(h.x, h.y + yuz * 96), 0);
-    if (y.b == 0.) continue;
-    vec2 uv = ((vec2(h) + y.rg) / 96. - .5) * 2.;
-    vec3 v;
-    v[e] = sign(ana); v[e1] = uv.x; v[e2] = uv.y;
-    v = normalize(v) - d;
-    // Yıldızın ekrandaki uzaklığı (piksel)
-    vec2 q = vec2(dot(v, jx), dot(v, jy));
-    vec2 p = vec2(c * q.x - b * q.y, a * q.y - b * q.x) / det;
-    float isik = exp2((5. - (y.b * 10.2 - 2.)) * 1.15) * .55;
-    float par = exp(-dot(p, p) * 1.1);
-    // Çok parlak yıldızların çevresinde hafif hale
-    par += .012 * exp(-dot(p, p) * .06);
-    float bv = y.a * 2.4 - .4;
-    vec3 rk = mix(vec3(.62, .76, 1.), vec3(1., .94, .86), smoothstep(-.3, .65, bv));
-    rk = mix(rk, vec3(1., .62, .34), smoothstep(.6, 1.9, bv));
-    s += rk * isik * par;
-  }
-  return s * min(buyutme, 12.);
-}
-
+${GOK}
 void main() {
   vec2 px = gl_FragCoord.xy + uKayma;
   vec2 e = (px * 2. - uBoyut) / uBoyut.y * uAci;
@@ -195,12 +208,7 @@ void main() {
     float buyutme = piksel * piksel / max(alan, 1e-12);
     float kay = 1. / max(abs(pt), .02);      // uzaktan gelen ışığın frekans oranı
     float guc = clamp(kay * sqrt(kay), 0., 6.);
-    vec2 uv = vec2(.5 - atan(d.y, d.x) / (2. * PI), .5 - asin(clamp(d.z, -1., 1.)) / PI);
-    float iz = max(length(jx), length(jy)) * 3840. / (2. * PI);
-    vec3 s = textureLod(uSamanyolu, uv, clamp(log2(iz), 0., 9.)).rgb;
-    s = pow(s, vec3(2.7)) * vec3(1.12, .94, .92);
-    s = mix(vec3(dot(s, vec3(.2126, .7152, .0722))), s, .75) * .17;
-    s += yildizlar(d, jx, jy, buyutme) * .9;
+    vec3 s = gokyuzu(d, jx, jy, buyutme);
     // Frekans kaymasının rengi: maviye ya da kırmızıya doğru
     vec3 ton = pow(vec3(kay), vec3(-.55, 0., .75));
     renk += gec * s * guc * clamp(ton, .2, 3.);

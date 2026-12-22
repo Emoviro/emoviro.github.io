@@ -309,13 +309,52 @@ uniform vec3 uYer, uIsik;   // uIsik: Güneş'in yönü
 uniform mat3 uGovde;        // gövde eksenleri, kamera eksenlerinde
 uniform sampler2D uYuzey, uGece;
 uniform int uTip;           // 0 gezegen, 1 Dünya, 2 Güneş, 3 Satürn, 4 dokusuz
-uniform float uPiksel, uParlak;
+uniform float uPiksel, uParlak, uZaman;
+uniform sampler3D uGurultu;
 uniform vec3 uRenk;
 out vec4 o;
 const float PI = 3.14159265;
 vec3 yuzey(sampler2D t, vec3 b, float lod) {
   vec2 uv = vec2(.5 + atan(b.y, b.x) / (2. * PI), .5 - asin(clamp(b.z, -1., 1.)) / PI);
   return pow(textureLod(t, uv, lod).rgb, vec3(2.2));
+}
+// Güneş'in yüzü: parlak ağ, lekeler ve lifler. Yerleri temsilî, lekeler gerçekteki gibi 10-35 derece enlemlerde.
+vec3 gunesYuzu(vec3 g, float mu, vec3 t) {
+  float a = textureLod(uGurultu, g * .7 + uZaman * .0008, 0.).r - .47;
+  float b = textureLod(uGurultu, g * 2.3 + a * .25 - uZaman * .0015, 0.).g - .47;
+  float c = textureLod(uGurultu, g * 7. + b * .3 + uZaman * .003, 0.).b - .47;
+  float d = textureLod(uGurultu, g * 19. - uZaman * .006, 0.).g - .47;
+  float ag = pow(clamp(1. - abs(b + c * .5) * 6., 0., 1.), 2.);
+  float en = abs(g.z), bant = smoothstep(.1, .24, en) * smoothstep(.62, .42, en);
+  float e1 = textureLod(uGurultu, g * 1.15 + 3.3, 0.).b - .47, e2 = textureLod(uGurultu, g * 6.5 + 1.7, 0.).r - .47;
+  float bolge = bant * smoothstep(.07, .2, e1 + b * .3);         // etkin bölge
+  float cukur = bolge * smoothstep(.09, .21, e2 + d * .12);
+  float leke = smoothstep(.42, .7, cukur), yari = smoothstep(.14, .34, cukur);
+  float isi = .4 + .9 * b + 1.1 * c + 1. * d + .32 * ag + .3 * (dot(t, vec3(.33)) - .4);
+  isi = isi * (.42 + .58 * pow(mu, .7)) + bolge * (.35 + 1.5 * ag + 1.2 * max(c, 0.));
+  isi = mix(mix(max(isi, .04), .3 + .8 * d, yari * .8), .0, leke);
+  float lif = pow(clamp(1. - abs(a + .05 + c * .12) * 14., 0., 1.), 2.) * smoothstep(.0, .06, b);
+  isi *= 1. - .6 * lif;
+  vec3 r = mix(vec3(.16, .012, .001), vec3(1.15, .25, .022), smoothstep(.0, .5, isi));
+  r = mix(r, vec3(2.3, 1.05, .26), smoothstep(.5, 1.15, isi));
+  return mix(r, vec3(5., 4., 2.6), smoothstep(1.15, 2.2, isi));
+}
+// Taç ve kenardan yükselen gaz. p: diskin düzleminde yön (gövde eksenleri), h: merkezden uzaklık
+vec3 gunesTaci(vec3 p, float h) {
+  float y = h - 1.;
+  float a = textureLod(uGurultu, p * .9 + vec3(uZaman * .0005), 0.).r - .47;
+  float b = textureLod(uGurultu, p * 3.1 + a * .3, 0.).g - .47;
+  float isin = clamp(.5 + 2.2 * a + 1.5 * b, .06, 1.7);
+  vec3 c = vec3(1., .62, .3) * (exp(-y * 9.) * .5 * (.5 + isin) + exp(-y * 2.6) * .17 * isin * isin);
+  // Püskürtü: manyetik halkalara asılı gaz
+  float k = textureLod(uGurultu, p * 1.3 + .37 + uZaman * .001, 0.).b - .47;
+  vec3 q = p * (1.5 + y * 2.2) + vec3(0., 0., uZaman * .003);
+  float n = textureLod(uGurultu, q, 0.).g - .47, m = textureLod(uGurultu, q * 2.1 + n * .4, 0.).b - .47;
+  float boyu = .012 + .16 * smoothstep(.06, .2, k);
+  float l = pow(clamp(1. - abs(n + m * .4) * 9., 0., 1.), 2.) * smoothstep(boyu, boyu * .35, y);
+  c += vec3(2.2, .34, .06) * l * (.4 + 1.6 * smoothstep(.05, .16, k));
+  c += vec3(2., .5, .1) * exp(-y / .006) * .8;
+  return c;
 }
 // Satürn'ün halkaları: C, B, Cassini boşluğu, A (yarıçap 60268 km)
 vec2 halka(float r) {
@@ -341,7 +380,7 @@ void main() {
     vec3 c = uTip == 4 ? uRenk : yuzey(uYuzey, g, lod);
     float mu = max(-dot(n, e), 0.);
     if (uTip == 2) {
-      c = pow(c, vec3(.8)) * vec3(1., .78, .5) * (.35 + .65 * pow(mu, .6)) * 2.6 * uParlak;
+      c = gunesYuzu(g, mu, c) * uParlak;
     } else {
       float s = dot(n, uIsik), gun = smoothstep(-.02, .06, s) * max(s, 0.);
       vec3 y = c * gun * 2.3;
@@ -361,6 +400,10 @@ void main() {
       c = y;
     }
     renk = vec4(c, 1.) * ort;
+  }
+  if (uTip == 2 && h > 1. - pik) {
+    vec3 n = -dik / h;
+    renk.rgb += gunesTaci(n * uGovde, max(h, 1.)) * (1. - ort) * smoothstep(2.9, 1.6, h) * uParlak;
   }
   if (uTip == 1 && h > 1.) {
     vec3 n = -dik / h;

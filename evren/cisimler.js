@@ -37,7 +37,7 @@ export function cisimleriKur(veri) {
 
   return [
     { id: "gunes", ad: "Güneş", tur: "Yıldız", boy: 6.957e8, gor: [9.2, 17.6], onem: 10, grup: "Güneş Sistemi", yer: () => [0, 0, 0],
-      yazi: "Güneş Sistemi'nin kütlesinin yüzde 99,8'i." },
+      yazi: "Güneş Sistemi'nin kütlesinin yüzde 99,8'i. Lekelerin yeri ve renkler temsilî; gözle bakınca beyazdır." },
     g("merkur", "Merkür", 2.4397e6, [6, 11.9], "Yüzeyi gündüz 430, gece eksi 180 derece."),
     g("venus", "Venüs", 6.0518e6, [6, 12.2], "Yüzeyi 465 derece, gezegenlerin en sıcağı."),
     g("dunya", "Dünya", 6.371e6, [6, 12.6], "Aydınlık ve karanlık yüzü şu anki gibi.", { onem: 9 }),
@@ -64,6 +64,8 @@ export function cisimleriKur(veri) {
     b("M45", "Ülker", "Açık küme", "Yaklaşık 100 milyon yaşında, binden fazla yıldız.", 12, [17.6, 19.4]),
     b("M42", "Orion Bulutsusu", "Bulutsu", "Büyük yıldız doğum bölgelerinin en yakını. Haritada yalnızca yeri var.", 30, [18, 20]),
     b("M1", "Yengeç Bulutsusu", "Süpernova kalıntısı", "1054'te görülen süpernovadan kaldı. Haritada yalnızca yeri var.", 20),
+    sabit("atarca", carp(ad.kume.M1, KPC), { ad: "Yengeç Atarcası", tur: "Nötron yıldızı", grup: "Samanyolu", L: 6.9, enYakin: 6.9, gor: [7, 16.6], onem: 6,
+      sayfa: "notron", kara: "Yengeç Atarcası", yazi: "1054'te patlayan yıldızın çöken çekirdeği. Güneş'ten ağır, çapı yaklaşık 24 kilometre." }),
     b("NGC3372", "Karina Bulutsusu", "Bulutsu", "Eta Carinae yıldızını barındırır. Haritada yalnızca yeri var.", 200),
     b("NGC5139", "Omega Centauri", "Küresel küme", "Samanyolu'nun en büyük küresel kümesi, yaklaşık 10 milyon yıldız.", 200, [19.2, 21]),
     sabit("sgra", [8.178 * KPC, 0, -0.02 * KPC], { ad: "Sagittarius A*", tur: "Kara delik", grup: "Samanyolu", L: Math.log10(58 * G), enYakin: Math.log10(58 * G), gor: [11, 21.2], onem: 9,
