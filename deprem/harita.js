@@ -105,6 +105,44 @@ export class Harita {
         return "";
     }
 
+    // Verilen depremlerin hepsi görünecek kadar yaklaşır. pay: kartın kapladığı kenarlar.
+    sigdir(depremler, pay) {
+        const xs = depremler.map((d) => px(d.lon));
+        const ys = depremler.map((d) => py(d.lat));
+        const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+        const g = this.w - pay.sol - pay.sag;
+        const v = this.h - pay.ust - pay.alt;
+        const k = Math.min(Math.max(Math.min(g / (x1 - x0 || 0.01), v / (y1 - y0 || 0.01)), this.enAz), this.enAz * 10);
+        this.git((x0 + x1) / 2 + (pay.sag - pay.sol) / 2 / k, (y0 + y1) / 2 + (pay.alt - pay.ust) / 2 / k, k);
+    }
+
+    tumu() {
+        this.git((GORUS.x0 + GORUS.x1) / 2, (GORUS.y0 + GORUS.y1) / 2, this.enAz);
+    }
+
+    // Yumuşak geçiş; kullanıcı haritaya dokununca kesilir.
+    git(x, y, k) {
+        const bas = [this.x, this.y, this.k];
+        const t0 = performance.now();
+        const sure = matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : 700;
+        const is = (this.gecis = {});
+        const adim = () => {
+            if (this.gecis !== is) return;
+            const f = Math.min(1, (performance.now() - t0) / sure);
+            const e = f * f * (3 - 2 * f);
+            this.k = bas[2] * (k / bas[2]) ** e;
+            // Konum ölçekle birlikte ilerler, böylece hedef ekranda düz bir yol izler.
+            const o = k === bas[2] ? e : (1 / bas[2] - 1 / this.k) / (1 / bas[2] - 1 / k);
+            this.x = bas[0] + (x - bas[0]) * o;
+            this.y = bas[1] + (y - bas[1]) * o;
+            this.sinirla();
+            this.ciz();
+            if (f < 1) requestAnimationFrame(adim);
+            else this.varinca?.();
+        };
+        adim();
+    }
+
     // Seçilen nokta görünmüyorsa haritayı ona kaydırır.
     goster(d) {
         const [a, b] = this.ekran(d.lon, d.lat);
@@ -268,6 +306,7 @@ export class Harita {
         let aralik = 0;
         const yer = (e) => { const r = t.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
         t.addEventListener("pointerdown", (e) => {
+            this.gecis = null;
             t.setPointerCapture(e.pointerId);
             parmak.set(e.pointerId, yer(e));
             if (parmak.size === 1) gezdi = 0;
@@ -308,6 +347,7 @@ export class Harita {
         t.addEventListener("pointercancel", birak);
         t.addEventListener("wheel", (e) => {
             e.preventDefault();
+            this.gecis = null;
             const [a, b] = yer(e);
             this.yakinlas(Math.exp(-Math.max(-100, Math.min(100, e.deltaY)) * 0.003), a, b);
         }, { passive: false });

@@ -138,10 +138,12 @@ function durumYaz() {
 }
 
 let listeAnahtar = "";
+let listeZamani = 0;
 function listeYaz(p) {
-    // Oynatırken yalnızca başlık değişir; liste durunca yazılır.
     $("sayi").textContent = diziAcik() ? `${p.filter((d) => d !== dizi.ana).length} olası artçı` : an === null ? `Son 24 saat: ${p.length} deprem` : `24 saatte ${p.length} deprem`;
-    if (oynuyor) return;
+    // Oynatırken liste saniyede en çok iki kez yazılır.
+    if (oynuyor && performance.now() - listeZamani < 500) return;
+    listeZamani = performance.now();
     const anahtar = p.map((d) => d.id + d.mag).join() + secili?.id + !!harita + Math.floor(Date.now() / 60e3) + ilkYukleme;
     if (anahtar === listeAnahtar) return;
     listeAnahtar = anahtar;
@@ -160,6 +162,7 @@ function listeYaz(p) {
 
 function kartYaz() {
     const k = $("kart");
+    k.classList.toggle("dizide", diziAcik());
     k.hidden = !secili;
     if (!secili) return;
     const d = secili;
@@ -199,7 +202,7 @@ function sec(d) {
         const acik = diziAcik();
         secili = null;
         dizi = null;
-        if (acik) { dur(); anAyarla(Date.now()); } else goster();
+        if (acik) { dur(); harita?.tumu(); anAyarla(Date.now()); } else goster();
         return;
     }
     secili = d;
@@ -317,6 +320,13 @@ surgu.addEventListener("input", () => {
     anAyarla(bas + (Number(surgu.value) / 1000) * (son - bas));
 });
 
+function diziyeYaklas() {
+    const [, son] = aralik();
+    const dar = innerWidth <= 860;
+    harita?.sigdir([dizi.ana, ...[...dizi.uyeler].filter((d) => d.t <= son)],
+        dar ? { sol: 40, sag: 60, ust: 40, alt: 120 } : { sol: 390, sag: 90, ust: 70, alt: 70 });
+}
+
 let kare = 0;
 function dur() {
     oynuyor = false;
@@ -331,6 +341,7 @@ function oynat() {
         dizi.basladi = true;
         secili ||= dizi.ana;
         if (t === bas) { secili = dizi.ana; harita?.halka(dizi.ana.id); }
+        diziyeYaklas();
     }
     const hiz = (son - bas) / (dizi ? 15e3 : 28e3);
     let once = performance.now();
@@ -353,6 +364,7 @@ const pencereSonrasi = (a, b) => depremler.filter((d) => d.t > a && d.t <= b && 
 $("oynat").addEventListener("click", () => { if (oynuyor) { dur(); goster(); } else oynat(); });
 $("canli").addEventListener("click", () => {
     dur();
+    if (diziAcik()) harita?.tumu();
     secili = null;
     dizi = null;
     anAyarla(Date.now());
@@ -402,6 +414,7 @@ let harita = null;
 anAyarla(Date.now());
 fetch("harita.json").then((y) => y.json()).then((v) => {
     harita = new Harita($("tuval"), v, sec);
+    harita.varinca = kartYaz;
     goster();
     document.fonts?.ready.then(() => harita.ciz());
 });
