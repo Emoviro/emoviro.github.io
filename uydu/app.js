@@ -15,7 +15,7 @@ const TUR_ADI = ["Çalışan uydu", "İşlevsiz uydu", "Roket parçası", "Enkaz
 const BILINEN = [25544, 20580, 48274, 60233, 56178, 27386, 5];
 // Çıplak gözle rahat görülen büyük uydular. Diğerlerinin parlaklığı bilinmediği için geçiş saati verilmez.
 const PARLAK = new Set([25544, 48274, 20580]);
-const RENK = [[143, 211, 255, 0.85], [255, 209, 102, 0.95], [255, 150, 64, 0.95], [242, 80, 59, 0.9]].map(([r, g, b, a]) => [r / 255, g / 255, b / 255, a]);
+const RENK = [[143, 211, 255, 0.85], [195, 201, 212, 0.9], [255, 150, 64, 0.95], [242, 80, 59, 0.9]].map(([r, g, b, a]) => [r / 255, g / 255, b / 255, a]);
 
 const tuval = $("#tuval");
 const hareketAz = matchMedia("(prefers-reduced-motion: reduce)");
@@ -31,7 +31,7 @@ function hizla(h) {
     bagT = h === 1 ? Date.now() : simdi();
     bagG = performance.now();
     hiz = h;
-    for (const d of document.querySelectorAll(".zaman button")) d.setAttribute("aria-pressed", Number(d.dataset.h) === h);
+    for (const d of document.querySelectorAll("[data-h]")) d.setAttribute("aria-pressed", Number(d.dataset.h) === h);
     iste();
 }
 const saatBicim = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
@@ -89,7 +89,7 @@ function kayma() {
         const p = kart.hidden ? acikP : kart;
         return [0, 1 - ((p ? p.getBoundingClientRect().top : y) + 70) / y];
     }
-    return [((acikP ? 320 : 0) - (kart.hidden ? 0 : 376)) / g, 0];
+    return [((acikP ? 336 : 0) - (kart.hidden ? 0 : 372)) / g, 0];
 }
 let kay = null;
 
@@ -105,7 +105,7 @@ function kare(g) {
     if (!kay || hareketAz.matches) kay = y; else kay = kay.map((v, i) => v + (y[i] - v) * (1 - Math.exp(-dt / 160)));
     if (sahne.c && sahne.m && sahne.oncelik && g - sonYakin > 200) { sonYakin = g; sahne.yakinlar(t, uygun, secili); }
     binekle(t);
-    sahne.ciz(t, noktaTur.includes(true) ? noktaRenk : null, { k: secili, renk: [...(secili < 0 ? [1, 1, 1] : RENK[kat.tur[secili]].slice(0, 3)), 0.75] }, kay);
+    sahne.ciz(t, noktaTur.includes(true) ? noktaRenk : null, { k: secili, renk: [0.94, 0.72, 0.29, 0.8] }, kay);
     halkala(t);
     if (secili >= 0 && sahne.anahtar[secili] && !binek) esyaKoy(vitrin.ciz(sahne.anahtar[secili], hareketAz.matches ? 0 : dt, esyaOlcu()));
     if (mod === "ust" && g - sonUst > 2000) { sonUst = g; ustYaz(t); }
@@ -218,6 +218,10 @@ function sec(k, uc) {
     history.replaceState(null, "", "#" + no);
     renkle();
     seciliYor = yor(k);
+    $("#halka").classList.remove("yeni");
+    void $("#halka").getBoundingClientRect();
+    $("#halka").classList.add("yeni");
+    cetvelKur(tur);
     yorungeCiz(simdi());
 
     const n = document.createElement("i");
@@ -260,6 +264,16 @@ const yor = (k) => {
     return new Yorunge({ t: o[i], n: o[i + 1], e: o[i + 2], i: o[i + 3], dugum: o[i + 4], enberi: o[i + 5], ort: o[i + 6], bstar: o[i + 7] });
 };
 
+// Alçak yörüngeler sıkışmasın diye cetvel yukarı doğru daralır.
+const cetvelde = (h) => 100 * Math.min(1, Math.max(0, h) / 42000) ** 0.35;
+[420, 20200, 35786].forEach((h, i) => { document.querySelectorAll("#cetvel span")[i].style.left = `${cetvelde(h)}%`; });
+function cetvelKur(tur) {
+    const a = Math.cbrt(398600.8 * 3600 / seciliYor.n ** 2), alt = a * (1 - seciliYor.e) - YARICAP, ust = a * (1 + seciliYor.e) - YARICAP, s = $("#cetvel i").style;
+    s.left = `${cetvelde(alt)}%`;
+    s.width = `${cetvelde(ust) - cetvelde(alt)}%`;
+    s.background = `var(--t${tur})`;
+    $("#cetvel").setAttribute("aria-label", `Yörüngesi ${sayi(Math.round(alt))} ile ${sayi(Math.round(ust))} km arasında`);
+}
 const sureYaz = (dk) => dk < 120 ? `${Math.round(dk)} dk` : `${sayi(dk / 60, 1)} saat`;
 function canliYaz(t) {
     $("#saat").textContent = saatBicim.format(t);
@@ -272,6 +286,7 @@ function canliYaz(t) {
     const dl = $("#kCanli");
     if (!dl.children.length) dl.replaceChildren(...l.map(([a]) => { const d = document.createElement("div"); d.append(...satirlar([[a, " "]])); return d; }));
     l.forEach(([, y], i) => { dl.children[i].lastChild.textContent = y; });
+    $("#cetvel b").style.left = `${cetvelde(h)}%`;
 }
 
 // ---- Gökyüzünde görünme saati ----
@@ -335,7 +350,14 @@ function olaylariKur(cop) {
         for (let k = 0; k < kat.n; k++) if (kat.tur[k] === 3 && sahne.c[k * 6] && l.some((u) => kat.cospar[k]?.startsWith(u))) p.push(k);
         return p;
     });
-    $("#olaylar").replaceChildren(satir(null, "Bütün çöp", sayi(cop)), ...OLAY.map((o) => satir(null, o.ad, o.yil)));
+    $("#olaylar").replaceChildren(satir(null, "Bütün çöp", sayi(cop)), ...OLAY.map((o) => {
+        const li = satir(null, o.ad, ""), n = o.parca.flat().length, i = document.createElement("i"), b = document.createElement("b");
+        b.textContent = sayi(n);
+        li.querySelector("small").append(b, ` parça, ${o.yil}`);
+        i.style.setProperty("--pay", `${100 * n / Math.max(...OLAY.map((x) => x.parca.flat().length))}%`);
+        li.firstChild.append(i);
+        return li;
+    }));
 }
 function olayAc(o) {
     goster(o);
@@ -368,11 +390,13 @@ function ustAc() {
     ustYaz(simdi(), true);
     git(il[1] - 6, il[2], dar.matches ? 2.6 : 2.2);
 }
+let gokte = [];
 function ustYaz(t, yeni) {
     const il = ustIl(), c = sahne.c;
     if (!il || !c) return;
     const g = gozlemci(t, il[1], il[2]), dt = (t - sahne.t) / 1e3, l = [];
     let cop = 0, calisan = 0;
+    const gok = [];
     ustte = new Set();
     for (let k = 0; k < kat.n; k++) {
         const i = k * 6;
@@ -380,14 +404,31 @@ function ustYaz(t, yeni) {
         const p = [0, 1, 2].map((j) => (c[i + j] + c[i + 3 + j] * dt) * YARICAP), y = g.yuk(...p);
         if (y < UST_ACI) continue;
         if (kat.tur[k]) cop++; else calisan++;
+        gok.push([y, k, p]);
         if (kat.tur[k] === 3) continue;
         ustte.add(k);
         l.push([y, k, p]);
     }
     // Tam tıklarken satırlar yer değiştirmesin
-    if ($("#ustListe").matches(":hover:not(:empty)") && matchMedia("(hover: hover)").matches && !yeni) return;
+    if ($("#ust").matches(":has(:is(#ustListe,#gok):hover)") && matchMedia("(hover: hover)").matches && !yeni) return;
     l.sort((a, b) => b[0] - a[0]);
-    $("#ustOzet").textContent = `${sayi(calisan)} çalışan uydu ve ${sayi(cop)} çöp. Tam tepeye en yakın olanlar:`;
+    const kalin = (n) => { const b = document.createElement("b"); b.textContent = sayi(n); return b; };
+    $("#ustOzet").replaceChildren(kalin(calisan), " çalışan uydu ve ", kalin(cop), " çöp. Tepeye en yakınları:");
+    // Gökyüzü çizimi: yukarısı kuzey, sağı doğu. Listedekiler büyük nokta.
+    gokte = gok.map(([y, k, p]) => {
+        const r = (90 - y) / (90 - UST_ACI) * 100, a = g.yon(...p) * RAD;
+        return [k, r * Math.sin(a), -r * Math.cos(a)];
+    });
+    const ilk = new Set(l.slice(0, 12).map((x) => x[1]));
+    document.querySelectorAll("#gok path[data-t]").forEach((d, t) => {
+        d.setAttribute("d", gokte.filter(([k]) => kat.tur[k] === 3 - t && !ilk.has(k)).map(([, x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join(""));
+    });
+    $("#gokNokta").replaceChildren(...gokte.filter(([k]) => ilk.has(k)).map(([k, x, y]) => {
+        const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 4);
+        c.dataset.k = k; c.dataset.t = kat.tur[k];
+        return c;
+    }));
     const ul = $("#ustListe"), n = Math.min(12, l.length);
     while (ul.children.length > n) ul.lastChild.remove();
     for (let j = 0; j < n; j++) {
@@ -399,6 +440,16 @@ function ustYaz(t, yeni) {
     }
 }
 let basilan = null;
+$("#gok").addEventListener("click", (e) => {
+    const n = new DOMPoint(e.clientX, e.clientY).matrixTransform($("#gok").getScreenCTM().inverse());
+    let en = null, enU = 9;
+    for (const [k, x, y] of gokte) { const u = Math.hypot(x - n.x, y - n.y) - (kat.tur[k] < 3 ? 2 : 0); if (u < enU) { enU = u; en = k; } }
+    if (en !== null) sec(en, true);
+});
+for (const s of ["#ustListe", "#gok"]) for (const o of ["pointerover", "pointerout"]) $(s).addEventListener(o, (e) => {
+    const k = e.target.closest("[data-k]")?.dataset.k;
+    if (k) for (const d of document.querySelectorAll(`#ust [data-k="${k}"]`)) d.classList.toggle("uzeri", o === "pointerover");
+});
 $("#ustListe").addEventListener("pointerdown", (e) => { basilan = e.target.closest("button")?.dataset.k; });
 $("#ustListe").addEventListener("click", (e) => {
     const k = basilan ?? e.target.closest("button")?.dataset.k;
@@ -496,7 +547,7 @@ function ara() {
     if (!l.length) {
         const li = document.createElement("li");
         li.className = "bos";
-        li.textContent = "Bulunamadı.";
+        li.textContent = "Bu adla bir cisim yok. Katalog numarasını da yazabilirsin.";
         ul.append(li);
     }
 }
@@ -607,7 +658,7 @@ tuval.addEventListener("keydown", (e) => {
 });
 $("#arti").addEventListener("click", () => yaklas(0.7));
 $("#eksi").addEventListener("click", () => yaklas(1.43));
-$(".zaman").addEventListener("click", (e) => { const d = e.target.closest("button"); if (d) hizla(Number(d.dataset.h)); });
+$(".zaman").addEventListener("click", (e) => { const d = e.target.closest("[data-h]"); if (d) hizla(Number(d.dataset.h)); });
 addEventListener("hashchange", () => { const k = sira?.get(Number(location.hash.slice(1))); if (k !== undefined && k !== secili) sec(k, true); });
 
 // ---- Başlangıç ----
@@ -639,8 +690,7 @@ function hazirla() {
     for (let k = 0; k < kat.n; k++) if (sahne.c[k * 6]) say[kat.tur[k]]++;
     const top = say.reduce((a, b) => a + b);
     copSay = [say[1], say[2], say[3]];
-    const b = (n) => { const e = document.createElement("b"); e.textContent = sayi(n); return e; };
-    $("#ozet").replaceChildren("Yörüngede ", b(top), " cisim izleniyor, ", b(top - say[0]), " tanesi çöp.");
+    $("#ozet").textContent = `Yörüngede ${sayi(top)} cisim izleniyor, ${sayi(top - say[0])} tanesi çöp`;
     olaylariKur(top - say[0]);
     $("#kaynak").textContent = `Katalogdaki ${sayi(kat.toplam)} cisimden yörünge verisi güncel olanlar gösteriliyor. Son veri: ${saatBicim.format(kat.zaman)}.`;
     $("#cubuk").hidden = false;

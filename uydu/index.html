@@ -6,10 +6,10 @@
 <meta name="description" content="Yörüngedeki uydular ve uzay çöpü, gerçek konumlarıyla 3B dünya üzerinde.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#07080b">
+<meta name="theme-color" content="#05070c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira:wdth,wght@90..110,400..600&display=swap">
 <link rel="stylesheet" href="style.css">
 <link rel="preload" href="veri/iller.json" as="fetch" crossorigin>
 <script type="module" src="app.js"></script>
@@ -24,7 +24,7 @@
 
 <nav id="cubuk" aria-label="Araçlar" hidden>
   <div id="araKutu">
-    <button id="buyutec" type="button" aria-label="Uydu ara" aria-expanded="false" aria-controls="araKutu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+    <button id="buyutec" type="button" aria-label="Uydu ara" aria-expanded="false" aria-controls="araKutu"><svg class="im" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.7 12.7 4.8 4.8"/></svg></button>
     <input id="ara" type="search" aria-label="Uydu ara" autocomplete="off" spellcheck="false" hidden>
   </div>
   <button type="button" data-pencere="cop" aria-expanded="false" aria-controls="cop">Çöp</button>
@@ -33,8 +33,8 @@
 <ul id="sonuc" class="liste" aria-label="Sonuçlar" hidden></ul>
 
 <section id="cop" class="pencere" aria-label="Uzay çöpü" hidden>
-  <button class="kapat" type="button" aria-label="Kapat">×</button>
-  <p id="ozet"></p>
+  <button class="kapat" type="button" aria-label="Kapat"><svg class="im" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  <h2 class="baslik" id="ozet"></h2>
   <ul id="olaylar" class="liste"></ul>
   <div id="olay" aria-live="polite">
     <p id="oYazi"></p>
@@ -43,9 +43,10 @@
 </section>
 
 <section id="ust" class="pencere" aria-label="Şu an üstümde" hidden>
-  <button class="kapat" type="button" aria-label="Kapat">×</button>
-  <label for="ustIl">Şu an üstünde ne var?</label>
+  <button class="kapat" type="button" aria-label="Kapat"><svg class="im" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+  <label class="baslik" for="ustIl">Şu an üstünde ne var?</label>
   <select id="ustIl"></select>
+  <svg id="gok" viewBox="-116 -116 232 232" aria-hidden="true"><circle class="zemin" r="100"/><circle class="cizgi" r="64.3"/><circle class="cizgi" r="28.6"/><path class="cizgi" d="M0-100V100M-100 0H100"/><text y="-105">K</text><text y="114">G</text><text x="109" y="4.5">D</text><text x="-109" y="4.5">B</text><path data-t="3"/><path data-t="2"/><path data-t="1"/><path data-t="0"/><g id="gokNokta"></g></svg>
   <p id="ustOzet"></p>
   <ul id="ustListe" class="liste"></ul>
 </section>
@@ -56,38 +57,39 @@
 </div>
 
 <section id="kart" aria-labelledby="kAd" hidden>
-  <button class="kapat" type="button" aria-label="Kapat">×</button>
-  <p id="kTur"></p>
-  <h2 id="kAd" tabindex="-1"></h2>
+  <button class="kapat" type="button" aria-label="Kapat"><svg class="im" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
   <div id="kVitrin" hidden>
     <canvas id="kModel" role="img" aria-label="Uydunun 3B modeli"></canvas>
     <svg id="kEsya" aria-hidden="true" preserveAspectRatio="none" hidden></svg>
   </div>
-  <p id="kSekil"></p>
+  <div id="kBas">
+    <h2 id="kAd" tabindex="-1"></h2>
+    <p id="kTur"></p>
+  </div>
+  <p id="kGorev"></p>
   <div class="dugmeler">
     <button id="kGoz" type="button">Gözünden bak</button>
     <button id="kKiyas" type="button" aria-pressed="false">Boyutunu karşılaştır</button>
   </div>
-  <p id="kGorev"></p>
+  <p id="kSekil"></p>
+  <dl id="kCanli" aria-label="Şu an"></dl>
+  <div id="cetvel" role="img"><i></i><b></b><span>İstasyon</span><span>GPS</span><span>Türksat</span></div>
   <div id="kGecis" hidden>
     <label for="il">Çıplak gözle ne zaman görünür?</label>
     <select id="il"></select>
     <p id="kSonuc" role="status"></p>
   </div>
   <dl id="kBilgi"></dl>
-  <dl id="kCanli" aria-label="Şu an"></dl>
 </section>
-
-<div class="yakin">
-  <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
-  <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
-</div>
 
 <div class="zaman" role="group" aria-label="Zaman">
   <output id="saat"></output>
-  <button type="button" data-h="1" aria-pressed="true">Canlı</button>
-  <button type="button" data-h="60" aria-pressed="false" aria-label="60 kat hızlı">60×</button>
-  <button type="button" data-h="600" aria-pressed="false" aria-label="600 kat hızlı">600×</button>
+  <button type="button" data-h="1" aria-pressed="true"><i id="canliIm"></i>Canlı</button>
+  <button type="button" data-h="60" aria-pressed="false" aria-label="60 kat hızlı">60x</button>
+  <button type="button" data-h="600" aria-pressed="false" aria-label="600 kat hızlı">600x</button>
+  <span class="ayir"></span>
+  <button id="eksi" type="button" aria-label="Uzaklaştır"><svg class="im" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11"/></svg></button>
+  <button id="arti" type="button" aria-label="Yakınlaştır"><svg class="im" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10h11M10 4.5v11"/></svg></button>
 </div>
 
 <footer>

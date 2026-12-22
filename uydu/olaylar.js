@@ -10,7 +10,7 @@ export const OLAY = [
         yazi: "10 Şubat 2009'da çalışan Iridium 33 ile 1995'ten beri çalışmayan Kosmos-2251, Sibirya'nın 789 km üstünde saniyede 11,7 km hızla çarpıştı. İki uydu da parçalandı."
     },
     {
-        ad: "NOAA 16'nın parçalanması", yil: 2015, uye: [["2000-055"]],
+        ad: "NOAA 16'nın dağılması", yil: 2015, uye: [["2000-055"]],
         yazi: "2014'te emekli edilen Amerikan hava durumu uydusu 25 Kasım 2015'te kendi kendine parçalandı. Pilinin patladığı düşünülüyor."
     },
     {
