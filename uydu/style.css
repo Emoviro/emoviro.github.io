@@ -6,7 +6,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Geist,"Segoe UI",system-ui,sans-serif}
+body{margin:0;isolation:isolate;background:var(--bg);color:var(--ink);font:16px/1.45 Geist,"Segoe UI",system-ui,sans-serif}
 h1,h2,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
 h1{position:fixed;left:33px;top:35px;z-index:1;pointer-events:none;font-size:24px;font-weight:650;letter-spacing:-.02em;line-height:1.2}
 a{color:inherit;text-underline-offset:2px}
