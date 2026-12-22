@@ -1,6 +1,6 @@
 // Haritaların ve simülasyonların ortak WebGL2 parçaları: program, doku, HDR sahne,
 // biriktirme, parıltı ve film eğrisi.
-import { KOSE, BIRIK, KUCULT, BUYUT, SON } from "./golge.js";
+import { KOSE, BIRIK, KUCULT, BUYUT, SON, KOPYA } from "./golge.js";
 
 const KAT = 6;
 
@@ -34,7 +34,7 @@ function program(gl, kose, parca) {
 // kaynaklar: { ad: parça kodu } ya da { ad: [köşe kodu, parça kodu] }
 export async function programlar(gl, kaynaklar) {
   const P = {};
-  for (const [ad, k] of Object.entries({ birik: BIRIK, kucult: KUCULT, buyut: BUYUT, son: SON, ...kaynaklar })) {
+  for (const [ad, k] of Object.entries({ birik: BIRIK, kucult: KUCULT, buyut: BUYUT, son: SON, kopya: KOPYA, ...kaynaklar })) {
     P[ad] = Array.isArray(k) ? program(gl, ...k) : program(gl, KOSE, k);
   }
   // Derleme arka planda sürerken sayfa donmasın
@@ -79,11 +79,60 @@ export function gurultuYap(gl, P) {
 const kesir = (i, t) => { let f = 1, s = 0; for (i += 1; i; i = Math.floor(i / t)) s += (f /= t) * (i % t); return s; };
 export const kayma = (kare) => [kesir(kare % 16, 2) - 0.5, kesir(kare % 16, 3) - 0.5];
 
+const ucgen = (gl) => gl.drawArrays(gl.TRIANGLES, 0, 3);
+function hdrDoku(gl, w, h) {
+  const t = doku(gl, gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, w, h);
+  return { t, w, h };
+}
+
+// Ağır katmanlar w x h çizilir, kareler W x H boyutunda birikir
+export function biriktirici(gl, P) {
+  const cer = gl.createFramebuffer();
+  let sahne, gecmis = [], bos = true;
+  function hedef(t) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, cer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.t, 0);
+    gl.viewport(0, 0, t.w, t.h);
+  }
+  return {
+    sifirla: () => { bos = true; },
+    boyutla(w, h, W, H) {
+      if (sahne?.w !== w || sahne?.h !== h) {
+        if (sahne) gl.deleteTexture(sahne.t);
+        sahne = hdrDoku(gl, w, h);
+      }
+      if (gecmis[0]?.w !== W || gecmis[0]?.h !== H) {
+        gecmis.forEach((t) => gl.deleteTexture(t.t));
+        gecmis = [hdrDoku(gl, W, H), hdrDoku(gl, W, H)];
+        bos = true;
+      }
+    },
+    basla: () => hedef(sahne),
+    // oran: yeni karenin payı, hareket: 0-1, kay: bu karedeki kayma
+    bitir(oran, hareket, kay) {
+      const { p, u } = P.birik, [g, h] = gecmis;
+      gl.useProgram(p);
+      gl.uniform1f(u("uOran"), bos ? 1 : oran);
+      gl.uniform1f(u("uHareket"), bos ? 1 : hareket);
+      gl.uniform2f(u("uKayma"), ...kay);
+      gl.uniform2f(u("uHedef"), g.w, g.h);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, sahne.t);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, g.t);
+      gl.uniform1i(u("uYeni"), 0); gl.uniform1i(u("uEski"), 1);
+      hedef(h);
+      ucgen(gl);
+      gecmis = [h, g];
+      bos = false;
+      return h;
+    },
+  };
+}
+
 // Sahne HDR dokuya çizilir (basla), sonra biriktirilip ekrana verilir (bitir)
 export function hdrHatti(gl, P) {
-  const tuval = gl.canvas, cer = gl.createFramebuffer();
-  let W = 0, H = 0, sahne, gecmis = [], zincir = [], bos = true;
-  const ucgen = () => gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const tuval = gl.canvas, cer = gl.createFramebuffer(), bir = biriktirici(gl, P);
+  let W = 0, H = 0, zincir = [];
   const bagla = (i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); };
 
   function hedef(t) {
@@ -93,43 +142,29 @@ export function hdrHatti(gl, P) {
   }
 
   return {
-    sifirla: () => { bos = true; },
+    sifirla: bir.sifirla,
+    // w, h: sahnenin çizildiği boyut; çıkış tuval boyutundadır
     boyutla(w, h) {
-      if (w === W && h === H) return;
-      W = w; H = h; bos = true;
-      [sahne, ...gecmis, ...zincir].forEach((t) => t && gl.deleteTexture(t.t));
-      const yap = (gw, gh) => {
-        const t = doku(gl, gl.TEXTURE_2D, gl.LINEAR, gl.LINEAR, gl.CLAMP_TO_EDGE);
-        gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, gw, gh);
-        return { t, w: gw, h: gh };
-      };
-      sahne = yap(w, h);
-      gecmis = [yap(w, h), yap(w, h)];
-      zincir = Array.from({ length: KAT }, (_, i) => yap(Math.max(1, w >> (i + 1)), Math.max(1, h >> (i + 1))));
+      bir.boyutla(w, h, tuval.width, tuval.height);
+      if (tuval.width === W && tuval.height === H) return;
+      W = tuval.width; H = tuval.height;
+      zincir.forEach((t) => gl.deleteTexture(t.t));
+      zincir = Array.from({ length: KAT }, (_, i) => hdrDoku(gl, Math.max(1, W >> (i + 1)), Math.max(1, H >> (i + 1))));
     },
-    basla: () => hedef(sahne),
-    // oran: yeni karenin payı, poz: pozlama, karart: 0-1, kare: gren için sayaç
-    bitir({ oran, poz, karart, kare }) {
-      let { p, u } = P.birik;
-      gl.useProgram(p);
-      gl.uniform1f(u("uOran"), bos ? 1 : oran);
-      bagla(0, sahne.t); bagla(1, gecmis[0].t);
-      gl.uniform1i(u("uYeni"), 0); gl.uniform1i(u("uEski"), 1);
-      hedef(gecmis[1]);
-      ucgen();
-      gecmis.reverse();
-      bos = false;
-
-      ({ p, u } = P.kucult);
+    basla: bir.basla,
+    // poz: pozlama, karart: 0-1, kare: gren için sayaç
+    bitir({ oran, hareket = 0, kay, poz, karart, kare }) {
+      const birikmis = bir.bitir(oran, hareket, kay);
+      let { p, u } = P.kucult;
       gl.useProgram(p);
       gl.uniform1i(u("uKaynak"), 0);
-      let kaynak = gecmis[0];
+      let kaynak = birikmis;
       zincir.forEach((t, i) => {
         gl.uniform2f(u("uAdimB"), 0.5 / t.w, 0.5 / t.h);
         gl.uniform1i(u("uIlk"), i ? 0 : 1);
         bagla(0, kaynak.t);
         hedef(t);
-        ucgen();
+        ucgen(gl);
         kaynak = t;
       });
 
@@ -145,28 +180,31 @@ export function hdrHatti(gl, P) {
         gl.uniform2f(u("uAdimB"), 1 / k.w, 1 / k.h);
         bagla(0, k.t);
         hedef(h);
-        ucgen();
+        ucgen(gl);
       }
       gl.disable(gl.BLEND);
 
       ({ p, u } = P.son);
       gl.useProgram(p);
-      bagla(0, gecmis[0].t); bagla(1, zincir[0].t);
+      bagla(0, birikmis.t); bagla(1, zincir[0].t);
       gl.uniform1i(u("uSahne"), 0); gl.uniform1i(u("uParilti"), 1);
       gl.uniform2f(u("uHedef"), tuval.width, tuval.height);
       gl.uniform1f(u("uPoz"), poz);
       gl.uniform1f(u("uKarart"), karart);
       gl.uniform1f(u("uKare"), kare % 61);
       hedef(null);
-      ucgen();
+      ucgen(gl);
     },
   };
 }
 
-// Kare süresine göre çözünürlük seçer. ilk: başlangıç kademesi.
+// Tuval her zaman ekranın gerçek piksellerinde durur (en çok 2 kat)
+export const ekranOrani = () => Math.min(Math.max(devicePixelRatio, 1), 2);
+
+// Kare süresine göre ağır katmanların çözünürlüğünü seçer. ilk: başlangıç kademesi.
 export function hizAyari(ilk) {
-  const KADEME = [0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5];
-  const tavan = () => KADEME.findLastIndex((k) => k <= Math.max(1, devicePixelRatio));
+  const KADEME = [0.35, 0.5, 0.65, 0.8, 1, 1.25, 1.5, 2];
+  const tavan = () => KADEME.findLastIndex((k) => k <= ekranOrani());
   let kademe = ilk, sureler = [], bekle = 0, yasak = Infinity, yasakSure = 20000;
   return {
     get olcek() { return KADEME[kademe]; },

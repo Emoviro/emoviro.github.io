@@ -56,14 +56,17 @@ export async function cizimKur(tuval) {
     }
   }
 
-  let kare = 0;
+  let kare = 0, en = 1, boy = 1;
+  // w, h: ışık izlemenin çözünürlüğü; tuvalden küçük olabilir
+  function boyutla(w, h) { hat.boyutla((en = w), (boy = h)); }
   // d: kamera ve ayarlar, bkz. app.js
   function ciz(d) {
     kare = (kare + 1) % 4096;
+    const kay = kayma(kare);
     const { p, u } = P.sahne;
     gl.useProgram(p);
-    gl.uniform2f(u("uBoyut"), tuval.width, tuval.height);
-    gl.uniform2f(u("uKayma"), ...kayma(kare));
+    gl.uniform2f(u("uBoyut"), en, boy);
+    gl.uniform2f(u("uKayma"), ...kay);
     gl.uniform1f(u("uAci"), d.aci);
     d.taban.forEach((v, i) => gl.uniform4f(u("uT" + i), v[1], v[2], v[3], v[0]));
     gl.uniform3fv(u("uKonum"), d.konum);
@@ -76,7 +79,7 @@ export async function cizimKur(tuval) {
     ["uGurultu", "uSamanyolu", "uYildiz", "uIsima"].forEach((ad, i) => gl.uniform1i(u(ad), i));
     hat.basla();
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    hat.bitir({ oran: d.oran, poz: d.poz, karart: d.karart, kare });
+    hat.bitir({ oran: d.oran, hareket: d.hareket, kay, poz: d.poz, karart: d.karart, kare });
   }
-  return { gl, ciz, boyutla: hat.boyutla, gokYukle, sifirla: hat.sifirla };
+  return { gl, ciz, boyutla, gokYukle, sifirla: hat.sifirla };
 }

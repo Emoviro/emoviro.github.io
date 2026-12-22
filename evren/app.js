@@ -1,5 +1,5 @@
 import { cizimKur } from "./cizim.js";
-import { hizAyari } from "../ortak/gl.js";
+import { hizAyari, ekranOrani } from "../ortak/gl.js";
 import { cisimleriKur, EVRELER } from "./cisimler.js";
 import {
   AB, PC, KPC, IY, GEZEGENLER, gezegen, ay, eksenler, yorungeCizgisi, tutulumdan, topla, carp, nokta, boy, birim, capraz, sinirla, yumusak, ucus, uzunluk,
@@ -304,14 +304,14 @@ function dongu(z) {
   tuslarla(dt);
   ilerle(dt);
   gerekeniYukle(kam.L);
-  const w = Math.max(2, Math.round(innerWidth * hiz.olcek)), h = Math.max(2, Math.round(innerHeight * hiz.olcek));
+  const kat = ekranOrani(), w = Math.max(2, Math.round(innerWidth * kat)), h = Math.max(2, Math.round(innerHeight * kat));
   if (tuval.width !== w || tuval.height !== h) { tuval.width = w; tuval.height = h; }
-  cizim.boyutla(w, h);
+  cizim.boyutla(hiz.olcek / kat);
   const k = kamera(t);
   // Kamera ne kadar kaydı? Çok kaydıysa eski kareler iz bırakmasın.
   const px = onceki ? (boy(topla(k.ileri, onceki.ileri, -1)) + Math.abs(k.d / onceki.d - 1) + boy(topla(k.yer, onceki.yer, -1)) / k.d) * h / (2 * k.aci) : 99;
   onceki = k;
-  cizim.ciz(k, { ...gunesSistemi(k, t), oran: sinirla(0.12 + px * 0.35, 0.12, 0.85), poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
+  cizim.ciz(k, { ...gunesSistemi(k, t), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
   etiketYaz(k, t);
   durumYaz(k);
 }

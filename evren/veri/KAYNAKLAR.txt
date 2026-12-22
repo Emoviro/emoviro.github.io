@@ -9,7 +9,7 @@ desi1-4.bin                DESI DR1 büyük ölçekli yapı katalogları v1.5 (B
 arka-plan.webp             WMAP 9 yıllık ILC haritası, NASA / WMAP Science Team
                            https://lambda.gsfc.nasa.gov/data/map/dr5/dfp/ilc/wmap_ilc_9yr_v5.fits
 
-../doku/  dunya: NASA Blue Marble (R. Stöckli). gece: NASA Black Marble. ay: NASA SVS, CGI Moon Kit.
+../doku/  dunya: NASA Blue Marble (R. Stöckli). gece: NASA Black Marble. ay: NASA LROC.
           gunes, merkur, mars, jupiter, saturn, uranus, neptun: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
 İçeriden Samanyolu: ../../kara-delik/gok/LISANS.txt
 

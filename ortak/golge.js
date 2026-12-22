@@ -44,17 +44,26 @@ void main() {
   o = vec4(fbm(p, 4, 3u), fbm(p, 8, 911u), fbm(p, 4, 2027u), 1.);
 }`;
 
-// Kareleri üst üste biriktirir: kenarlar yumuşar, gren kaybolur
+// Kareleri üst üste biriktirir: kenarlar yumuşar, gren kaybolur. Sahne ekrandan küçük
+// çizilmişse her kare biraz kaydırıldığı için eksik pikseller zamanla dolar.
 export const BIRIK = `${BAS}
 uniform sampler2D uYeni, uEski;
-uniform float uOran;
+uniform vec2 uHedef, uKayma;    // çıkış boyutu; örneklerin piksel ortasından kayması
+uniform float uOran, uHareket;  // uHareket 1: eski kare kullanılamıyor
 out vec4 o;
 void main() {
-  ivec2 p = ivec2(gl_FragCoord.xy);
-  vec3 y = texelFetch(uYeni, p, 0).rgb;
-  if (any(isnan(y)) || any(isinf(y))) y = vec3(0.);
-  o = vec4(uOran >= 1. ? y : mix(texelFetch(uEski, p, 0).rgb, y, uOran), 1.);
+  vec2 b = vec2(textureSize(uYeni, 0)), s = uHedef / b;
+  vec2 x = gl_FragCoord.xy / s - uKayma, i = floor(x), f = (x - i - .5) * s;
+  float w = exp(-dot(f, f) * 1.4);
+  vec4 y = mix(texelFetch(uYeni, clamp(ivec2(i), ivec2(0), ivec2(b) - 1), 0), texture(uYeni, x / b), uHareket);
+  if (any(isnan(y)) || any(isinf(y))) y = vec4(0.);
+  o = uOran >= 1. ? y : mix(texelFetch(uEski, ivec2(gl_FragCoord.xy), 0), y, uOran * mix(w, 1., uHareket));
 }`;
+
+export const KOPYA = `${BAS}
+uniform sampler2D uKaynak;
+out vec4 o;
+void main() { o = texelFetch(uKaynak, ivec2(gl_FragCoord.xy), 0); }`;
 
 export const KUCULT = `${BAS}
 uniform sampler2D uKaynak;

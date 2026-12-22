@@ -1,5 +1,5 @@
 import { cizimKur } from "./cizim.js";
-import { hizAyari } from "../ortak/gl.js";
+import { hizAyari, ekranOrani } from "../ortak/gl.js";
 import { metrik, ufuk, icKenar, duran, dusen, karistir, eksenler } from "./fizik.js";
 
 const $ = (id) => document.getElementById(id);
@@ -122,14 +122,16 @@ function durumYaz(m) {
 
 const hiz = hizAyari(matchMedia("(pointer: coarse)").matches ? 0 : 1);
 
-function boyutla(olcek) {
-  const w = Math.max(2, Math.round(innerWidth * olcek)), h = Math.max(2, Math.round(innerHeight * olcek));
-  if (tuval.width !== w || tuval.height !== h) { tuval.width = w; tuval.height = h; }
-  cizim.boyutla(w, h);
+// olcek: ışık izlemenin çözünürlüğü, cikis: tuvalin çözünürlüğü
+function boyutla(olcek, cikis = ekranOrani()) {
+  const [w, h, W, H] = [innerWidth * olcek, innerHeight * olcek, innerWidth * cikis, innerHeight * cikis].map((q) => Math.max(2, Math.round(q)));
+  if (tuval.width !== W || tuval.height !== H) { tuval.width = W; tuval.height = H; }
+  cizim.boyutla(Math.min(w, W), Math.min(h, H));
 }
 
 let onceki = null;
 function cizKare(dt, oran) {
+  let hareket = 0;
   const k = kamera(dt), { a } = ayar, en = innerWidth / innerHeight;
   const aci = 0.29 * Math.max(1, 0.98 / en) * (dusus ? 1 + 0.9 * yumusak(dusus.sure / 4) : 1);
   // Kamera ekranda kaç piksel kaydı? Çok kaydıysa eski kareler iz bırakmasın.
@@ -137,9 +139,10 @@ function cizKare(dt, oran) {
     const il = k.taban[3], px = onceki ? Math.hypot(...il.map((q, i) => q - onceki[i])) * tuval.height / (2 * aci) : 9;
     onceki = il;
     oran = dusus ? 0.35 : sinirla(0.12 + px * 0.3, 0.12, 0.7);
+    hareket = dusus ? 0.6 : sinirla(px * 0.5, 0, 1);
   }
   cizim.ciz({
-    taban: k.taban, konum: k.konum, aci, gok: GOK, oran,
+    taban: k.taban, konum: k.konum, aci, gok: GOK, oran, hareket,
     icte: k.m.r < ufuk(a) * 1.2, adim: hiz.dusuk && !kaydediyor ? 240 : 340,
     poz: 1.05 * (dusus ? 1 - 0.68 * yumusak((16 - k.m.r) / 12) : 1), // yakında disk göz kamaştırır, kamera kısılır
     karart: dusus ? dusus.karart : 1,
@@ -171,7 +174,8 @@ async function kaydet() {
   const b = $("kaydet");
   b.disabled = kaydediyor = true;
   try {
-    boyutla(Math.min(2560 / Math.max(innerWidth, innerHeight), 3));
+    const kat = Math.min(2560 / Math.max(innerWidth, innerHeight), 3);
+    boyutla(kat, kat);
     cizim.sifirla();
     for (let i = 0; i < 24; i++) {
       b.textContent = `Hazırlanıyor ${Math.round((i / 24) * 100)}%`;

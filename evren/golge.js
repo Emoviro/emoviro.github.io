@@ -32,7 +32,7 @@ void main() {
   float m = aIsik.x / 20. - 2. + 5. * log2(d / D) / 3.32192809;
   float L = exp2((uSinir - m) * 1.05);
   float r = sqrt(max(log2(1. + L * 1.5), 0.));
-  vYari = clamp(.8 + r * .62, .8, 7.) * uOlcek;
+  vYari = clamp(.72 + r * .34, .72, 3.6) * uOlcek;
   vRenk = vec3(0.);
   gl_PointSize = vYari * 5.;
   gl_Position = izdusum(v);
@@ -40,7 +40,7 @@ void main() {
   float bv = aIsik.y / 255. * 2.6 - .4;
   vec3 c = mix(vec3(.6, .74, 1.), vec3(1., .95, .88), smoothstep(-.3, .65, bv));
   c = mix(c, vec3(1., .6, .32), smoothstep(.6, 1.9, bv));
-  vRenk = c * min(L * .5, 5.) * uAgirlik;
+  vRenk = c * min(L * 1.3, 14.) * uAgirlik;
 }`, `${BAS}
 in vec3 vRenk;
 in float vYari;
@@ -91,7 +91,7 @@ void main() {
   float px = aCap / 200. * 1e-3 / d / uAci.y * uH * .5;
   float L = exp2((aM / 16. + 8. - 20.) * 1.1);
   gl_Position = izdusum(v);
-  vBoy = max(px * 1.3, (2.4 + 1.6 * min(uD / d, 1.5)) * uOlcek);
+  vBoy = max(px * 1.3, (2. + 1.2 * min(uD / d, 1.5)) * uOlcek);
   gl_PointSize = min(vBoy, 1400.);
   // Diskin dikmesi kamera eksenlerinde, bakış yönüne göre
   vec3 e = normalize(v), y = normalize(cross(uKam[0], e)), x = cross(e, y);
@@ -118,17 +118,21 @@ void main() {
   float nz = abs(vDik.z) < .14 ? (vDik.z < 0. ? -.14 : .14) : vDik.z;
   vec3 q = vec3(p, -dot(vDik.xy, p) / nz);
   float R = length(q);
-  float cekirdek = exp(-r2 * 26.) * 1.5;
+  float cekirdek = exp(-r2 * 60.) * 1.1;
   float k = 0.;
   vec3 c = vRenk;
   if (vTip == 1.) k = exp(-R * 3.4) * 1.3 + cekirdek;
   else {
     vec3 u = normalize(cross(vDik, abs(vDik.x) < .8 ? vec3(1, 0, 0) : vec3(0, 1, 0))), w = cross(vDik, u);
     vec2 s = vec2(dot(q, u), dot(q, w));
-    float n = textureLod(uGurultu, vec3(s * .55 + vTohum * 7., vTohum * 3.), 1.5).g - .47;
-    float kol = vTip == 2. ? .5 + 3. * n : .5 + .5 * cos(2. * (atan(s.y, s.x) + (vTohum > .5 ? 1. : -1.) * log(R + .03) * (2.6 + 2. * vTohum)) + n * 4.);
+    float n = textureLod(uGurultu, vec3(s * .55 + vTohum * 7., vTohum * 3.), 0.).g - .47;
+    float ay = smoothstep(40., 160., vBoy);   // yakından bakınca ince ayrıntı
+    float n2 = (textureLod(uGurultu, vec3(s * 1.7 + vTohum * 5., vTohum * 9.), 0.).g - .47) * ay;
+    float n3 = (textureLod(uGurultu, vec3(s * 4.3 + 2.7, vTohum * 6.), 0.).b - .47) * ay;
+    float kol = vTip == 2. ? .5 + 3. * n : .5 + .5 * cos(2. * (atan(s.y, s.x) + (vTohum > .5 ? 1. : -1.) * log(R + .03) * (2.6 + 2. * vTohum)) + n * 4. + n2 * 2.);
+    float toz = smoothstep(.1, .3, R) * smoothstep(.02, .22, n2 + n * .5 + .12 * (1. - kol)) * .75;
     float disk = exp(-R * 3.1) * smoothstep(1.05, .75, R);
-    k = disk * (.45 + 1.3 * kol * smoothstep(.08, .3, R)) * (1. + 1.3 * n);
+    k = disk * (.45 + 1.3 * kol * smoothstep(.08, .3, R)) * max(1. + 1.3 * n + 2. * n2 + 1.1 * n3, .2) * (1. - toz * ay * .7);
     c = mix(c, c * vec3(.75, .9, 1.25), kol * smoothstep(.1, .5, R));
     k += vTip == 2. ? 0. : cekirdek;
     c = mix(c, vRenk * vec3(1.1, .85, .6), exp(-R * 9.));
@@ -149,7 +153,7 @@ void main() {
   float d = max(length(v), 1.);
   gl_Position = izdusum(v);
   float b = min(pow(uD / d, 2.2), 6.) * uAgirlik;
-  gl_PointSize = clamp(1.1 + .7 * uD / d, 1.2, 3.) * uOlcek * 1.6;
+  gl_PointSize = clamp(1.1 + .7 * uD / d, 1.2, 2.6) * uOlcek * 1.25;
   // Gerçek tür renkleri: parlak yakın galaksi, kırmızı dev, yıldız doğuran mavi, kuasar
   vRenk = b * (aYer.w == 0 ? vec3(.9, .86, .8) : aYer.w == 1 ? vec3(1., .6, .34) : aYer.w == 2 ? vec3(.42, .68, 1.) : vec3(.78, .62, 1.));
 }`, `${BAS}
@@ -223,7 +227,8 @@ void yogunluk(vec3 p, out vec3 isik, out vec3 toz) {
   float beta = atan(p.y, -p.x);
   vec4 n = textureLod(uGurultu, vec3(p.xy * .055, p.z * .12 + .3), 0.);
   vec4 m = textureLod(uGurultu, vec3(p.xy * .19 + 3.1, p.z * .4), 0.);
-  float a = n.r - .47, b = m.g - .47;
+  vec4 q3 = textureLod(uGurultu, vec3(p.xy * .62 + 7.7, p.z * .9), 0.);   // ince lifler
+  float a = n.r - .47, b = m.g - .47, c = q3.g - .47;
   // Dört kola olan en yakın dik uzaklık
   vec4 f = vec4(beta + log(max(R, .5)) / .2217) - EVRE + a * 1.1;
   vec4 u = (fract(f / (2. * PI) + .5) - .5) * 2. * PI * R * .2164;
@@ -238,17 +243,17 @@ void yogunluk(vec3 p, out vec3 isik, out vec3 toz) {
   float icte = smoothstep(2.6, 4.4, R), dista = smoothstep(16.5, 10., R);
   float disk = exp(-R / 3.2) * dista;
   float ince = exp(-z / .11), kalin = exp(-z / .32);
-  float bulut = clamp(1. + 3.4 * b + 1.6 * a, .1, 3.);
+  float bulut = clamp(1. + 3.8 * b + 1.6 * a + 3.4 * c, .06, 4.);
   isik = vec3(1., .84, .66) * disk * kalin * .5;
   isik += vec3(.6, .78, 1.) * disk * ince * kol * icte * bulut * 2.1;
-  float dogum = smoothstep(.62, .78, m.b) * kol * icte * ince * disk;
+  float dogum = smoothstep(.6, .74, m.b + c * .35) * kol * icte * ince * disk;
   isik += vec3(1., .22, .36) * dogum * 5.;
   // Çubuk ve şişkin orta: uzun ekseni Güneş yönünden 28° dönük
   float cb = cos(28. * PI / 180.), sb = sin(28. * PI / 180.);
   vec3 q = vec3(-p.x * cb + p.y * sb, -p.x * sb - p.y * cb, p.z);
   float cubuk = exp(-length(vec3(q.x / 2.1, q.y / .72, q.z / .5)) * 1.7);
   isik += vec3(1., .72, .42) * cubuk * 2.6 + vec3(1., .85, .6) * exp(-dot(p, p) * 9.) * 7.;
-  float tz = exp(-z / .075) * dista * clamp(1. + 5. * b + 2. * a, 0., 3.);
+  float tz = exp(-z / .075) * dista * clamp(1. + 5. * b + 2. * a + 5. * c, 0., 4.);
   toz = vec3(.55, .82, 1.25) * tz * (ser * 1.15 * icte + .12 + .5 * smoothstep(1.2, 2.6, R) * smoothstep(5., 3., R)) * exp(-R / 7.5) * 2.1;
 }
 void main() {
@@ -344,7 +349,7 @@ void main() {
         y += pow(textureLod(uGece, vec2(.5 + atan(g.y, g.x) / (2. * PI), .5 - asin(clamp(g.z, -1., 1.)) / PI), lod).rgb, vec3(2.2)) * vec3(1., .78, .5) * 1.6 * smoothstep(.05, -.12, s);
         // Denizden yansıyan Güneş
         float su = smoothstep(.02, .0, c.r - c.b * .75);
-        y += su * pow(max(dot(reflect(e, n), uIsik), 0.), 12.) * .06 * gun;
+        y += su * pow(max(dot(reflect(e, n), uIsik), 0.), 12.) * .02 * gun;
         // Hava: gündüz yanında kenara doğru mavi
         y += vec3(.2, .42, 1.) * pow(1. - mu, 3.) * smoothstep(-.15, .4, s) * .5;
       }
