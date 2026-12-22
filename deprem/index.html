@@ -13,6 +13,17 @@
   document.documentElement.setAttribute("data-theme", t);
 })();
 </script>
+<link rel="canonical" href="https://emircanbaz.dev/deprem/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Deprem haritası">
+<meta property="og:description" content="Türkiye'deki depremler il il, son dakikadan 1904'e.">
+<meta property="og:url" content="https://emircanbaz.dev/deprem/">
+<meta property="og:image" content="https://emircanbaz.dev/deprem/kapak.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317262c'/%3E%3Cpath d='M4 16h6l3-9 5 18 3-9h7' fill='none' stroke='%23ffe36b' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
@@ -120,8 +131,10 @@
     <div class="yakin">
       <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
       <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
+      <button id="konumum" type="button" aria-label="Bana en yakın depremler" title="Bana en yakın depremler" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="M10 1v3.5M10 15.5V19M1 10h3.5M15.5 10H19"/></svg></button>
       <button id="tum" type="button" aria-label="Görünümü ortala" title="Görünümü ortala"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
     </div>
+    <p id="bildirim" role="status" hidden></p>
     <div id="ipucu" aria-hidden="true" hidden></div>
     <div id="kart" hidden></div>
   </section>
@@ -151,11 +164,13 @@
         <div class="sekme" id="sekme" role="group" aria-label="Liste">
           <button type="button" data-s="deprem" aria-pressed="true">Depremler</button>
           <button type="button" data-s="il" aria-pressed="false">İller</button>
+          <button type="button" data-s="buyuk" aria-pressed="false">Büyükler</button>
         </div>
         <select id="sira" aria-label="Sıralama">
           <option value="yeni">En yeni</option>
           <option value="eski">En eski</option>
           <option value="buyuk">En büyük</option>
+          <option value="yakin">En yakın</option>
         </select>
         <input id="ilAra" type="search" placeholder="İl ara" aria-label="İl ara" autocomplete="off" hidden>
       </div>

@@ -267,6 +267,12 @@ export class Harita {
         this.ciz();
     }
 
+    // Kullanıcının yeri: { lat, lon } ya da null
+    benAyarla(yer) {
+        this.ben = yer;
+        this.ciz();
+    }
+
     halka(d) {
         if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
         this.halkalar.set(d, performance.now());
@@ -398,6 +404,11 @@ export class Harita {
         const yakin = this.k / this.enAz;
         const dar = this.w < 560;
         const boy = (dar ? 9.5 : 11) + Math.min(3, Math.log2(yakin) * 1.2);
+        if (this.ben) {
+            const [a, b] = this.ekran(this.ben.lon, this.ben.lat);
+            dolu.push([a - 9, b - 9, a + 9, b + 9]);
+            yaz("Buradasın", [a, b - 18], 13, 600, renk.vurguCizgi, "0px");
+        }
         this.iller.forEach((u, i) => yaz(u.ad, this.yaziYeri(u), i < 12 ? boy + 1 : boy, i < 12 ? 600 : 500, renk.yazi, "0px"));
         this.ulkeler.forEach((u) => yaz(u.ad, this.ekran(u.n[0], u.n[1]), 12, 500, renk.yazi2, "1px"));
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -480,6 +491,16 @@ export class Harita {
             c.arc(secili[0], secili[1], secili[2] + 4, 0, 7);
             c.lineWidth = 2.5;
             c.strokeStyle = renk.ink;
+            c.stroke();
+        }
+        if (this.ben) {
+            const [a, b] = this.ekran(this.ben.lon, this.ben.lat);
+            c.beginPath();
+            c.arc(a, b, 7, 0, 7);
+            c.fillStyle = renk.vurguCizgi;
+            c.fill();
+            c.lineWidth = 3;
+            c.strokeStyle = renk.kart;
             c.stroke();
         }
         if (this.halkalar.size) this.ciz();

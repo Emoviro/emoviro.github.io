@@ -140,7 +140,9 @@ for (const d of l) {
     o.n++;
     if (d.mag > o.mag) { o.mag = d.mag; o.t = d.t; }
 }
+// "Büyükler" sekmesi yıl dosyalarını indirmeden açılsın diye 6 ve üzeri depremler ayrıca yazılır.
+const buyuk = l.map((d, i) => [d.t, d.lat, d.lon, d.mag, d.bolge, artci[i]]).filter((d) => d[3] >= 6);
 writeFileSync(new URL("dizin.json", klasor), JSON.stringify({
-    kaynak: "EMSC-CSEM, https://www.seismicportal.eu, CC BY 4.0; USGS, https://earthquake.usgs.gov", son: SON, yillar, tasan, iller
+    kaynak: "EMSC-CSEM, https://www.seismicportal.eu, CC BY 4.0; USGS, https://earthquake.usgs.gov", son: SON, yillar, tasan, iller, buyuk
 }));
 console.log(`${l.length} deprem, ${hepsi.length - l.length} yurt dışı, ${yillar.length} yıl, ${tasan.length} taşan`);

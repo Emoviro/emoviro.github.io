@@ -1,4 +1,4 @@
-import { KAYNAKLAR, eslestir, grupla, pencereMs } from "./veri.js";
+import { KAYNAKLAR, eslestir, grupla, pencereMs, uzaklikKm } from "./veri.js";
 import { BOS, yilCoz } from "./arsiv.js";
 import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, denizAdi, ilNo } from "./bolge.js";
 import { araAl, emscAkis, kayitlariAl } from "./kaynak.js";
@@ -49,6 +49,7 @@ const BOS_FILTRE = { enAz: 0, enCok: Infinity, derAz: 0, derCok: Infinity, artci
 let filtre = { ...BOS_FILTRE };
 let sira = "yeni";
 let sekme = "deprem";
+let ben = null;               // kullanıcının yeri { lat, lon }; yalnızca bu sekmede durur
 let an = null;                // null: dönemin sonu
 let secili = null;            // kartı açık deprem
 let ana = null;               // artçıları açılmış ana deprem
@@ -433,6 +434,7 @@ function baslikYaz(a, s) {
     const iller = sekme === "il";
     $("ilAra").hidden = !iller;
     $("sira").hidden = sekme !== "deprem";
+    $("konumum").setAttribute("aria-pressed", sira === "yakin");
 
     const say = an === null ? a.gorunen.length : a.gorunen.reduce((n, d) => n + (d.t <= s && d.t >= a.bas), 0);
     let ozet;
@@ -467,9 +469,10 @@ function listeYaz(a, s) {
     // Oynatırken liste saniyede en çok iki kez yazılır.
     if (oynuyor && performance.now() - listeZamani < 500) return;
     listeZamani = performance.now();
+    if (sekme === "buyuk") return buyuklerYaz();
     const iller = sekme === "il";
     const aranan = $("ilAra").value.trim().toLocaleLowerCase("tr");
-    const anahtar = [a.anahtar, iller, aranan, sira, sayfa, an === null ? "" : Math.floor(s / 1000), secili?.t, yukleniyor, ilkYukleme].join();
+    const anahtar = [a.anahtar, iller, ben?.lat, ben?.lon, aranan, sira, sayfa, an === null ? "" : Math.floor(s / 1000), secili?.t, yukleniyor, ilkYukleme].join();
     if (anahtar === listeAnahtar) return;
     listeAnahtar = anahtar;
     const odak = document.activeElement?.dataset?.id;
@@ -488,12 +491,17 @@ function listeYaz(a, s) {
     } else {
         const l = (sira === "buyuk" ? a.gorunen : a.zamanli).filter((d) => d.t <= s);
         if (sira === "yeni") l.reverse();
+        if (sira === "yakin") {
+            const km = new Map(l.map((d) => [d, uzaklikKm(ben, d)]));
+            l.sort((x, y) => km.get(x) - km.get(y));
+        }
         $("liste").replaceChildren(...l.slice(0, sayfa).map((d) => {
             const b = el("button", { type: "button", onclick: () => { harita.goster(d); sec(d); } },
                 el("i", { className: renkli() ? ["yeni", "orta", "", "sonuk"][yasi(d.t, s)] : `b${sinifi(d.mag)}` }),
                 magEl(d.mag),
                 el("span", {}, yerYaz(d),
                     el("small", { textContent: an === null && Date.now() - d.t < GUN ? `${saatB.format(d.t)}, ${gecen(d.t)}` : zamanYazi(d.t) }),
+                    ...(ben ? [el("small", { textContent: uzakYazi(d) })] : []),
                     ...(!ana && d.artci && an === null ? [el("small", { className: "grup", textContent: `${adetB.format(d.artci)} olası artçı` })] : [])));
             b.dataset.id = d.t;
             if (d === secili) b.setAttribute("aria-current", "true");
@@ -509,6 +517,24 @@ function listeYaz(a, s) {
         }
     }
     if (odak) [...$("liste").querySelectorAll("button")].find((b) => b.dataset.id === odak)?.focus({ preventScroll: true });
+}
+
+const uzakYazi = (d) => `Sana ${adetB.format(Math.round(uzaklikKm(ben, d)))} km uzakta`;
+
+// 1904'ten bugüne 6 ve üzeri depremler. Filtrelerden bağımsızdır; il seçiliyse o ilinkiler.
+function buyuklerYaz() {
+    const l = [...dizin.buyuk.map(([t, lat, lon, mag, bolge, artci]) => ({ t, lat, lon, mag, bolge, artci })), ...canli.filter((d) => d.mag >= 6)].filter(ildeMi).reverse();
+    const anahtar = ["buyuk", il, l.length].join();
+    if (anahtar === listeAnahtar) return;
+    listeAnahtar = anahtar;
+    $("liste").replaceChildren(
+        el("li", { className: "bos", textContent: l.length ? `1904'ten bugüne 6 ve üzeri: ${l.length} deprem` : "Bu ilde büyüklüğü 6 ve üzeri kayıtlı deprem yok." }),
+        ...l.map((d) => el("li", {}, el("button", { type: "button", onclick: () => depremeGit(d.t) },
+            el("i", { className: `b${sinifi(d.mag)}` }),
+            magEl(d.mag),
+            el("span", {}, yerYaz(d),
+                el("small", { textContent: gunSaatYilB.format(d.t) }),
+                ...(d.artci ? [el("small", { className: "grup", textContent: `${adetB.format(d.artci)} olası artçı` })] : []))))));
 }
 
 // d: deprem, { fay } ya da { il }
@@ -527,6 +553,55 @@ function ipucuYaz(d, x, y) {
     }
     const sag = Math.max(8, Math.min(x + 14, i.parentNode.clientWidth - i.offsetWidth - 8));
     i.style.transform = `translate(${sag}px, ${Math.max(y - i.offsetHeight - 12, 6)}px)`;
+}
+
+// Depremin adresini panoya koyar; adres çubuğundaki adresle aynıdır.
+async function paylas(e) {
+    const dugme = e.currentTarget;
+    try {
+        await navigator.clipboard.writeText(location.href);
+        dugme.textContent = "Kopyalandı";
+        $("duyuru").textContent = "Bağlantı kopyalandı";
+    } catch (hata) {
+        bildir("Kopyalanamadı. Bağlantıyı adres çubuğundan alabilirsin.");
+    }
+}
+
+let bildirimSil = 0;
+function bildir(m) {
+    $("bildirim").textContent = m;
+    $("bildirim").hidden = false;
+    clearTimeout(bildirimSil);
+    bildirimSil = setTimeout(() => { $("bildirim").hidden = true; }, 4000);
+}
+
+function siraSec(s) {
+    sira = s;
+    $("sira").value = s;
+    sayfa = SAYFA;
+    if (sekme !== "deprem") sekmeSec("deprem");
+    goster();
+    $("liste").scrollTop = 0;
+}
+
+// Konum yalnızca istenince sorulur; hiçbir yere gönderilmez ve kaydedilmez.
+function yakinSec() {
+    if (ben) { siraSec("yakin"); return; }
+    $("sira").value = sira;
+    if (!navigator.geolocation) { bildir("Bu tarayıcı konum vermiyor."); return; }
+    bildir("Konumun alınıyor");
+    navigator.geolocation.getCurrentPosition((p) => {
+        ben = { lat: p.coords.latitude, lon: p.coords.longitude };
+        $("bildirim").hidden = true;
+        harita.benAyarla(ben);
+        siraSec("yakin");
+    }, (e) => bildir(e.code === 1 ? "Konum izni verilmedi. Tarayıcı ayarlarından açabilirsin." : "Konumun alınamadı."), { maximumAge: 10 * 60e3, timeout: 15e3 });
+}
+// İkinci basışta konum haritadan kalkar.
+function yakinKapat() {
+    ben = null;
+    harita.benAyarla(null);
+    siraSec("yeni");
 }
 
 function kartYaz() {
@@ -557,8 +632,10 @@ function kartYaz() {
     k.replaceChildren(
         el("h2", { textContent: yerYaz(d) }),
         el("p", { textContent: `${zamanYazi(d.t)}${Date.now() - d.t < GUN ? `, ${gecen(d.t)}` : ""}` }),
+        ...(ben ? [el("p", { textContent: uzakYazi(d) })] : []),
         dl,
         ek,
+        el("button", { type: "button", id: "paylas", textContent: "Bağlantıyı kopyala", onclick: paylas }),
         el("button", { type: "button", className: "kapat", ariaLabel: "Kapat", textContent: "×", onclick: () => (d === ana ? geri() : kartKapat()) }));
     harita.kartiYerlestir(k, d);
 }
@@ -595,7 +672,7 @@ async function diziAc(d, adres = true) {
     temizle();
     ana = d;
     secili = d;
-    if (sekme === "il") sekmeSec("deprem");
+    if (sekme !== "deprem") sekmeSec("deprem");
     etkinYaz();
     sure = Infinity;
     sureYaz();
@@ -641,6 +718,9 @@ async function depremeGit(t) {
     if (t < dizin.son) await donemSec(String(yilNo(t)), false);
     const d = [...aralikta(t - 1500, t + 1500)][0];
     if (!d) return;
+    // Açık filtreler bu depremi gizliyorsa temizlenir, yoksa basınca bir şey olmaz.
+    if (!gecer(d) || (filtre.artcili && !d.artci) || (filtre.artci && d.ana)) filtreSec({ ...BOS_FILTRE, fay: filtre.fay, fayTur: filtre.fayTur });
+    if (sekme !== "deprem") sekmeSec("deprem");
     if (d.artci) diziAc(d);
     else { harita.goster(d); sec(d); }
 }
@@ -673,6 +753,8 @@ async function adresOku() {
     const t = Number(q.get("d")) * 1000;
     if (!t) return;
     if (t < dizin.son) await getir(t, t);
+    // "Son 24 saat"teyken paylaşılan bağlantı ertesi gün de açılsın: deprem dönemin dışında kaldıysa yılına geçilir.
+    if (t < aralik()[0] - 1000 || t > aralik()[1]) await donemSec(String(yilNo(t)), false);
     const l = [...aralikta(t - 1500, t + 1500)];
     const x = l.find((y) => Math.floor(y.t / 1000) * 1000 === t) || l[0];
     if (x?.artci) diziAc(x, false);
@@ -898,7 +980,8 @@ $("sekme").addEventListener("click", (e) => {
     if (b) sekmeSec(b.dataset.s);
 });
 $("ilAra").addEventListener("input", goster);
-$("sira").addEventListener("change", () => { sira = $("sira").value; sayfa = SAYFA; goster(); $("liste").scrollTop = 0; });
+$("sira").addEventListener("change", () => ($("sira").value === "yakin" ? yakinSec() : siraSec($("sira").value)));
+$("konumum").addEventListener("click", () => (sira === "yakin" ? yakinKapat() : yakinSec()));
 $("tum").addEventListener("click", () => {
     if (ana) diziyeYaklas();
     else if (il >= 0) harita.ileGit(il, pay());
