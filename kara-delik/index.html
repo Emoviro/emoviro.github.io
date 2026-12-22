@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Kara delik</title>
+<meta name="description" content="Tarayıcıda gezilen, ışığı Einstein'ın denklemlerine göre büken dönen kara delik.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Kara delik">
+<meta property="og:description" content="Tarayıcıda gezilen, ışığı gerçek fiziğe göre büken kara delik.">
+<meta property="og:url" content="https://emircanbaz.dev/kara-delik/">
+<meta property="og:image" content="https://emircanbaz.dev/kara-delik/kapak.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="tuval" tabindex="0" role="application" aria-label="Kara delik. Ok tuşlarıyla çevresinde dön, artı ve eksiyle yaklaş ya da uzaklaş."></canvas>
+
+<header>
+  <h1>Kara delik</h1>
+  <p id="durum">Yükleniyor</p>
+</header>
+<p id="haber" role="status"></p>
+
+<div id="sag">
+  <button id="ayarAc" type="button" aria-expanded="false" aria-controls="ayarlar">Ayarlar</button>
+  <button id="bilgiAc" type="button" aria-expanded="false" aria-controls="bilgi">Ne görüyorum?</button>
+</div>
+
+<section id="ayarlar" class="panel" aria-label="Ayarlar" hidden>
+  <label for="donus">Dönüş hızı <output id="donusY" for="donus"></output></label>
+  <input id="donus" type="range" min="0" max="0.998" step="0.002" value="0.6">
+  <label for="isi">Disk sıcaklığı <output id="isiY" for="isi"></output></label>
+  <input id="isi" type="range" min="2500" max="15000" step="100" value="4200">
+  <label class="tik"><input id="doppler" type="checkbox" checked><span>Doppler etkisi<small>Kapatınca filmlerdeki gibi iki yan eşit parlar.</small></span></label>
+  <label class="tik"><input id="disk" type="checkbox" checked><span>Diski göster</span></label>
+  <label class="tik"><input id="hareket" type="checkbox" checked><span>Hareket</span></label>
+  <button id="kaydet" type="button">Görüntüyü kaydet</button>
+</section>
+
+<section id="bilgi" class="panel" aria-label="Ne görüyorum?" hidden>
+  <dl>
+    <dt>Ortadaki karanlık</dt>
+    <dd>Kara deliğin gölgesi. Buraya bakan ışınlar olay ufkuna düşer, gözüne ışık gelmez.</dd>
+    <dt>Üstteki ve alttaki kemer</dt>
+    <dd>Diskin arkada kalan kısmı. Işığı deliğin üstünden ve altından bükülüp sana ulaşır.</dd>
+    <dt>İnce parlak halka</dt>
+    <dd>Deliğin çevresinde yarım tur ya da daha fazla dönüp kaçan ışık.</dd>
+    <dt>Bir yanın daha parlak olması</dt>
+    <dd>O yandaki gaz ışığa yakın hızla sana doğru geliyor.</dd>
+    <dt>Arkadaki büyük halka</dt>
+    <dd>Deliğin tam arkasındaki gökyüzü. Işığı her yandan bükülüp halka olur.</dd>
+  </dl>
+  <p>Işığın yolu, sıcaklık dağılımı ve renk kaymaları hesaplanır. Gazın dokusu temsilîdir. Ekrana sığması için parlaklık farkları azaltılmıştır.</p>
+  <p>Samanyolu: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png">Kevinmloch</a>, ESA/Gaia/DPAC (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>), küçültüldü. Yıldızlar: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>.</p>
+</section>
+
+<nav aria-label="Bakış">
+  <button type="button" data-b="karsi">Karşıdan</button>
+  <button type="button" data-b="egik">Eğik</button>
+  <button type="button" data-b="tepe">Tepeden</button>
+  <button type="button" data-b="yakin">Yakından</button>
+  <button type="button" id="dus">İçine düş</button>
+</nav>
+</body>
+</html>
