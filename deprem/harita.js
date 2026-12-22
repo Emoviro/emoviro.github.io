@@ -17,7 +17,7 @@ export const sinifi = (mag) => (mag < 3 ? 0 : mag < 4 ? 1 : mag < 5 ? 2 : 3);
 export const konum = (d) => { d.x = px(d.lon); d.y = py(d.lat); return d; };
 
 // 5'ten sonra daha yavaş büyür, yoksa 7'lik bir deprem bütün ili kapatır.
-export const yaricap = (mag) => (mag > 5 ? 21.2 + (mag - 5) * 9 : Math.max(2.6, 1.9 * 1.62 ** mag));
+export const yaricap = (mag) => (mag > 5 ? 15.4 + (mag - 5) * 7 : Math.max(2.6, 1.9 * 1.52 ** mag));
 
 function yol(parcalar) {
     const p = new Path2D();
@@ -48,7 +48,6 @@ export class Harita {
         }
         this.ulkeler = veri.ulke.filter((u) => u.ad && u.n);
         this.noktalar = [];
-        this.rozetler = [];
         this.an = 0;
         this.seciliIl = -1;
         this.ilUstte = -1;
@@ -257,14 +256,13 @@ export class Harita {
     }
 
     // noktalar: büyükten küçüğe sıralı depremler (x, y: konum()). an: bu andan sonrakiler çizilmez.
-    // rozet: artçı sayıları yazılsın mı. renkli: renk ne kadar yeni olduğunu mu (true) büyüklüğü mü göstersin.
+    // renkli: renk ne kadar yeni olduğunu mu (true) büyüklüğü mü göstersin.
     // ana: artçıları açık olan deprem
-    ayarla(noktalar, { secili = null, an, rozet, renkli, ana = null }) {
+    ayarla(noktalar, { secili = null, an, renkli, ana = null }) {
         this.ana = ana;
         this.noktalar = noktalar;
         this.secili = secili;
         this.an = an;
-        this.rozet = rozet;
         this.renkli = renkli;
         this.ciz();
     }
@@ -339,9 +337,7 @@ export class Harita {
         }
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.depremler();
-        this.rozetYerlestir();
         this.yazilar();
-        this.rozetCiz();
     }
 
     // İlin yazı noktası ekran dışındaysa, ilin görünen kısmında bir nokta bulur.
@@ -368,7 +364,7 @@ export class Harita {
 
     yazilar() {
         const { c, renk, dpr } = this;
-        const dolu = this.rozetler.map((q) => q.kutu);
+        const dolu = [];
         this.yazilan = 0;
         // Yazı sığmazsa komşu konumlar denenir; hiçbirine sığmayan yakınlaşınca görünür.
         const yaz = (ad, yer, boy, kalin, r, harf) => {
@@ -406,46 +402,6 @@ export class Harita {
         this.ulkeler.forEach((u) => yaz(u.ad, this.ekran(u.n[0], u.n[1]), 12, 500, renk.yazi2, "1px"));
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.letterSpacing = "0px";
-    }
-
-    // Kapalı artçı gruplarının sayıları. İl adları bunlardan kaçar.
-    rozetYerlestir() {
-        const { c } = this;
-        this.rozetler = [];
-        c.font = `600 12px ${this.font}`;
-        if (!this.rozet) return;
-        // Görünen en büyük depremlerden başlar; yakınlaştıkça küçüklere de yer açılır.
-        for (const d of this.noktalar) {
-            if (this.rozetler.length >= 14) break;
-            if (!d.artci) continue;
-            const [a, b] = this.yeri(d);
-            if (a < 0 || b < 0 || a > this.w || b > this.h) continue;
-            const r = yaricap(d.mag) * this.kat * 0.72;
-            const ad = `+${d.artci.toLocaleString("tr-TR")}`;
-            const g = c.measureText(ad).width + 12;
-            for (const [x, y] of [[a + r, b - r - 9], [a + r, b + r - 9], [a - r - g, b - r - 9], [a - r - g, b + r - 9], [a - g / 2, b - 9]]) {
-                const q = [x, y, x + g, y + 18];
-                if (q[0] < 2 || q[2] > this.w - 2 || q[1] < 2 || q[3] > this.h - 2) continue;
-                if (this.rozetler.some(({ kutu: o }) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue;
-                this.rozetler.push({ d, ad, kutu: q });
-                break;
-            }
-        }
-    }
-
-    rozetCiz() {
-        const { c, renk } = this;
-        c.font = `600 12px ${this.font}`;
-        c.textAlign = "center";
-        c.textBaseline = "middle";
-        for (const { ad, kutu: [x, y, x2, y2] } of this.rozetler) {
-            c.beginPath();
-            c.roundRect(x, y, x2 - x, y2 - y, 9);
-            c.fillStyle = renk.ink;
-            c.fill();
-            c.fillStyle = renk.kart;
-            c.fillText(ad, (x + x2) / 2, y + 9.5);
-        }
     }
 
     yeri(d) {
@@ -498,6 +454,13 @@ export class Harita {
                 c.lineWidth = 1;
                 c.strokeStyle = renk.halka;
                 c.stroke();
+                // Büyük dairelerin ortasındaki nokta merkez üssüdür.
+                if (r > 9) {
+                    c.beginPath();
+                    c.arc(a, b, 1.8, 0, 7);
+                    c.fillStyle = kat === 3 && !this.renkli ? renk.kart : renk.halka;
+                    c.fill();
+                }
                 if (d === this.secili) secili = [a, b, r];
             }
         }
@@ -524,8 +487,6 @@ export class Harita {
     }
 
     bul(ex, ey, pay) {
-        const z = this.rozetler?.find(({ kutu: o }) => ex >= o[0] && ex <= o[2] && ey >= o[1] && ey <= o[3]);
-        if (z) return z.d;
         let en = null;
         let enD = Infinity;
         for (const d of this.noktalar) {

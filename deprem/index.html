@@ -35,7 +35,10 @@
           <button type="button" data-d="30g">30 gün</button>
           <button type="button" data-d="tum">Tüm yıllar</button>
         </div>
-        <label>Yıl <select id="yil"><option value="">Seç</option></select></label>
+        <div class="kay" id="kayYil">
+          <output></output>
+          <div class="ray"><input type="range" min="0" aria-label="İlk yıl"><input type="range" min="0" aria-label="Son yıl"></div>
+        </div>
         <div class="cift">
           <label>Başlangıç <input id="tarihBas" type="date"></label>
           <label>Bitiş <input id="tarihSon" type="date"></label>
@@ -46,16 +49,9 @@
       <button type="button" class="ac" aria-expanded="false" aria-controls="aBuyuklukIc"><small>Büyüklük</small><span></span></button>
       <div class="ic" id="aBuyuklukIc" role="group" aria-label="Büyüklük">
         <h3>Büyüklük</h3>
-        <div class="secenek" id="filtre">
-          <button type="button" data-m="0">Tümü</button>
-          <button type="button" data-m="2">2+</button>
-          <button type="button" data-m="3">3+</button>
-          <button type="button" data-m="4">4+</button>
-          <button type="button" data-m="5">5+</button>
-        </div>
-        <div class="cift">
-          <label>En az <select id="enAz"></select></label>
-          <label>En çok <select id="enCok"></select></label>
+        <div class="kay" id="kayMag">
+          <output></output>
+          <div class="ray"><input type="range" min="0" aria-label="En az büyüklük"><input type="range" min="0" aria-label="En çok büyüklük"></div>
         </div>
       </div>
     </div>
@@ -63,11 +59,9 @@
       <button type="button" class="ac" aria-expanded="false" aria-controls="aDerinlikIc"><small>Derinlik</small><span></span></button>
       <div class="ic" id="aDerinlikIc" role="group" aria-label="Derinlik">
         <h3>Derinlik</h3>
-        <div class="secenek" data-f="der">
-          <button type="button" data-v="">Tümü</button>
-          <button type="button" data-v="0-10">0-10 km</button>
-          <button type="button" data-v="10-30">10-30 km</button>
-          <button type="button" data-v="30-">30+ km</button>
+        <div class="kay" id="kayDer">
+          <output></output>
+          <div class="ray"><input type="range" min="0" aria-label="En az derinlik"><input type="range" min="0" aria-label="En çok derinlik"></div>
         </div>
       </div>
     </div>
@@ -76,9 +70,8 @@
       <div class="ic" id="aArtciIc" role="group" aria-label="Olası artçılar">
         <h3>Olası artçılar</h3>
         <div class="secenek" data-f="artci">
-          <button type="button" data-v="">Toplu</button>
-          <button type="button" data-v="ayri">Ayrı ayrı</button>
-          <button type="button" data-v="gizle">Gizli</button>
+          <button type="button" data-v="">Göster</button>
+          <button type="button" data-v="gizle">Gizle</button>
         </div>
         <label class="kutu"><input id="artcili" type="checkbox"> Yalnızca artçısı olan depremler</label>
       </div>

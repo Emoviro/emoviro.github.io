@@ -44,8 +44,8 @@ let surum = 0;                // veri değiştikçe artar
 
 let il = -1;                  // seçili ilin sırası, -1: Türkiye
 let donem = "24s";            // "24s", "7g", "30g", "tum", "2011" gibi bir yıl ya da "2011-10-01_2011-12-31"
-// fay, fayTur: haritadaki fay çizgileri. artci: "" ana depremin altında toplu, "ayri", "gizle". der: "0-10" gibi km aralığı. yer: "kara", "deniz"
-const BOS_FILTRE = { enAz: 0, enCok: Infinity, der: "", artci: "", yer: "", artcili: false, fay: "", fayTur: "" };
+// fay, fayTur: haritadaki fay çizgileri. artci: "" ya da "gizle". derAz, derCok: km. yer: "kara", "deniz"
+const BOS_FILTRE = { enAz: 0, enCok: Infinity, derAz: 0, derCok: Infinity, artci: "", yer: "", artcili: false, fay: "", fayTur: "" };
 let filtre = { ...BOS_FILTRE };
 let sira = "yeni";
 let sekme = "deprem";
@@ -62,6 +62,67 @@ const el = (ad, ozellik = {}, ...cocuk) => {
     e.append(...cocuk);
     return e;
 };
+
+/* ---------- Kaydırıcı ---------- */
+
+// İki uçlu kaydırıcı. degerler: durakların değerleri. Sürüklerken yazi hemen, degis kısa bir aradan sonra çalışır.
+function kaydirici(id, yazi, degis) {
+    const kap = $(id);
+    const [a, b] = kap.querySelectorAll("input");
+    const ray = kap.querySelector(".ray");
+    let degerler = [];
+    let bekleyen = 0;
+    const cizgi = (secili = true) => {
+        const [i, j] = [Number(a.value), Number(b.value)];
+        const n = degerler.length - 1;
+        ray.style.setProperty("--a", i / n);
+        ray.style.setProperty("--b", j / n);
+        // Uçlar üst üste gelince hareket edebilen uç üstte kalır.
+        a.style.zIndex = i > n / 2 ? 2 : 1;
+        b.style.zIndex = i > n / 2 ? 1 : 2;
+        const m = yazi(degerler[i], degerler[j], secili);
+        kap.querySelector("output").value = m;
+        a.setAttribute("aria-valuetext", m);
+        b.setAttribute("aria-valuetext", m);
+    };
+    for (const x of [a, b]) x.addEventListener("input", () => {
+        if (x === a) a.value = Math.min(a.value, b.value, degerler.length - (degerler.at(-1) === Infinity ? 2 : 1));
+        else b.value = Math.max(a.value, b.value);
+        cizgi();
+        clearTimeout(bekleyen);
+        bekleyen = setTimeout(() => degis(degerler[a.value], degerler[b.value]), 120);
+    });
+    // Çubuğa basınca yakın uç oraya gider.
+    ray.addEventListener("click", (e) => {
+        if (e.target !== ray) return;
+        const r = ray.getBoundingClientRect();
+        const v = Math.round(((e.clientX - r.left - 11) / (r.width - 22)) * (degerler.length - 1));
+        const x = Math.abs(v - a.value) < Math.abs(v - b.value) || (a.value === b.value && v < a.value) ? a : b;
+        x.value = v;
+        x.dispatchEvent(new Event("input"));
+        x.focus();
+    });
+    return {
+        kur(l) {
+            degerler = l;
+            a.max = b.max = l.length - 1;
+            this.yaz(-Infinity, Infinity, false);
+        },
+        yaz(az, cok, secili) {
+            clearTimeout(bekleyen);
+            const i = degerler.findIndex((v) => v >= az);
+            a.value = i < 0 ? degerler.length - 1 : i;
+            b.value = degerler.findLastIndex((v) => v <= cok);
+            cizgi(secili);
+        }
+    };
+}
+const magKay = kaydirici("kayMag", (a, b) => aralikYazi(a, b), (enAz, enCok) => filtreSec({ enAz, enCok }));
+magKay.kur([...Array.from({ length: 80 }, (_, i) => i / 10), Infinity]);
+const derKay = kaydirici("kayDer", (a, b) => aralikYazi(a, b, " km"), (derAz, derCok) => filtreSec({ derAz, derCok }));
+derKay.kur([0, 2, 4, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50, 60, 80, 100, 125, 150, Infinity]);
+const yilKay = kaydirici("kayYil", (a, b, secili) => (secili ? (a === b ? String(a) : `${a}-${b}`) : "Yıl aralığı seç"),
+    (a, b) => donemSec(a === b ? String(a) : `${a}-01-01_${b}-12-31`));
 
 /* ---------- Veri ---------- */
 
@@ -100,10 +161,7 @@ function yenile() {
     if (!ilkYukleme) {
         const yeni = canli.filter((d) => Date.now() - d.t < SAAT && d.kayitlar && !d.kayitlar.some((k) => bilinen.has(k.id)));
         goster();
-        if (an === null) for (const d of yeni) {
-            const h = adaylar().gorunen.includes(d) ? d : d.ana;
-            if (h && adaylar().gorunen.includes(h)) harita.halka(h);
-        }
+        if (an === null) for (const d of yeni) if (adaylar().gorunen.includes(d)) harita.halka(d);
         if (yeni.length) $("duyuru").textContent = `Yeni deprem: ${yerYaz(yeni.at(-1))}, ${sayiB.format(yeni.at(-1).mag)}`;
     } else goster();
 }
@@ -136,7 +194,7 @@ function dizinKur(v) {
         tasan.set(no, konum({ no, t, lat, lon, mag, der, bolge, ana: null, artci, arsivArtci: artci, usgs: usgs === 1 }));
     }
     const ilk = v.yillar[0].yil;
-    $("yil").append(...Array.from({ length: yilNo(Date.now()) - ilk + 1 }, (_, i) => el("option", { value: String(ilk + i), textContent: String(ilk + i) })));
+    yilKay.kur(Array.from({ length: yilNo(Date.now()) - ilk + 1 }, (_, i) => ilk + i));
 }
 
 const inen = new Map();
@@ -208,45 +266,37 @@ function aralik() {
 const simdi = () => (an === null ? aralik()[1] : an);
 const ildeMi = (d) => il < 0 || ilNo(d.bolge) === il;
 
-// Dönemde görünen depremler. Artçılar ana depremin altında sayılır; ana deprem dönemden eskiyse de durur.
-// İl seçiliyken ana depremi başka ilde olan artçı kendi başına görünür.
 function gecer(d) {
     if (d.mag < filtre.enAz || d.mag > filtre.enCok) return false;
-    if (filtre.der) {
-        const [a, b] = filtre.der.split("-");
-        if (!Number.isFinite(d.der) || d.der < Number(a) || (b && d.der >= Number(b))) return false;
-    }
+    // Derinliği bilinmeyen deprem, derinlik seçilince elenir.
+    if ((filtre.derAz || filtre.derCok !== Infinity) && !(Number.isFinite(d.der) && d.der >= filtre.derAz && d.der <= filtre.derCok)) return false;
     return !filtre.yer || (filtre.yer === "kara") === (d.bolge < ACIK);
 }
 
+// Dönemde görünen depremler, büyükten küçüğe. Artçılar da kendi merkez üssünde durur.
 let bellek = {};
 function adaylar() {
-    const anahtar = [surum, il, donem, JSON.stringify(filtre), filtre.enCok, sure, ana?.t, Math.floor(Date.now() / 15e3)].join();
+    const anahtar = [surum, il, donem, JSON.stringify(filtre), filtre.enCok, filtre.derCok, sure, ana?.t, Math.floor(Date.now() / 15e3)].join();
     if (bellek.anahtar === anahtar) return bellek;
     const [bas, son] = dizin ? aralik() : [0, 0];
-    const gorunen = [];
-    const eski = new Set();
+    const zamanli = [];
     const ilSay = new Uint32Array(81);
-    let gizli = 0;
     if (dizin) for (const d of aralikta(bas, son)) {
         if (ana) {
-            if (d === ana || (d.ana === ana && gecer(d))) gorunen.push(d);
+            if (d === ana || (d.ana === ana && gecer(d))) zamanli.push(d);
             continue;
         }
         if (!gecer(d) || (filtre.artcili && !d.artci) || (filtre.artci === "gizle" && d.ana)) continue;
         const no = ilNo(d.bolge);
         if (no >= 0) ilSay[no]++;
-        if (!ildeMi(d)) continue;
-        if (!filtre.artci && d.ana && ildeMi(d.ana) && gecer(d.ana)) {
-            gizli++;
-            if (d.ana.t < bas) eski.add(d.ana);
-        } else gorunen.push(d);
+        if (ildeMi(d)) zamanli.push(d);
     }
-    if (ana && !gorunen.includes(ana)) gorunen.push(ana);
-    const adet = gorunen.length;
-    gorunen.push(...eski);
-    gorunen.sort((a, b) => b.mag - a.mag || b.t - a.t);
-    bellek = { anahtar, gorunen, adet, gizli, ilSay, bas, son };
+    if (ana && !zamanli.includes(ana)) zamanli.unshift(ana);
+    // Yüz binlerce kayıtta sort yavaş kalır; büyüklük 0,1 adımlı olduğundan kovalara dağıtmak yeter.
+    const kova = [];
+    for (let i = zamanli.length - 1; i >= 0; i--) (kova[Math.round(zamanli[i].mag * 10)] ||= []).push(zamanli[i]);
+    const gorunen = kova.reverse().flat();
+    bellek = { anahtar, gorunen, zamanli, ilSay, bas, son };
     return bellek;
 }
 
@@ -266,7 +316,7 @@ function goster() {
     const a = adaylar();
     const s = simdi();
     if (secili && (secili.t > s || !a.gorunen.includes(secili))) secili = null;
-    harita.ayarla(a.gorunen, { secili, an: s, rozet: !ana && an === null && !filtre.artci, renkli: renkli(), ana });
+    harita.ayarla(a.gorunen, { secili, an: s, renkli: renkli(), ana });
     kalabalikYaz(a);
     baslikYaz(a, s);
     zamanYaz();
@@ -295,7 +345,13 @@ function durumYaz() {
     if ($("durum").textContent !== m) $("durum").textContent = m;
 }
 
-const donemAdi = () => (DONEMLER[donem]?.[0] || (donem === "tum" ? "Tüm yıllar" : OZEL.test(donem) ? donem.split("_").map((g) => kisaGunB.format(Date.parse(`${g}T12:00:00Z`))).join(" - ") : donem));
+// Dönem tam yıllardan oluşuyorsa [ilk, son]
+function tamYillar() {
+    if (/^\d{4}$/.test(donem)) return [Number(donem), Number(donem)];
+    const m = donem.match(/^(\d{4})-01-01_(\d{4})-12-31$/);
+    return m && [Number(m[1]), Number(m[2])];
+}
+const donemAdi = () => (tamYillar() ? [...new Set(tamYillar())].join("-") : DONEMLER[donem]?.[0] || (donem === "tum" ? "Tüm yıllar" : donem.split("_").map((g) => kisaGunB.format(Date.parse(`${g}T12:00:00Z`))).join(" - ")));
 
 // Çok sık görünümde küçükleri tek basışla ayıklama önerisi
 function kalabalikYaz(a) {
@@ -307,14 +363,20 @@ function kalabalikYaz(a) {
     }
 }
 
-const magYazi = () => (filtre.enCok === Infinity ? `${filtre.enAz.toLocaleString("tr-TR")}+` : filtre.enAz ? `${filtre.enAz.toLocaleString("tr-TR")}-${filtre.enCok.toLocaleString("tr-TR")}` : `En çok ${filtre.enCok.toLocaleString("tr-TR")}`);
+// "Tümü", "3+", "En çok 4", "3-4"
+function aralikYazi(a, b, birim = "") {
+    const f = (n) => n.toLocaleString("tr-TR");
+    if (b === Infinity) return a ? `${f(a)}+${birim}` : "Tümü";
+    if (a === b) return f(a) + birim;
+    return `${a ? `${f(a)}-` : "En çok "}${f(b)}${birim}`;
+}
 const secenekAdi = (k) => document.querySelector(`[data-f="${k}"] [data-v="${filtre[k]}"]`).textContent;
 // Filtre düğmelerinde seçili değer yazar; varsayılandan farklı olanlar belirginleşir.
 function etkinYaz() {
     const degerler = {
         aDonem: [donemAdi(), donem !== "24s"],
-        aBuyukluk: filtre.enAz || filtre.enCok !== Infinity ? [magYazi(), true] : ["Tümü", false],
-        aDerinlik: [secenekAdi("der"), Boolean(filtre.der)],
+        aBuyukluk: [aralikYazi(filtre.enAz, filtre.enCok), Boolean(filtre.enAz) || filtre.enCok !== Infinity],
+        aDerinlik: [aralikYazi(filtre.derAz, filtre.derCok, " km"), Boolean(filtre.derAz) || filtre.derCok !== Infinity],
         aArtci: [filtre.artcili ? "Artçısı olanlar" : secenekAdi("artci"), filtre.artcili || Boolean(filtre.artci)],
         aYer: [secenekAdi("yer"), Boolean(filtre.yer)],
         aFay: [filtre.fayTur && filtre.fay !== "yok" ? `${secenekAdi("fayTur")}${filtre.fay ? ", büyük" : ""}` : secenekAdi("fay"), Boolean(filtre.fay || filtre.fayTur)]
@@ -332,13 +394,12 @@ function etkinYaz() {
 function filtreYaz() {
     const bas = (kap, ad, v) => { for (const b of kap.children) b.setAttribute("aria-pressed", b.dataset[ad] === v); };
     bas($("donem"), "d", donem);
-    $("yil").value = /^\d{4}$/.test(donem) ? donem : "";
+    yilKay.yaz(...(tamYillar() || [-Infinity, Infinity]), Boolean(tamYillar()));
+    magKay.yaz(filtre.enAz, filtre.enCok);
+    derKay.yaz(filtre.derAz, filtre.derCok);
     const [a, b] = OZEL.test(donem) ? donem.split("_") : ["", ""];
     $("tarihBas").value = a;
     $("tarihSon").value = b;
-    bas($("filtre"), "m", filtre.enCok === Infinity ? String(filtre.enAz) : "yok");
-    $("enAz").value = String(filtre.enAz);
-    $("enCok").value = filtre.enCok === Infinity ? "" : String(filtre.enCok);
     for (const k of document.querySelectorAll("[data-f]")) bas(k, "v", filtre[k.dataset.f]);
     $("artcili").checked = filtre.artcili;
     harita?.fayFiltre({ goster: filtre.fay, tur: filtre.fayTur });
@@ -351,7 +412,7 @@ function filtreSec(yeni) {
     dur();
     an = null;
     filtre = { ...filtre, ...yeni };
-    if (filtre.enCok < filtre.enAz) filtre["enAz" in yeni ? "enCok" : "enAz"] = "enAz" in yeni ? Infinity : 0;
+    if (filtre.enCok < filtre.enAz) filtre.enCok = Infinity;
     sayfa = SAYFA;
     filtreYaz();
     goster();
@@ -373,12 +434,12 @@ function baslikYaz(a, s) {
     $("ilAra").hidden = !iller;
     $("sira").hidden = sekme !== "deprem";
 
-    const say = an === null ? a.adet : a.gorunen.reduce((n, d) => n + (d.t <= s && d.t >= a.bas), 0);
+    const say = an === null ? a.gorunen.length : a.gorunen.reduce((n, d) => n + (d.t <= s && d.t >= a.bas), 0);
     let ozet;
     if (yukleniyor) ozet = "Yükleniyor";
     else if (ana) ozet = `${adetB.format(say - 1)} olası artçı`;
-    else ozet = `${adetB.format(say)} deprem${a.gizli && an === null ? ` ve ${adetB.format(a.gizli)} olası artçı` : ""}`;
-    $("uygula").textContent = ana ? "Artçıları göster" : `${adetB.format(a.adet + a.gizli)} depremi göster`;
+    else ozet = `${adetB.format(say)} deprem`;
+    $("uygula").textContent = ana ? "Artçıları göster" : `${adetB.format(a.gorunen.length)} depremi göster`;
     if ($("sayi").textContent !== ozet) $("sayi").textContent = ozet;
 
     const g = $("gecmis");
@@ -402,11 +463,6 @@ function magEl(mag) {
 let listeAnahtar = "";
 let listeZamani = 0;
 let sayfa = SAYFA;
-const SIRALAR = {
-    yeni: (a, b) => b.t - a.t,
-    eski: (a, b) => a.t - b.t,
-    buyuk: (a, b) => b.mag - a.mag || b.t - a.t
-};
 function listeYaz(a, s) {
     // Oynatırken liste saniyede en çok iki kez yazılır.
     if (oynuyor && performance.now() - listeZamani < 500) return;
@@ -430,7 +486,8 @@ function listeYaz(a, s) {
         }));
         if (!l.length) $("liste").append(el("li", { className: "bos", textContent: "Böyle bir il yok." }));
     } else {
-        const l = a.gorunen.filter((d) => d.t <= s).sort(SIRALAR[sira]);
+        const l = (sira === "buyuk" ? a.gorunen : a.zamanli).filter((d) => d.t <= s);
+        if (sira === "yeni") l.reverse();
         $("liste").replaceChildren(...l.slice(0, sayfa).map((d) => {
             const b = el("button", { type: "button", onclick: () => { harita.goster(d); sec(d); } },
                 el("i", { className: renkli() ? ["yeni", "orta", "", "sonuk"][yasi(d.t, s)] : `b${sinifi(d.mag)}` }),
@@ -594,7 +651,9 @@ function adresYaz(yeni) {
     if (donem !== "24s") q.set("donem", donem);
     if (filtre.enAz) q.set("enaz", filtre.enAz);
     if (filtre.enCok !== Infinity) q.set("encok", filtre.enCok);
-    for (const k of ["der", "artci", "yer", "fay", "fayTur"]) if (filtre[k]) q.set(k, filtre[k]);
+    if (filtre.derAz) q.set("deraz", filtre.derAz);
+    if (filtre.derCok !== Infinity) q.set("dercok", filtre.derCok);
+    for (const k of ["artci", "yer", "fay", "fayTur"]) if (filtre[k]) q.set(k, filtre[k]);
     if (filtre.artcili) q.set("artcili", 1);
     if (ana || secili) q.set("d", Math.floor((ana || secili).t / 1000));
     const u = `${location.pathname}${q.size ? `?${q}` : ""}`;
@@ -606,7 +665,7 @@ async function adresOku() {
     const secenek = (k) => (document.querySelector(`[data-f="${k}"] [data-v="${CSS.escape(q.get(k) || "")}"]`) ? q.get(k) || "" : "");
     filtre = {
         enAz: Number(q.get("enaz")) || 0, enCok: Number(q.get("encok")) || Infinity,
-        der: secenek("der"), artci: secenek("artci"), yer: secenek("yer"), fay: secenek("fay"), fayTur: secenek("fayTur"), artcili: q.has("artcili")
+        derAz: Number(q.get("deraz")) || 0, derCok: Number(q.get("dercok")) || Infinity, artci: secenek("artci"), yer: secenek("yer"), fay: secenek("fay"), fayTur: secenek("fayTur"), artcili: q.has("artcili")
     };
     const d = q.get("donem");
     const gecerli = DONEMLER[d] || (OZEL.test(d) && d.split("_").every((g) => Date.parse(g))) || d === "tum" || dizin.yillar.some((y) => String(y.yil) === d) || d === String(yilNo(Date.now()));
@@ -762,9 +821,9 @@ function oynat() {
     const [bas, son] = aralik();
     // Sondaysa baştan başlar.
     let t = an === null ? bas : an;
-    const zamanli = [...adaylar().gorunen].sort((a, b) => a.t - b.t);
+    const { zamanli, gorunen } = adaylar();
     // Çok deprem varsa yalnızca büyükler halkayla belirir.
-    const esik = [...zamanli].sort((a, b) => b.mag - a.mag)[Math.min(zamanli.length - 1, 150)]?.mag || 0;
+    const esik = gorunen[Math.min(zamanli.length - 1, 150)]?.mag || 0;
     if (ana) {
         if (t === bas) { secili = ana; harita.halka(ana); }
         diziyeYaklas();
@@ -815,23 +874,12 @@ $("donem").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) donemSec(b.dataset.d);
 });
-$("yil").addEventListener("change", () => donemSec($("yil").value || "24s"));
 for (const id of ["tarihBas", "tarihSon"]) $(id).addEventListener("change", () => {
     let [a, b] = [$("tarihBas").value, $("tarihSon").value];
     if (!a || !b) return;
     if (a > b) [a, b] = [b, a];
     donemSec(`${a}_${b}`);
 });
-$("filtre").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (b) filtreSec({ enAz: Number(b.dataset.m), enCok: Infinity });
-});
-const buyuklukler = Array.from({ length: 15 }, (_, i) => 1 + i / 2);
-const secenekler = (l) => l.map((m) => el("option", { value: String(m), textContent: m.toLocaleString("tr-TR") }));
-$("enAz").append(el("option", { value: "0", textContent: "Sınır yok" }), ...secenekler(buyuklukler));
-$("enCok").append(el("option", { value: "", textContent: "Sınır yok" }), ...secenekler(buyuklukler));
-$("enAz").addEventListener("change", () => filtreSec({ enAz: Number($("enAz").value) }));
-$("enCok").addEventListener("change", () => filtreSec({ enCok: Number($("enCok").value) || Infinity }));
 for (const k of document.querySelectorAll("[data-f]")) k.addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (b) filtreSec({ [k.dataset.f]: b.dataset.v });

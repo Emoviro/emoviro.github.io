@@ -44,12 +44,25 @@ header{display:flex;align-items:center;gap:20px;padding:8px 16px 8px 20px;positi
 .ic h3,.sayfaUst,#uygula,#filtreAc{display:none}
 .ic p{font-size:14px;color:var(--soft);margin-bottom:-6px}
 .ic label{font-size:15px;color:var(--soft);display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ic select{min-width:110px}
 .cift{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .ic .cift label{display:grid;gap:4px;justify-content:stretch}
-.ic .cift select{min-width:0}
 .ic .kutu{justify-content:flex-start;color:var(--ink);min-height:32px;cursor:pointer}
 .kutu input{width:20px;height:20px;margin:0;accent-color:var(--dolu)}
+/* İki uçlu kaydırıcı: iki sürgü aynı çubuğun üstünde, yalnızca uçları tıklanır */
+.kay{display:grid;gap:4px}
+.kay output{font-size:22px;font-weight:750;font-stretch:112%;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#kayYil output{font-size:16px;font-weight:600;font-stretch:100%;letter-spacing:0}
+.ray{position:relative;height:44px;cursor:pointer;--a:0;--b:1}
+.ray::before,.ray::after{content:"";position:absolute;top:19px;height:6px;border-radius:3px;background:var(--line);left:0;right:0;pointer-events:none}
+.ray::after{background:var(--dolu);left:calc(11px + (100% - 22px)*var(--a));right:calc(11px + (100% - 22px)*(1 - var(--b)))}
+.ray input{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;appearance:none;-webkit-appearance:none;pointer-events:none;outline:0;z-index:1}
+.ray input::-webkit-slider-runnable-track{height:44px;background:none}
+.ray input::-moz-range-track{height:44px;background:none}
+.ray input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:22px;height:22px;margin-top:11px;border-radius:50%;background:var(--card);border:3px solid var(--accent);cursor:grab}
+.ray input::-moz-range-thumb{pointer-events:auto;box-sizing:border-box;width:22px;height:22px;border-radius:50%;background:var(--card);border:3px solid var(--accent);cursor:grab}
+.ray input:active::-webkit-slider-thumb{cursor:grabbing;background:var(--accent)}
+.ray input:focus-visible::-webkit-slider-thumb{outline:3px solid var(--accent);outline-offset:2px}
+.ray input:focus-visible::-moz-range-thumb{outline:3px solid var(--accent);outline-offset:2px}
 /* Bitişik seçenekler: içlerinden yalnızca biri seçilir */
 .secenek,.sure{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .secenek>button,.sure button{flex:1 1 auto;min-width:0;padding:0 8px;border:0;border-radius:0}
