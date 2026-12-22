@@ -7,13 +7,13 @@ const TEBESIR = "#f4f1df", KOYU = "#0c2923";
 const HIZ_ORAN = 1450;          // km/sa / bu = kafes hızı
 const GIZLI = 1.2;              // sağda ve solda görünmeyen kısım (m)
 const TAVAN = 8;                // tünelin en az yüksekliği (m); fazlası ekranın dışında kalır
-const YER = 0.62;               // yol yüzeyinin altında görünen kalınlık (m)
 const sayi = (n) => Math.round(n).toLocaleString("tr-TR").replace("-", "−");
 
 let akis, ad = "araba", isler = [], cizilen = null, kip = 0, silgi = false, dur = false;
 let hiz = 120, aci = 0;
 let en, boy, dpr, pxm, hm;      // ekran (px), piksel/metre, hücre/metre
 let butce = innerWidth < 900 ? 110000 : 200000;
+let yer;                        // yol yüzeyinin altında görünen kalınlık (m); düğmeler buraya sığar
 let alt;                        // görünen alanın altında kalan kısım (m)
 let ox, oy;                     // şeklin merkezi (m, görünen alanın sol altından)
 const olcumler = {};            // her şeklin değiştirilmemiş hâli: kuvvet / hız²
@@ -28,6 +28,7 @@ function yerlestir() {
   for (const c of [hava, cisim]) { c.width = Math.round(en * dpr); c.height = Math.round(boy * dpr); }
   pxm = Math.min(en / 7.8, boy / 5.6);
   const W = en / pxm + 2 * GIZLI, H = Math.max(TAVAN, boy / pxm + 0.2);
+  yer = Math.max(0.62, 72 / pxm);
   hm = Math.sqrt(butce / (W * H));
   // Havanın koyuluğu hücre boyuna göre ayarlanır ki her ekranda aynı akış çıksın.
   akis.kur(Math.round(W * hm), Math.round(H * hm), Math.round((H * pxm) / 10), 0.002 * (hm / 48), GIZLI * hm);
@@ -37,7 +38,7 @@ function yerlestir() {
 function sekliKoy() {
   ox = Math.max(2.75, (en / pxm) * 0.3);
   if (en / pxm < 8) ox = (en / pxm) * 0.42;
-  oy = sekil().yer ? YER : boy / pxm / 2;
+  oy = sekil().yer ? yer : boy / pxm / 2;
   alt = sekil().yer ? 0 : (akis.boy / hm - boy / pxm) / 2;
   cisimCiz();
   engelYap();
@@ -66,7 +67,7 @@ function engelYap() {
   boya(kesit, sekil(), tumIsler(), "#000");
   const v = kesit.getImageData(0, 0, W, H).data, dolu = new Uint8Array(W * H);
   for (let i = 0; i < dolu.length; i++) dolu[i] = v[i * 4 + 3] > 127;
-  akis.engelKoy(dolu, sekil().yer ? Math.round(YER * hm) : 0);
+  akis.engelKoy(dolu, sekil().yer ? Math.round(yer * hm) : 0);
 }
 
 // --- Ölçüm ---
