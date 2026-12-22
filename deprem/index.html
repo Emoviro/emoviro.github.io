@@ -126,10 +126,10 @@
 <main>
   <section class="harita" aria-label="Harita">
     <canvas id="tuval" role="img" aria-label="Türkiye'deki depremlerin haritası. Aynı depremler ve iller listede de var."></canvas>
+    <canvas id="derin" tabindex="0" role="img" aria-label="Depremin yer altındaki konumu, üç boyutlu. Ok tuşlarıyla döner." hidden></canvas>
     <div class="solUst">
       <div class="arac" id="arac">
         <button id="noktaSec" type="button">Yerin geçmişi</button>
-        <button id="hatSec" type="button">Kesit al</button>
       </div>
       <div class="yonerge" id="yonerge" hidden>
         <p id="yonergeYazi" role="status"></p>
@@ -144,6 +144,7 @@
       <button id="konumum" type="button" aria-label="Bana en yakın depremler" title="Bana en yakın depremler" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="M10 1v3.5M10 15.5V19M1 10h3.5M15.5 10H19"/></svg></button>
       <button id="tum" type="button" aria-label="Görünümü ortala" title="Görünümü ortala"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
     </div>
+    <div id="derinNot" hidden><button id="derinKapat" type="button">Haritaya dön</button><p></p></div>
     <p id="bildirim" role="status" hidden></p>
     <div id="ipucu" aria-hidden="true" hidden></div>
     <div id="kart" class="kart" hidden></div>
@@ -153,11 +154,6 @@
       <div class="adimlar"><button id="adimGeri" type="button">Önceki</button><button id="adimIleri" type="button">Sonraki</button><span id="adimNo"></span></div>
       <button class="kapat" id="anlatiKapat" type="button" aria-label="Anlatımı kapat">×</button>
     </div>
-  </section>
-  <section class="kesit" id="kesit" aria-labelledby="kesitAd" hidden>
-    <div class="kesitUst"><h2 id="kesitAd">Yer altı kesiti</h2><p id="kesitYazi"></p><button id="kesitKapat" type="button">Kapat</button></div>
-    <canvas id="kesitTuval" role="img" aria-labelledby="kesitAd kesitYazi"></canvas>
-    <div class="kesitAlt"><p id="kesitNot"></p><button id="kesitTum" type="button">Tüm yılların 4+ depremleri</button></div>
   </section>
   <section class="zaman" aria-label="Zaman çubuğu">
     <button id="oynat" type="button">Oynat</button>
@@ -209,7 +205,7 @@
   <h3>Renkler</h3>
   <p>Son 1 saat kırmızı, 1-6 saat turuncu, 6-24 saat sarı, daha eskisi gri. Geçmiş dönemlerde depremler mordur ve büyüklük arttıkça belirginleşir.</p>
   <h3>Yöntem</h3>
-  <p>Saatler Türkiye saatidir. Aynı depremin farklı kurumlardaki kayıtları birleştirilir, her kurumun ölçümü depremin kartında ayrı durur. Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır. Eski yıllarda küçük depremler eksiktir. Kesitte 0, 2, 5, 7, 10 ve 33 km derinlikler soluk çizilir: ölçülemeyen derinliklere kataloglarda çoğu zaman bu değerler yazılır.</p>
+  <p>Saatler Türkiye saatidir. Aynı depremin farklı kurumlardaki kayıtları birleştirilir, her kurumun ölçümü depremin kartında ayrı durur. Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır. Eski yıllarda küçük depremler eksiktir. Üç boyutlu görünümde aynı hizada dizilen depremlerin derinliği çoğunlukla ölçülmemiştir: kataloglara 5, 7 ya da 10 km gibi varsayılan bir değer yazılır.</p>
   <h3>Kaynaklar</h3>
   <ul>
     <li><a href="https://deprem.afad.gov.tr">T.C. İçişleri Bakanlığı Afet ve Acil Durum Yönetimi Başkanlığı Deprem Dairesi Başkanlığı</a></li>

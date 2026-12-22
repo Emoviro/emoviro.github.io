@@ -1,6 +1,4 @@
 // Türkiye ve çevresi: karo sunucusu kullanmayan, tuvale çizilen harita.
-import { izdusum } from "./veri.js";
-
 const RAD = Math.PI / 180;
 const px = (lon) => lon;
 const py = (lat) => -Math.log(Math.tan(Math.PI / 4 + (lat * RAD) / 2)) / RAD;
@@ -50,6 +48,10 @@ export class Harita {
             const ys = u.h.flatMap((h) => h.filter((_, i) => i % 2));
             u.kutu = [px(Math.min(...xs)), py(Math.max(...ys)), px(Math.max(...xs)), py(Math.min(...ys))];
         }
+        for (const u of this.iller) [u.nx, u.ny] = [px(u.n[0]), py(u.n[1])];
+        // Aynı şekiller düzlem koordinatlarıyla; üç boyutlu görünüm bunları eğerek çizer.
+        const duz = (h) => h.map((v, i) => (i % 2 ? py(v) : px(v)));
+        this.duzlem = { ulke: veri.ulke.flatMap((u) => u.h).map(duz), il: veri.il.flatMap((u) => u.h).map(duz), gol: veri.gol.map(duz) };
         this.ulkeler = veri.ulke.filter((u) => u.ad && u.n);
         this.noktalar = [];
         this.an = 0;
@@ -66,7 +68,7 @@ export class Harita {
 
     renkOku() {
         const s = getComputedStyle(this.tuval);
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi"])
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi", "yer1", "yer2"])
             this.renk[a] = s.getPropertyValue("--" + a).trim();
         this.font = s.fontFamily;
         this.ciz();
@@ -79,7 +81,10 @@ export class Harita {
             return p;
         };
         this.faylar = f.faylar;
-        for (const x of this.faylar) x.yol = cizgi([x.c]);
+        for (const x of this.faylar) {
+            x.yol = cizgi([x.c]);
+            x.p = x.c.map((v, i) => (i % 2 ? py(v) : px(v)));
+        }
         this.fayFiltre(this.fayAyar || {});
     }
 
@@ -161,10 +166,9 @@ export class Harita {
         return { lon: this.x + (ex - this.w / 2) / this.k, lat: enlemi(this.y + (ey - this.h / 2) / this.k) };
     }
 
-    // "nokta": basılan yer seçilir. "hat": sürükleyerek ya da iki kez basarak çizgi çizilir. null: olağan kullanım
+    // "nokta": basılan yer seçilir. null: olağan kullanım
     modSec(mod) {
         this.mod = mod;
-        this.taslak = null;
         this.tuval.style.cursor = mod ? "crosshair" : "grab";
         this.ciz();
     }
@@ -188,12 +192,6 @@ export class Harita {
 
     dereceye(km, lat) {
         return km / 111.195 / Math.cos(lat * RAD);
-    }
-
-    // Kesit hattı: { a, b, pay (km) } ya da null
-    hatAyarla(h) {
-        this.hat = h;
-        this.ciz();
     }
 
     yakinlas(kat, ex = this.w / 2, ey = this.h / 2) {
@@ -387,10 +385,8 @@ export class Harita {
         }
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
         this.cevreCiz();
-        this.hatCiz();
         this.depremler();
         this.yazilar();
-        this.hatUclari();
     }
 
     cevreCiz() {
@@ -409,52 +405,6 @@ export class Harita {
         c.moveTo(a, b - 7);
         c.lineTo(a, b + 7);
         c.stroke();
-    }
-
-    hatCiz() {
-        const h = this.taslak?.b ? this.taslak : this.hat;
-        if (!h) return;
-        const { c, renk } = this;
-        const [ax, ay] = this.ekran(h.a.lon, h.a.lat);
-        const [bx, by] = this.ekran(h.b.lon, h.b.lat);
-        if (h.pay) {
-            const u = Math.hypot(bx - ax, by - ay) || 1;
-            const r = this.dereceye(h.pay, (h.a.lat + h.b.lat) / 2) * this.k;
-            const [nx, ny] = [((by - ay) / u) * r, (-(bx - ax) / u) * r];
-            c.beginPath();
-            c.moveTo(ax + nx, ay + ny);
-            c.lineTo(bx + nx, by + ny);
-            c.lineTo(bx - nx, by - ny);
-            c.lineTo(ax - nx, ay - ny);
-            c.closePath();
-            c.globalAlpha = 0.18;
-            c.fillStyle = renk.vurguCizgi;
-            c.fill();
-            c.globalAlpha = 1;
-        }
-        c.beginPath();
-        c.moveTo(ax, ay);
-        c.lineTo(bx, by);
-        c.lineWidth = 2.5;
-        c.strokeStyle = renk.vurguCizgi;
-        c.stroke();
-    }
-
-    hatUclari() {
-        const h = this.taslak || this.hat;
-        if (!h) return;
-        const { c, renk } = this;
-        c.font = `650 14px ${this.font}`;
-        for (const [ad, yer] of [["A", h.a], ["B", h.b]]) {
-            if (!yer) continue;
-            const [a, b] = this.ekran(yer.lon, yer.lat);
-            c.beginPath();
-            c.arc(a, b, 11, 0, 7);
-            c.fillStyle = renk.ink;
-            c.fill();
-            c.fillStyle = renk.kart;
-            c.fillText(ad, a, b + 1);
-        }
     }
 
     // İlin yazı noktası ekran dışındaysa, ilin görünen kısmında bir nokta bulur.
@@ -563,20 +513,9 @@ export class Harita {
             else kova[kat].push([d, a, b, r]);
         }
         c.globalAlpha = 1;
-        const hatta = this.hat && ((d) => { const { boy, yan, uzunluk } = izdusum(this.hat, d); return Math.abs(yan) <= this.hat.pay && boy >= 0 && boy <= uzunluk; });
         for (let kat = 0; kat < 4; kat++) {
             for (const [d, a, b, r] of kova[kat]) {
                 const anaMi = d === this.ana;
-                // Kesit açıkken hattın dışındakiler geri çekilir.
-                if (hatta && d !== this.secili && !hatta(d)) {
-                    c.beginPath();
-                    c.arc(a, b, r, 0, 7);
-                    c.globalAlpha = 0.15;
-                    c.fillStyle = tonlar[kat];
-                    c.fill();
-                    c.globalAlpha = 1;
-                    continue;
-                }
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
                 c.globalAlpha = anaMi ? 0.35 : 0.88;
@@ -659,10 +598,7 @@ export class Harita {
             const [a, b] = yer(e);
             const o = parmak.get(e.pointerId);
             if (!o) {
-                if (this.mod) {
-                    if (this.taslak && e.pointerType === "mouse") { this.taslak.b = this.yerde(a, b); this.ciz(); }
-                    return;
-                }
+                if (this.mod) return;
                 const d = this.bul(a, b, 4);
                 const f = d ? null : this.fayBul(a, b, 5);
                 const il = d ? -1 : this.ilBul(a, b);
@@ -680,14 +616,6 @@ export class Harita {
             const ort = (v, i) => v.reduce((x, y) => x + y[i], 0) / v.length;
             gezdi += Math.hypot(a - o[0], b - o[1]);
             if (gezdi < 5) return;
-            // Hat çizerken tek parmak haritayı kaydırmaz, çizgiyi uzatır; iki parmak yine yakınlaştırır.
-            if (this.mod === "hat" && yeni.length === 1) {
-                if (!this.taslak) this.taslak = { a: this.yerde(o[0], o[1]) };
-                this.taslak.b = this.yerde(a, b);
-                this.ciz();
-                return;
-            }
-            if (this.mod === "hat") this.taslak = null;
             this.x -= (ort(yeni, 0) - ort(eski, 0)) / this.k;
             this.y -= (ort(yeni, 1) - ort(eski, 1)) / this.k;
             if (yeni.length === 2) {
@@ -709,17 +637,7 @@ export class Harita {
             aralik = 0;
             if (this.mod) {
                 if (e.type !== "pointerup" || parmak.size) return undefined;
-                const yeri = this.yerde(...yer(e));
-                if (this.mod === "nokta") return gezdi < 5 ? this.olay.noktaSecildi(yeri) : undefined;
-                const { a } = this.taslak || {};
-                // İlk basış A'yı koyar; sürükleme ya da ikinci basış B'yi.
-                if (!a) {
-                    if (gezdi < 5) { this.taslak = { a: yeri }; this.ciz(); }
-                    return undefined;
-                }
-                const [p, q] = [this.ekran(a.lon, a.lat), yer(e)];
-                if (Math.hypot(p[0] - q[0], p[1] - q[1]) < 20) { delete this.taslak.b; this.ciz(); return undefined; }
-                return this.olay.hatCizildi({ a, b: yeri });
+                return gezdi < 5 ? this.olay.noktaSecildi(this.yerde(...yer(e))) : undefined;
             }
             if (e.type === "pointerup" && gezdi < 5 && !parmak.size) {
                 const [a, b] = yer(e);

@@ -1,7 +1,7 @@
 // node deprem/veri.test.js
 import assert from "node:assert/strict";
 import { HIKAYELER } from "./hikaye.js";
-import { izdusum } from "./veri.js";
+import { kirp, yuzdelik } from "./derinlik.js";
 import { readFileSync } from "node:fs";
 import { BOS, SECME, secmeCoz, yilCoz } from "./arsiv.js";
 import { ACIK, ACIK_DENIZ, YURT_DISI, bolgeBulucu, ilNo } from "./bolge.js";
@@ -133,7 +133,9 @@ for (const h of HIKAYELER) {
     h.adimlar.forEach((a, i) => { a.yazi(k); assert.ok(!i || Date.parse(a.t) > Date.parse(h.adimlar[i - 1].t)); });
 }
 
-// Kesit: hattın ortasının 0,1 derece kuzeyi
-const iz = izdusum({ a: { lat: 39, lon: 30 }, b: { lat: 39, lon: 32 } }, { lat: 39.1, lon: 31 });
-assert.ok(Math.abs(iz.boy - iz.uzunluk / 2) < 0.1 && Math.abs(Math.abs(iz.yan) - 11.1) < 0.1);
+// Üç boyutlu görünüm: 2 birimlik karenin sağ yarısı kesilince 1 x 2 kalır
+const yarim = kirp([-1, -1, 1, -1, 1, 1, -1, 1], (x) => -x);
+assert.deepEqual([Math.max(...yarim.filter((_, i) => i % 2 === 0)), yarim.length], [0, 8]);
+assert.deepEqual(kirp([1, 1, 2, 1, 2, 2], (x) => -x), []);
+assert.equal(yuzdelik([5, 1, 9], 1), 9);
 console.log("tamam");
