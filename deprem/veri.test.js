@@ -1,11 +1,18 @@
 // node deprem/veri.test.js
 import assert from "node:assert/strict";
-import { turkiyeKaydi, emscKaydi, eslestir, yerAdi } from "./veri.js";
+import { afadKaydi, kandilliListesi, emscKaydi, eslestir, yerAdi, anaDeprem, olasiArtcilar, pencereKm, pencereMs } from "./veri.js";
 
-const tr = (provider, id, saat, lon, lat, mag, title = "X (Y)") => turkiyeKaydi({
-    earthquake_id: id, provider, title, mag, depth: 7, date_time: saat,
-    geojson: { type: "Point", coordinates: [lon, lat] }
-});
+const satir = (gun, saat, lon, lat, mag, yer, nitelik = "İlksel") =>
+    `${gun.replaceAll("-", ".")} ${saat}  ${lat.toFixed(4)}   ${lon.toFixed(4)}        7.0      -.-  ${mag.toFixed(1)}  -.-   ${yer.padEnd(48)}  ${nitelik}`;
+// Saatler Türkiye saatiyle yazılır; AFAD servisi UTC verir.
+const tr = (kaynak, id, saat, lon, lat, mag, yer = "X (Y)") => {
+    const [g, s] = saat.split(" ");
+    if (kaynak === "afad") {
+        const t = Date.parse(`${g}T${s}+03:00`);
+        return afadKaydi({ eventID: id, location: yer, latitude: `${lat}`, longitude: `${lon}`, depth: "7", type: "ML", magnitude: `${mag}`, date: Number.isNaN(t) ? "bozuk" : new Date(t).toISOString().slice(0, 19) });
+    }
+    return { ...kandilliListesi(satir(g, s, lon, lat, mag, yer))[0], id: `kandilli:${id}` };
+};
 const em = (id, time, lon, lat, mag, auth = "EMSC") => emscKaydi({
     id, properties: { unid: id, time, lon, lat, depth: 7, mag, magtype: "ml", auth, evtype: "ke", flynn_region: "WESTERN TURKEY" }
 });
@@ -40,20 +47,36 @@ assert.equal(tr("afad", "b", "bozuk", 28, 40, 2), null);
 
 assert.equal(a.yer, "Doğubayazıt (Ağrı)");
 assert.equal(e.yer, "Türkiye'nin batısı");
-assert.equal(yerAdi("kandilli", "CULHALAR-SIMAV (KUTAHYA)", "Kütahya"), "Simav (Kütahya)");
-assert.equal(yerAdi("kandilli", "KUSADASI KORFEZI (EGE DENIZI)", "Ege Denizi"), "Kuşadası Körfezi (Ege Denizi)");
-assert.equal(yerAdi("kandilli", "TURKIYE-IRAN SINIR BOLGESI", "Van"), "Türkiye-İran sınırı");
-assert.equal(yerAdi("kandilli", "ALTINTEPE-(SANLIURFA)", "Şanlıurfa"), "Altintepe (Şanlıurfa)");
+assert.equal(yerAdi("kandilli", "CULHALAR-SIMAV (KUTAHYA)"), "Simav (Kütahya)");
+assert.equal(yerAdi("kandilli", "KUSADASI KORFEZI (EGE DENIZI)"), "Kuşadası Körfezi (Ege Denizi)");
+assert.equal(yerAdi("kandilli", "TURKIYE-IRAN SINIR BOLGESI"), "Türkiye-İran sınırı");
+assert.equal(yerAdi("kandilli", "ALTINTEPE-(SANLIURFA)"), "Altintepe (Şanlıurfa)");
 
 // Kandilli'nin çift yayımladığı deprem bir kez sayılır, düzeltilmiş kayıt kalır.
-const ham = (id, mag, rev) => turkiyeKaydi({
-    earthquake_id: id, provider: "kandilli", title: "GULTEPE-SINDIRGI (BALIKESIR)", mag, depth: 5, rev,
-    date_time: "2026-12-21 15:40:34", geojson: { type: "Point", coordinates: [28.13, 39.13] },
-    location_properties: { epiCenter: { name: "Balıkesir" } }
-});
-g = eslestir([ham("r1", 3.4, null), ham("r2", 3.3, "REVIZE01")]);
-assert.deepEqual(g.map((d) => d.id), ["kandilli:r2"]);
+g = eslestir(kandilliListesi([
+    "Tarih      Saat      Enlem(N)  Boylam(E) Derinlik(km)  MD   ML   Mw    Yer",
+    "---------- --------  --------  -------   ----------    ------------    --------------",
+    satir("2026-12-21", "15:40:34", 28.13, 39.13, 3.4, "GULTEPE-SINDIRGI (BALIKESIR)"),
+    satir("2026-12-21", "15:40:34", 28.14, 39.13, 3.3, "GULTEPE-SINDIRGI (BALIKESIR)", "REVIZE01 (2026.12.21 15:50:00)")
+].join("\r\n")));
+assert.deepEqual(g.map((d) => [d.mag, d.yer, d.kayitlar[0].rev]), [[3.3, "Sindirgi (Balıkesir)", true]]);
+// Mw varsa o kullanılır.
+assert.deepEqual(kandilliListesi("2026.12.21 15:40:34  38.8985   43.8448        5.0      -.-  5.4  5.3   GULTEPE-MURADIYE (VAN)   İlksel").map((o) => [o.mag, o.tur, o.der, o.yer]), [[5.3, "Mw", 5, "Muradiye (Van)"]]);
 // Yazım AFAD'dan alınır.
-g = eslestir([ham("r3", 3.4, null), tr("afad", "s1", "2026-12-21 10:00:00", 28.1, 39.1, 2, "Sındırgı (Balıkesir)")]);
+g = eslestir([tr("kandilli", "r3", "2026-12-21 15:40:34", 28.13, 39.13, 3.4, "GULTEPE-SINDIRGI (BALIKESIR)"), tr("afad", "s1", "2026-12-21 10:00:00", 28.1, 39.1, 2, "Sındırgı (Balıkesir)")]);
 assert.ok(g.every((d) => d.yer === "Sındırgı (Balıkesir)"));
+// Gardner-Knopoff pencereleri: 5,4 için yaklaşık 45 km ve 237 gün.
+assert.equal(Math.round(pencereKm(5.4)), 45);
+assert.equal(Math.round(pencereMs(5.4) / 864e5), 237);
+const dep = (id, saat, lon, lat, mag) => ({ id, t: saat * 3600e3, lon, lat, mag });
+const once = dep("once", 0, 43.8, 38.9, 3.5);
+const ana = dep("ana", 1, 43.8, 38.9, 5.4);
+const artci = dep("artci", 2, 43.9, 38.95, 3.4);
+const uzak = dep("uzak", 2, 28, 39, 2);
+const hepsi = [once, ana, artci, uzak];
+assert.deepEqual(olasiArtcilar(ana, hepsi), [artci]);
+assert.equal(anaDeprem(artci, hepsi), ana);
+assert.equal(anaDeprem(once, hepsi), ana); // sonra daha büyüğü olduysa ana deprem odur
+assert.equal(anaDeprem(ana, hepsi), ana);
+assert.equal(anaDeprem(uzak, hepsi), uzak);
 console.log("tamam");

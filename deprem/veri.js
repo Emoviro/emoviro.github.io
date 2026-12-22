@@ -1,5 +1,5 @@
 // Üç kaynağın kayıtlarını ortak biçime çevirir ve aynı depremin kayıtlarını birleştirir.
-// Ortak biçim: { id, kaynak, t (ms, UTC), lat, lon, der (km), mag, tur, yer, aktaran }
+// Ortak biçim: { id, kaynak, t (ms, UTC), lat, lon, der (km), mag, tur, yer, aktaran, rev }
 
 export const SINIR = { bati: 24.5, dogu: 46, guney: 34, kuzey: 43.5 };
 export const KAYNAKLAR = ["afad", "kandilli", "emsc"];
@@ -48,7 +48,17 @@ const BOLGE = {
     "CAUCASUS REGION, RUSSIA": "Kafkasya"
 };
 
-export function yerAdi(kaynak, ham, il) {
+const ILLER = ("Adana Adıyaman Afyonkarahisar Ağrı Aksaray Amasya Ankara Antalya Ardahan Artvin Aydın Balıkesir Bartın Batman " +
+    "Bayburt Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Düzce Edirne Elazığ Erzincan " +
+    "Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkari Hatay Iğdır Isparta İstanbul İzmir Kahramanmaraş Karabük Karaman " +
+    "Kars Kastamonu Kayseri Kırıkkale Kırklareli Kırşehir Kilis Kocaeli Konya Kütahya Malatya Manisa Mardin Mersin Muğla Muş " +
+    "Nevşehir Niğde Ordu Osmaniye Rize Sakarya Samsun Siirt Sinop Sivas Şanlıurfa Şırnak Tekirdağ Tokat Trabzon Tunceli Uşak " +
+    "Van Yalova Yozgat Zonguldak").split(" ");
+const sade = (s) => s.replace(/[ıİ]/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const IL_YAZIMI = new Map(ILLER.map((a) => [sade(a), a]));
+const DENIZ = [[/Korfezi/, "Körfezi"], [/Aciklari/, "Açıkları"], [/Kusadasi/, "Kuşadası"], [/Gokova/, "Gökova"], [/Iskenderun/, "İskenderun"]];
+
+export function yerAdi(kaynak, ham) {
     const s = String(ham || "").trim();
     if (kaynak === "emsc") {
         const b = s.toUpperCase().replace(/TÜRKIYE|TÜRKİYE|TURKIYE/g, "TURKEY");
@@ -59,27 +69,59 @@ export function yerAdi(kaynak, ham, il) {
     // "CULHALAR-SIMAV (KUTAHYA)": köy atlanır, AFAD'daki gibi ilçe kalır.
     const [, bas, son] = s.match(/^(.*?)\s*(?:\(([^)]*)\))?$/);
     if (/SINIR BOLGESI/.test(bas)) return bas.includes("IRAN") ? "Türkiye-İran sınırı" : bas.includes("IRAK") ? "Türkiye-Irak sınırı" : "Türkiye-Suriye sınırı";
-    const ilce = basHarf(bas.split("-").filter(Boolean).pop() || "").replace(/Korfezi/, "Körfezi").replace(/Kusadasi/, "Kuşadası").replace(/Gokova/, "Gökova").replace(/Iskenderun/, "İskenderun").replace(/Aciklari/, "Açıkları").replace(/Denizi?$/, "Denizi");
-    const ust = il || (son ? basHarf(son) : "");
+    const duzelt = (a) => IL_YAZIMI.get(sade(a)) || DENIZ.reduce((x, [r, y]) => x.replace(r, y), basHarf(a));
+    const ilce = duzelt(bas.split("-").filter(Boolean).pop() || "");
+    const ust = son ? duzelt(son) : "";
     return ust && ust !== ilce ? `${ilce} (${ust})` : ilce;
 }
 
-// Kandilli ve AFAD kayıtları: api.orhanaydogdu.com.tr. Saatler Türkiye saatidir.
-export function turkiyeKaydi(k) {
-    const kaynak = k.provider === "afad" ? "afad" : "kandilli";
-    const [lon, lat] = k.geojson?.coordinates || [];
+// Kandilli'nin düz metin listesi. Saatler Türkiye saatidir.
+// 2026.12.21 15:40:34  38.8985   43.8448        5.0      -.-  5.4  5.3   GULTEPE-MURADIYE (VAN)    REVIZE01 (...)
+const SATIR = /^\s*(\d{4})\.(\d\d)\.(\d\d)\s+(\d\d:\d\d:\d\d)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+([\d.]+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(.+?)(?:\s{2,}(.*?))?\s*$/;
+
+export function kandilliListesi(metin) {
+    const say = new Map();
+    const l = [];
+    for (const satir of metin.split(/\r?\n/)) {
+        const m = satir.match(SATIR);
+        if (!m) continue;
+        const [md, ml, mw] = [m[8], m[9], m[10]].map(Number);
+        const [mag, tur] = mw > 0 ? [mw, "Mw"] : ml > 0 ? [ml, "ML"] : [md, "MD"];
+        const t = Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}+03:00`);
+        // Kandilli kimlik vermez; aynı saniyedeki ikinci kayıt sıra numarasıyla ayrılır.
+        const n = say.get(t) || 0;
+        say.set(t, n + 1);
+        const o = {
+            id: `kandilli:${t}${n ? `-${n}` : ""}`,
+            kaynak: "kandilli",
+            t,
+            lat: Number(m[5]),
+            lon: Number(m[6]),
+            der: Number(m[7]),
+            mag,
+            tur,
+            yer: yerAdi("kandilli", m[11]),
+            aktaran: "",
+            rev: /REV/i.test(`${m[11]} ${m[12] || ""}`)
+        };
+        if (gecerli(o)) l.push(o);
+    }
+    return l;
+}
+
+// AFAD deprem web servisi. Saatler UTC.
+export function afadKaydi(k) {
     const o = {
-        id: `${kaynak}:${k.earthquake_id}`,
-        kaynak,
-        t: Date.parse(String(k.date_time).replace(" ", "T") + "+03:00"),
-        lat: Number(lat),
-        lon: Number(lon),
+        id: `afad:${k.eventID}`,
+        kaynak: "afad",
+        t: Date.parse(`${k.date}Z`),
+        lat: Number(k.latitude),
+        lon: Number(k.longitude),
         der: Number(k.depth),
-        mag: Number(k.mag),
-        tur: "",
-        yer: yerAdi(kaynak, k.title, k.location_properties?.epiCenter?.name),
-        aktaran: "",
-        rev: Boolean(k.rev)
+        mag: Number(k.magnitude),
+        tur: String(k.type || ""),
+        yer: yerAdi("afad", k.location),
+        aktaran: ""
     };
     return gecerli(o) ? o : null;
 }
@@ -108,8 +150,6 @@ export function uzaklikKm(a, b) {
     const y = (b.lat - a.lat) * r;
     return Math.hypot(x, y) * 6371;
 }
-
-const sade = (s) => s.replace(/[ıİ]/g, "i").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // Kandilli adları Türkçe harfsiz gelir; aynı ilçe AFAD kayıtlarında varsa yazımı oradan alınır.
 function yazimDuzelt(kayitlar) {
@@ -168,4 +208,25 @@ function deprem(kayitlar) {
     const k = [...kayitlar].sort((a, b) => KAYNAKLAR.indexOf(a.kaynak) - KAYNAKLAR.indexOf(b.kaynak));
     const { t, lat, lon, mag, der, yer } = k[0];
     return { id: k.map((o) => o.id).join("|"), t, lat, lon, mag, der, yer, kayitlar: k };
+}
+
+/* ---------- Olası artçılar ----------
+   Gardner ve Knopoff (1974) pencereleri, van Stiphout ve ark. (2012) formülüyle. */
+export const pencereKm = (m) => 10 ** (0.1238 * m + 0.983);
+export const pencereMs = (m) => (m >= 6.5 ? 10 ** (0.032 * m + 2.7389) : 10 ** (0.5409 * m - 0.547)) * 864e5;
+
+// d'nin ana depremi: penceresi d'yi içeren daha büyük önceki deprem ya da d'nin penceresinde olan daha büyük sonraki deprem.
+export function anaDeprem(d, depremler) {
+    let ana = d;
+    for (const e of depremler) {
+        if (e.mag <= ana.mag || e === d || uzaklikKm(e, d) > pencereKm(e.mag)) continue;
+        if (e.t <= d.t ? d.t - e.t <= pencereMs(e.mag) : e.t - d.t <= pencereMs(d.mag)) ana = e;
+    }
+    return ana;
+}
+
+export function olasiArtcilar(ana, depremler) {
+    const km = pencereKm(ana.mag);
+    const son = ana.t + pencereMs(ana.mag);
+    return depremler.filter((d) => d !== ana && d.t > ana.t && d.t <= son && d.mag <= ana.mag && uzaklikKm(ana, d) <= km);
 }

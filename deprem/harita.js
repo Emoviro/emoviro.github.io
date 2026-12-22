@@ -212,13 +212,14 @@ export class Harita {
                 if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
-                c.globalAlpha = 0.62;
+                c.globalAlpha = n.soluk ? 0.12 : 0.62;
                 c.fillStyle = tonlar[yas];
                 c.fill();
-                c.globalAlpha = 1;
+                c.globalAlpha = n.soluk ? 0.2 : 1;
                 c.lineWidth = 1;
                 c.strokeStyle = renk.halka;
                 c.stroke();
+                c.globalAlpha = 1;
                 if (n.d.id === this.secili) secili = [a, b, r];
                 const t0 = this.halkalar.get(n.d.id);
                 if (t0 !== undefined) {

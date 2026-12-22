@@ -31,7 +31,7 @@
     <ul class="gosterge" aria-label="Renkler">
       <li><i class="yeni"></i>Son 1 saat</li>
       <li><i class="orta"></i>1-6 saat</li>
-      <li><i class="eski"></i>6-24 saat</li>
+      <li><i class="eski"></i><span id="eskiYazi">6-24 saat</span></li>
     </ul>
     <div class="yakin">
       <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
@@ -39,8 +39,13 @@
     </div>
     <div id="kart" hidden></div>
   </section>
-  <section class="zaman" aria-label="Son 7 gün">
+  <section class="zaman" aria-label="Zaman çubuğu">
     <button id="oynat" type="button">Oynat</button>
+    <div class="sure" role="group" aria-label="Depremden sonraki süre" id="sure" hidden>
+      <button type="button" data-s="1" aria-pressed="true">1 saat</button>
+      <button type="button" data-s="24" aria-pressed="false">24 saat</button>
+      <button type="button" data-s="168" aria-pressed="false">7 gün</button>
+    </div>
     <div class="serit">
       <canvas id="serit" aria-hidden="true"></canvas>
       <input id="an" type="range" aria-label="Zaman">
@@ -62,7 +67,8 @@
 </main>
 <footer>
   <p>Resmî uyarı kaynağı değildir. İlk ölçümler sonradan değişebilir.</p>
-  <p>Deprem verileri <a href="https://github.com/orhanayd/kandilli-rasathanesi-api">Kandilli Rasathanesi API</a> tarafından sağlanmaktadır. AFAD verileri de bu API'den gelir. EMSC verileri: <a href="https://www.emsc-csem.org">EMSC-CSEM</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>. Harita: Natural Earth.</p>
+  <p>Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir.</p>
+  <p>Veriler: <a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi</a>, <a href="https://deprem.afad.gov.tr">AFAD Deprem Dairesi Başkanlığı</a>, <a href="https://www.emsc-csem.org">EMSC-CSEM</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Harita: Natural Earth.</p>
 </footer>
 <p id="duyuru" class="gizli" aria-live="polite"></p>
 </body>
