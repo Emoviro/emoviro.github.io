@@ -587,12 +587,14 @@ export class Harita {
             if (e.type === "pointerup" && gezdi < 5 && !parmak.size) {
                 const [a, b] = yer(e);
                 const dokunma = e.pointerType === "touch";
-                // Türkiye görünümünde parmak payı küçüktür, yoksa ile basmak zorlaşır.
-                const d = this.bul(a, b, dokunma ? (this.seciliIl < 0 ? 5 : 14) : 5);
-                if (d) return this.olay.secildi(d);
                 const il = this.ilBul(a, b);
+                const baskaIl = this.seciliIl >= 0 && il >= 0 && il !== this.seciliIl;
+                // Başka ile basınca o il açılsın diye oradaki depremin tam üstüne basmak gerekir.
+                // Türkiye görünümünde de parmak payı küçüktür, yoksa ile basmak zorlaşır.
+                const d = this.bul(a, b, baskaIl ? 1 : dokunma && this.seciliIl >= 0 ? 14 : 5);
+                if (d) return this.olay.secildi(d);
                 // Dokunmatik ekranda fay bilgisi, seçili ildeki faya basınca çıkar; başka ile basınca o il açılır.
-                const f = dokunma && this.seciliIl >= 0 && (il < 0 || il === this.seciliIl) ? this.fayBul(a, b, 12) : null;
+                const f = dokunma && this.seciliIl >= 0 && !baskaIl ? this.fayBul(a, b, 12) : null;
                 if (f) {
                     this.fayVurgula(f);
                     this.olay.uzerinde({ fay: f }, a, b);
