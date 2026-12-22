@@ -36,7 +36,8 @@ void main() {
   vRenk = vec3(0.);
   gl_PointSize = vYari * 5.;
   gl_Position = izdusum(v);
-  if (L < .015) gl_Position = vec4(2., 2., 2., 1.);
+  // Çok yakında sayı duyarlığı yetmez; yıldızı orada CISIM çizer
+  if (L < .015 || d < D * 1e-4) gl_Position = vec4(2., 2., 2., 1.);
   float bv = aIsik.y / 255. * 2.6 - .4;
   vec3 c = mix(vec3(.6, .74, 1.), vec3(1., .95, .88), smoothstep(-.3, .65, bv));
   c = mix(c, vec3(1., .6, .32), smoothstep(.6, 1.9, bv));
@@ -393,8 +394,9 @@ in vec2 vE;
 uniform vec3 uYer, uIsik;   // uIsik: Güneş'in yönü
 uniform mat3 uGovde;        // gövde eksenleri, kamera eksenlerinde
 uniform sampler2D uYuzey, uGece;
-uniform int uTip;           // 0 gezegen, 1 Dünya, 2 Güneş, 3 Satürn, 4 dokusuz
+uniform int uTip;           // 0 gezegen, 1 Dünya, 2 Güneş, 3 Satürn, 4 dokusuz, 5 başka yıldız
 uniform float uPiksel, uParlak, uZaman;
+uniform float uKabarti;     // yıldız: 0 pürüzsüz sıcak yüzey, 1 dev kabarcıklar
 uniform sampler3D uGurultu;
 uniform vec3 uRenk;
 out vec4 o;
@@ -423,6 +425,18 @@ vec3 gunesYuzu(vec3 g, float mu, vec3 t) {
   vec3 r = mix(vec3(.16, .012, .001), vec3(1.15, .25, .022), smoothstep(.0, .5, isi));
   r = mix(r, vec3(2.3, 1.05, .26), smoothstep(.5, 1.15, isi));
   return mix(r, vec3(5., 4., 2.6), smoothstep(1.15, 2.2, isi));
+}
+// Başka yıldızlar: renk sıcaklıktan, yüzey temsilî. Kırmızı devlerde birkaç dev kabarcık yüzeyi kaplar.
+vec3 yildizYuzu(vec3 g, float mu) {
+  float k = mix(2.4, .62, uKabarti);
+  vec3 w = g * k + (textureLod(uGurultu, g * k * .5 + .2, 0.).rgb - .47) * .5;
+  float a = textureLod(uGurultu, w + uZaman * .0009, 0.).r - .47, b = textureLod(uGurultu, w * 2.1 - uZaman * .0014, 0.).g - .47;
+  float c = textureLod(uGurultu, w * 5.3 + uZaman * .002, 0.).b - .47, d = textureLod(uGurultu, w * 11., 0.).g - .47;
+  float s = 1. + (1.9 * a + 1.3 * b + 1. * c + .7 * d) * mix(.35, 1.5, uKabarti);
+  s -= pow(clamp(1. - abs(a + b * .5) * 8., 0., 1.), 2.) * .4 * uKabarti;
+  s = clamp(s, .1, 2.2) * mix(.42, 1., pow(mu, .75));
+  vec3 r = mix(pow(uRenk, vec3(2.6)) * .3, uRenk * vec3(1.05, .85, .8), smoothstep(.15, 1.15, s));
+  return mix(r, mix(uRenk, vec3(1., .85, .7), .22) * 2.3, smoothstep(1.05, 2.1, s)) * mix(2.1, 1., uKabarti);
 }
 // Taç ve kenardan yükselen gaz. p: diskin düzleminde yön (gövde eksenleri), h: merkezden uzaklık
 vec3 gunesTaci(vec3 p, float h) {
@@ -466,6 +480,8 @@ void main() {
     float mu = max(-dot(n, e), 0.);
     if (uTip == 2) {
       c = gunesYuzu(g, mu, c) * uParlak;
+    } else if (uTip == 5) {
+      c = yildizYuzu(g, mu);
     } else {
       float s = dot(n, uIsik), gun = smoothstep(-.02, .06, s) * max(s, 0.);
       vec3 y = c * gun * 2.3;
@@ -489,6 +505,11 @@ void main() {
   if (uTip == 2 && h > 1. - pik) {
     vec3 n = -dik / h;
     renk.rgb += gunesTaci(n * uGovde, max(h, 1.)) * (1. - ort) * smoothstep(2.9, 1.6, h) * uParlak;
+  }
+  if (uTip == 5 && h > 1. - pik) {
+    vec3 n = -dik / h;
+    float y = max(h - 1., 0.), a = textureLod(uGurultu, n * uGovde * 1.1 + y * .3, 0.).r;
+    renk.rgb += uRenk * (exp(-y * 16.) * .9 + exp(-y * 3.) * .3 * smoothstep(.25, .7, a)) * (1. - ort) * smoothstep(2.9, 1.6, h);
   }
   if (uTip == 1 && h > 1.) {
     vec3 n = -dik / h;

@@ -2,6 +2,9 @@
 // boy: yarıçap (m); gor: etiketin göründüğü odak uzaklıkları (log10 metre); L: varışta uzaklık (log10 metre)
 import { IY, KPC, MPC, gezegen, ay, topla, galaktik, yildizKonumu, galaksiKonumu, carp } from "./konum.js";
 
+// Kara cisim renkleri, doğrusal: yaklaşık 3000, 3600, 3900, 5800, 7400, 9700 ve 12000 K
+const KIRMIZI = [1, 0.36, 0.1], KIZIL = [1, 0.4, 0.12], TURUNCU = [1, 0.5, 0.2], SARI = [1, 0.84, 0.62], BEYAZ = [0.92, 0.94, 1], MAVI = [0.66, 0.79, 1], GOK = [0.55, 0.71, 1];
+
 const G = 6.35e9; // Sgr A* için GM/c², metre
 export const EVRELER = [
   { ad: "Dünya", L: 7.42, odak: "dunya" },
@@ -18,11 +21,12 @@ const g = (id, ad, r, gor, yazi, ek = {}) => ({ id, ad, tur: "Gezegen", boy: r, 
 export function cisimleriKur(veri) {
   const { ad, yildiz1, yildiz2, galaksi } = veri;
   const N1 = yildiz1.length / 8;
-  const y = (hip, isim, yazi, onem = 5) => {
+  // r: Güneş yarıçapı, renk: yüzey sıcaklığının rengi, kabarti: yüzeydeki kabarcıkların büyüklüğü (golge.js)
+  const y = (hip, isim, yazi, onem, r, renk, kabarti = 0.1) => {
     const i = ad.yildiz[hip];
     if (i === undefined || (i >= N1 && !yildiz2)) return null;
     const p = i < N1 ? yildizKonumu(yildiz1, i) : yildizKonumu(yildiz2, i - N1);
-    return { id: `hip${hip}`, ad: isim, tur: "Yıldız", boy: 0, enYakin: 15.2, L: 16.2, gor: [15, onem > 7 ? 18.9 : 18.3], onem, yazi, grup: "Yıldızlar", yer: () => p };
+    return { id: `hip${hip}`, ad: isim, tur: "Yıldız", boy: r * 6.957e8, renk, kabarti, gor: [8, onem > 7 ? 18.9 : 18.3], onem, yazi, grup: "Yıldızlar", yer: () => p };
   };
   // bulutsu: çizim türü (golge.js, BULUTSU); r o zaman gerçek yarıçaptır (ışık yılı)
   const b = (kod, isim, tur, yazi, r, gor = [18.6, 20.6], bulutsu) => {
@@ -50,17 +54,17 @@ export function cisimleriKur(veri) {
     g("uranus", "Uranüs", 2.5362e7, [7, 13.4], "Dönme ekseni 98 derece yatık. Bir yılı 84 Dünya yılı."),
     g("neptun", "Neptün", 2.4622e7, [7, 13.6], "Bir yılı 165 Dünya yılı."),
 
-    y(70890, "Proxima Centauri", "Güneş'ten sonra en yakın yıldız. Çıplak gözle görünmez.", 8),
-    y(71683, "Alfa Centauri", "Güneş'e benzeyen iki yıldızlı sistemin parlak üyesi.", 6),
-    y(87937, "Barnard Yıldızı", "Gökyüzünde yerini en hızlı değiştiren yıldız.", 4),
-    y(32349, "Sirius", "Gece gökyüzünün en parlak yıldızı.", 9),
-    y(91262, "Vega", "Yaklaşık 12 bin yıl sonra kutup yıldızı olacak.", 7),
-    y(11767, "Kutup Yıldızı", "Dünya'nın dönme eksenine 1 dereceden yakın.", 7),
-    y(27989, "Betelgeuse", "Kızıl üstdev. Çapı Güneş'in yüzlerce katı.", 8),
-    y(24436, "Rigel", "Mavi üstdev.", 6),
-    y(21421, "Aldebaran", "Boğa takımyıldızında kırmızı dev.", 5),
-    y(80763, "Antares", "Akrep takımyıldızında kızıl üstdev.", 6),
-    y(30438, "Canopus", "Sirius'tan sonra gökyüzünün en parlak yıldızı.", 5),
+    y(70890, "Proxima Centauri", "Güneş'ten sonra en yakın yıldız. Çıplak gözle görünmez.", 8, 0.154, KIRMIZI, 0.45),
+    y(71683, "Alfa Centauri", "Güneş'e benzeyen iki yıldızlı sistemin parlak üyesi.", 6, 1.22, SARI, 0.25),
+    y(87937, "Barnard Yıldızı", "Gökyüzünde yerini en hızlı değiştiren yıldız.", 4, 0.187, KIRMIZI, 0.45),
+    y(32349, "Sirius", "Gece gökyüzünün en parlak yıldızı.", 9, 1.71, MAVI, 0),
+    y(91262, "Vega", "Yaklaşık 12 bin yıl sonra kutup yıldızı olacak.", 7, 2.4, MAVI, 0),
+    y(11767, "Kutup Yıldızı", "Dünya'nın dönme eksenine 1 dereceden yakın.", 7, 46, SARI, 0.45),
+    y(27989, "Betelgeuse", "Kızıl üstdev. Güneş'in yerinde olsa Mars'ın yörüngesini aşardı.", 8, 760, KIZIL, 1),
+    y(24436, "Rigel", "Mavi üstdev. Çapı Güneş'in yaklaşık 80 katı.", 6, 79, GOK, 0.15),
+    y(21421, "Aldebaran", "Kırmızı dev. Çapı Güneş'in yaklaşık 45 katı.", 5, 45, TURUNCU, 0.75),
+    y(80763, "Antares", "Kızıl üstdev. Çapı Güneş'in yaklaşık 700 katı.", 6, 680, KIZIL, 1),
+    y(30438, "Canopus", "Sirius'tan sonra gökyüzünün en parlak yıldızı.", 5, 72, BEYAZ, 0.3),
 
     b("M45", "Ülker", "Açık küme", "Yaklaşık 100 milyon yaşında, binden fazla yıldız.", 12, [17.6, 19.4]),
     b("M42", "Orion Bulutsusu", "Bulutsu", "Büyük yıldız doğum bölgelerinin en yakını, 24 ışık yılı genişliğinde. Biçimi temsilî.", 12, [17.4, 20], 0),

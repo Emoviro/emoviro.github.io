@@ -157,7 +157,10 @@ const GOVDE = {
 let cizgiler = null, cizgiZamani = 0;
 function gunesSistemi(k, t) {
   const D = boy(k.yer);
-  if (D > 40 * PC) return { cisimler: [], cizgiler: [] };
+  // Yanına gidilen yıldız; uzaktayken katalogdaki nokta yeter
+  const yakin = cisimler.filter((c) => c.renk).map((c) => ({ c, yer: c.yer(t) })).filter(({ yer }) => boy(topla(yer, k.yer, -1)) < boy(yer) * 1e-4)
+    .map(({ c, yer }) => ({ tip: 5, r: c.boy, yer, eksen: eksenler("gunes", t), renk: c.renk, kabarti: c.kabarti, nokta: () => 6 }));
+  if (D > 40 * PC) return { cisimler: yakin, cizgiler: [] };
   const lg = Math.log10(D), sist = 1 - yumusak(lg, 14, 15);
   const liste = Object.entries(GOVDE).filter(([id]) => id === "gunes" || sist > 0).map(([id, b]) => {
     const c = cisimler.find((q) => q.id === id);
@@ -179,7 +182,7 @@ function gunesSistemi(k, t) {
     // Çizgi, gezegenin üstünden başlar; geriye doğru soluklaşır
     return { noktalar: n, merkez: id === "ay" ? cisimler.find((q) => q.id === "dunya").yer(t) : [0, 0, 0], a, renk: carp(GOVDE[id].renk, 0.9) };
   }).filter((c) => c.a > 0.004);
-  return { cisimler: liste, cizgiler: cz };
+  return { cisimler: [...liste, ...yakin], cizgiler: cz };
 }
 const uzaklikLog = (k, c, t) => Math.log10(boy(topla(c.yer(t), k.yer, -1)));
 

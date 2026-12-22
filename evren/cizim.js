@@ -326,12 +326,13 @@ export async function cizimKur(tuval) {
       if (kv[2] < -c.r * 3) continue;
       u = kur("cisim");
       gl.uniform3f(u("uYer"), ...carp(kv, 1 / c.r));
-      gl.uniform1f(u("uKutu"), c.tip === 3 ? 2.35 : c.tip === 2 ? 2.9 : 1.12);
+      gl.uniform1f(u("uKutu"), c.tip === 3 ? 2.35 : c.tip === 2 || c.tip === 5 ? 2.9 : 1.12);
       gl.uniform3f(u("uIsik"), ...eksen(birim(carp(c.yer, -1))));
       gl.uniformMatrix3fv(u("uGovde"), false, c.eksen.flatMap(eksen));
       gl.uniform1i(u("uTip"), c.tip);
       gl.uniform1f(u("uPiksel"), pik);
       gl.uniform1f(u("uParlak"), c.parlak ?? 1);
+      gl.uniform1f(u("uKabarti"), c.kabarti ?? 0);
       gl.uniform3f(u("uRenk"), ...c.renk);
       bagla(0, dokular[c.doku] ?? siyah); bagla(1, dokular.gece ?? siyah);
       bagla(2, gurultu, gl.TEXTURE_3D);
