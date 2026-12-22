@@ -5,5 +5,7 @@
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "."
-  }
+  },
+  // PR önizlemeleri (wrangler preview) bu blok olmadan çalışmaz; boş kalabilir.
+  "previews": {}
 }
