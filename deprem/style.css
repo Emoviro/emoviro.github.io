@@ -1,11 +1,11 @@
 :root{color-scheme:light;
   --bg:#f3eee3;--card:#faf7f0;--ink:#111;--soft:#4e4a43;--line:#d8d0c1;--accent:#d9541e;--accent-ink:#a8400f;
-  --deniz:#dcdcd2;--kara:#faf7f0;--komsu:#ebe5d8;--sinir:#d3cabb;--kiyi:#a59c8c;--yazi:#6a645a;--yazi2:#8b8477;
-  --yeni:#d23f06;--orta:#e79a72;--eski:#b9ad9c;--halka:#5b3a29}
+  --deniz:#cfe2ec;--kara:#fbfaf6;--komsu:#ebe9e2;--sinir:#cfcac0;--kiyi:#8fa3ae;--yazi:#3d3a35;--yazi2:#7a756b;
+  --yeni:#d3261b;--orta:#f2a100;--eski:#2f74c0;--halka:#3a2a20;--fay:#8a3f8f;--sonuk:#b9b2a5}
 :root[data-theme=dark]{color-scheme:dark;
   --bg:#111;--card:#1c1b1a;--ink:#f3eee3;--soft:#aaa498;--line:#34312d;--accent:#d9541e;--accent-ink:#f08a5c;
-  --deniz:#0c0c0c;--kara:#262422;--komsu:#191817;--sinir:#3b3733;--kiyi:#6b645b;--yazi:#a39c8f;--yazi2:#7d776c;
-  --yeni:#ff6a2b;--orta:#a65432;--eski:#6d6259;--halka:#e8cdbd}
+  --deniz:#14242e;--kara:#2a2b2c;--komsu:#1f2021;--sinir:#45464a;--kiyi:#5f7684;--yazi:#e2ddd2;--yazi2:#96928a;
+  --yeni:#dc3524;--orta:#d99c00;--eski:#5b9ff0;--halka:#0e0e0e;--fay:#c88bd0;--sonuk:#55534e}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 .gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -14,22 +14,33 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Geist,"Segoe 
 h1,h2,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
 h1{font-size:22px;font-weight:650;letter-spacing:-.02em}
 h2{font-size:17px;font-weight:600}
-a{color:var(--accent-ink)}
+#sayi,#anYazi{white-space:nowrap}
+a{color:var(--accent-ink)}footer a{color:inherit;text-underline-offset:2px}
 button{font:inherit;font-size:15px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 16px;cursor:pointer;white-space:nowrap}
 button:hover{border-color:var(--soft)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 header{display:flex;align-items:center;gap:6px 20px;padding:12px 20px}
 #durum{color:var(--soft);font-size:15px;flex:1;font-variant-numeric:tabular-nums}
-main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 350px;border-block:1px solid var(--line)}
+main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 376px;border-block:1px solid var(--line)}
 .harita{position:relative;min-height:0;overflow:hidden}
 #tuval{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-.gosterge{position:absolute;left:14px;bottom:12px;display:flex;gap:14px;font-size:14px;background:var(--card);border-radius:999px;padding:6px 14px;pointer-events:none}
-.gosterge li{display:flex;align-items:center;gap:6px}
-.gosterge i{width:12px;height:12px;border-radius:50%;border:1px solid var(--halka)}
-.gosterge .yeni{background:var(--yeni)}.gosterge .orta{background:var(--orta)}.gosterge .eski{background:var(--eski)}
+.gosterge{position:absolute;left:14px;bottom:12px;display:flex;gap:8px 18px;font-size:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 14px;pointer-events:none}
+.gosterge ul{display:flex;align-items:center;gap:12px}
+.gosterge ul+ul{border-left:1px solid var(--line);padding-left:18px}
+.gosterge li{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.gosterge i,#liste i{border-radius:50%;background:var(--eski);flex:none}
+.gosterge i{width:12px;height:12px}
+.gosterge .boy i{background:none;border:1.5px solid var(--soft)}
+.yeni{background:var(--yeni)!important}.orta{background:var(--orta)!important}
+#fay{position:absolute;right:14px;top:14px;display:flex;align-items:center;gap:9px}
+#fay::before{content:"";width:20px;height:0;border-top:2.5px solid var(--fay)}
+#fay::after{content:"kapalı";color:var(--soft)}
+#fay[aria-pressed=true]::after{content:"açık"}
+#ipucu{position:absolute;left:0;top:0;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.3;padding:5px 10px;border-radius:8px;white-space:nowrap}
 .yakin{position:absolute;right:14px;bottom:12px;display:grid;gap:6px}
 .yakin button{width:44px;height:44px;padding:0;font-size:22px;line-height:1}
-#kart{position:absolute;left:14px;bottom:54px;width:min(330px,calc(100% - 28px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px}
+.yakin svg{width:20px;height:20px;display:block;margin:auto}
+#kart{position:absolute;left:14px;bottom:74px;width:min(330px,calc(100% - 28px));background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px 12px}
 #kart.yukari{top:14px;bottom:auto}
 #kart h2{padding-right:36px;line-height:1.25}
 #kart p{color:var(--soft);font-size:15px;margin-top:2px}
@@ -39,7 +50,7 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,
 #kart dd{margin:0;font-size:14px;color:var(--soft)}
 #kart dd b{display:block;font-size:28px;line-height:1.1;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
 .zaman{grid-row:2;display:flex;align-items:center;gap:16px;padding:10px 20px;border-top:1px solid var(--line)}
-#oynat{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff;width:96px;padding:0}
+#oynat{background:var(--accent-ink);border-color:var(--accent-ink);color:#fff;min-width:172px}
 [data-theme=dark] #oynat{background:#b8440f;border-color:#b8440f}
 .sure{display:flex;gap:6px}
 .sure button{padding:0 12px}
@@ -56,13 +67,16 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,
 .liste{grid-column:2;grid-row:1/3;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 .ust{padding:14px 16px 12px;display:grid;gap:10px;border-bottom:1px solid var(--line)}
 .filtre{display:flex;gap:6px}
+.sirala{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sirala select{font:inherit;font-size:15px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:0 12px;cursor:pointer}
 .filtre button{flex:1;padding:0}
 .filtre button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #liste{overflow-y:auto;flex:1}
-#liste button{width:100%;display:grid;grid-template-columns:46px 1fr;gap:10px;align-items:center;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);background:none;padding:9px 16px;white-space:normal;line-height:1.3}
+#liste button{width:100%;display:grid;grid-template-columns:12px 38px 1fr;gap:10px;align-items:center;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);background:none;padding:9px 16px;white-space:normal;line-height:1.3}
 #liste button:hover{background:var(--card)}
 #liste button[aria-current]{background:var(--card);box-shadow:inset 4px 0 var(--accent)}
 #liste button:focus-visible{outline-offset:-3px}
+#liste i{width:12px;height:12px}
 #liste b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
 #liste small{display:block;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
 #liste .bos{padding:16px;color:var(--soft)}
@@ -70,19 +84,26 @@ footer{display:flex;flex-wrap:wrap;gap:2px 24px;padding:8px 20px;font-size:13px;
 @media (max-width:860px){
   html,body{height:auto}
   main{display:block}
-  .harita{height:min(58svh,96vw)}
   .liste{border-left:0;border-top:1px solid var(--line)}
   .zaman{padding:10px 16px;flex-wrap:wrap;gap:6px 14px}
+  #oynat{min-width:0;padding:0 18px}
   .sure{order:2;flex:0 0 100%}.sure button{flex:1;padding:0}
   .serit{order:3;flex:0 0 100%}
   .anlik{width:auto;flex:1;display:flex;justify-content:space-between;align-items:center;gap:12px}
   #liste{overflow:visible}
   header{padding:10px 16px;flex-wrap:wrap}h1{flex:1}#durum{order:3;flex:0 0 100%}
-  .gosterge{left:10px;bottom:10px;gap:10px;padding:5px 11px;font-size:13px}
+  .gosterge{left:10px;bottom:10px;padding:5px 11px;font-size:13px}.gosterge .boy{display:none}
+  #fay{right:auto;left:10px;top:10px}
+  .harita{height:min(62svh,112vw)}
   .yakin{right:10px;bottom:auto;top:10px}
   #kart{left:10px;right:10px;bottom:10px;width:auto;padding:10px 14px}
   #kart.dizide dl{display:none}
-  #kart.yukari{top:10px;right:64px}
+  #kart.yukari{top:58px;right:64px}
   #kart dl{margin-top:8px;padding-top:8px}#kart dd b{font-size:24px}
   footer{padding:12px 16px 24px}
+}
+@media (min-width:861px) and (max-width:1250px){
+  .zaman:has(#sure:not([hidden])){flex-wrap:wrap;gap:8px 16px}
+  .zaman:has(#sure:not([hidden])) .serit{order:3;flex:0 0 100%}
+  .zaman:has(#sure:not([hidden])) .anlik{flex:1;display:flex;gap:16px;align-items:center}
 }

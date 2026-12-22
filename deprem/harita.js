@@ -30,6 +30,12 @@ export class Harita {
         this.gol = yol(veri.gol);
         const sira = (a) => { const i = ONCE.indexOf(a.ad); return i < 0 ? 99 : i; };
         this.iller = veri.il.filter((u) => u.n).sort((a, b) => sira(a) - sira(b));
+        for (const u of this.iller) {
+            u.yol = yol(u.h);
+            const xs = u.h.flatMap((h) => h.filter((_, i) => i % 2 === 0));
+            const ys = u.h.flatMap((h) => h.filter((_, i) => i % 2));
+            u.kutu = [px(Math.min(...xs)), py(Math.max(...ys)), px(Math.max(...xs)), py(Math.min(...ys))];
+        }
         this.ulkeler = veri.ulke.filter((u) => u.ad && u.n);
         this.noktalar = [];
         this.halkalar = new Map();
@@ -43,9 +49,23 @@ export class Harita {
 
     renkOku() {
         const s = getComputedStyle(this.tuval);
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "halka", "ink"])
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "halka", "ink", "fay"])
             this.renk[a] = s.getPropertyValue("--" + a).trim();
         this.font = s.fontFamily;
+        this.ciz();
+    }
+
+    fayYukle(f) {
+        const cizgi = (l) => {
+            const p = new Path2D();
+            for (const h of l) for (let i = 0; i < h.length; i += 2) p[i ? "lineTo" : "moveTo"](px(h[i]), py(h[i + 1]));
+            return p;
+        };
+        this.fay = [[cizgi(f.kucuk), 1.2, 0.75, false], [cizgi(f.buyuk), 2.4, 0.85, true]];
+    }
+
+    fayGoster(acik) {
+        this.fayAcik = acik;
         this.ciz();
     }
 
@@ -99,7 +119,6 @@ export class Harita {
         const c = this.c;
         c.setTransform(1, 0, 0, 1, 0, 0);
         for (const u of this.iller) {
-            u.yol ||= yol(u.h);
             if (c.isPointInPath(u.yol, px(lon), py(lat))) return u.ad;
         }
         return "";
@@ -205,32 +224,83 @@ export class Harita {
         c.stroke(this.il);
         c.fillStyle = renk.deniz;
         c.fill(this.gol);
+        if (this.fayAcik && this.fay) {
+            c.strokeStyle = renk.fay;
+            // Küçük faylar uzaktan silik, yaklaştıkça belirgin.
+            const y = Math.min(1, 0.45 + Math.log2(k / this.enAz) * 0.3) * (this.w < 560 ? 0.75 : 1);
+            for (const [p, en, a, buyuk] of this.fay) {
+                c.globalAlpha = buyuk ? a : a * y;
+                c.lineWidth = (en * (this.w < 560 ? 0.75 : 1)) / k;
+                c.stroke(p);
+            }
+            c.globalAlpha = 1;
+        }
         c.setTransform(dpr, 0, 0, dpr, 0, 0);
-        this.yazilar();
         this.depremler();
+        this.yazilar();
+    }
+
+    // İlin yazı noktası ekran dışındaysa, ilin görünen kısmında bir nokta bulur.
+    yaziYeri(u) {
+        const [a, b] = this.ekran(u.n[0], u.n[1]);
+        if (a > 0 && b > 0 && a < this.w && b < this.h) return [a, b];
+        const x0 = this.x - this.w / 2 / this.k;
+        const y0 = this.y - this.h / 2 / this.k;
+        const [k0, k1, k2, k3] = u.kutu;
+        if (this.k < this.enAz * 2 || k2 < x0 || k3 < y0 || k0 > x0 + this.w / this.k || k1 > y0 + this.h / this.k) return null;
+        let en = null;
+        let enD = Infinity;
+        this.c.setTransform(1, 0, 0, 1, 0, 0);
+        for (let i = 1; i < 10; i++) {
+            for (let j = 1; j < 8; j++) {
+                const ex = (this.w * i) / 10;
+                const ey = (this.h * j) / 8;
+                const d = Math.hypot(ex - a, ey - b);
+                if (d < enD && this.c.isPointInPath(u.yol, x0 + ex / this.k, y0 + ey / this.k)) { en = [ex, ey]; enD = d; }
+            }
+        }
+        return en;
     }
 
     yazilar() {
-        const { c, renk } = this;
+        const { c, renk, dpr } = this;
         const dolu = [];
-        const yaz = (u, boy, r, harf) => {
-            const [a, b] = this.ekran(u.n[0], u.n[1]);
-            c.font = `500 ${boy}px ${this.font}`;
+        this.yazilan = 0;
+        // Yazı sığmazsa komşu konumlar denenir; hiçbirine sığmayan yakınlaşınca görünür.
+        const yaz = (ad, yer, boy, kalin, r, harf) => {
+            if (!yer) return;
+            c.setTransform(dpr, 0, 0, dpr, 0, 0);
+            c.font = `${kalin} ${boy}px ${this.font}`;
             c.letterSpacing = harf;
-            const g = c.measureText(u.ad).width / 2 + 5;
-            const q = [a - g, b - boy * 0.8, a + g, b + boy * 0.8];
-            if (q[0] < 2 || q[2] > this.w - 2 || q[1] < 2 || q[3] > this.h - 2) return;
-            if (dolu.some((o) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) return;
-            dolu.push(q);
-            c.fillStyle = r;
-            c.fillText(u.ad, a, b);
+            const g = c.measureText(ad).width / 2 + 2;
+            const v = boy * 0.56;
+            for (const [dx, dy] of [[0, 0], [0, -1], [0, 1], [-0.5, 0], [0.5, 0], [-0.5, -1], [0.5, 1], [0.5, -1], [-0.5, 1], [-1, 0], [1, 0], [-1, -1], [1, 1]]) {
+                const a = yer[0] + dx * g;
+                const b = yer[1] + dy * boy;
+                const q = [a - g, b - v, a + g, b + v];
+                if (q[0] < 2 || q[2] > this.w - 2 || q[1] < 2 || q[3] > this.h - 2) continue;
+                if (dolu.some((o) => q[0] < o[2] && q[2] > o[0] && q[1] < o[3] && q[3] > o[1])) continue;
+                dolu.push(q);
+                this.yazilan++;
+                c.lineWidth = 3;
+                c.strokeStyle = renk.kara;
+                c.globalAlpha = 0.85;
+                c.strokeText(ad, a, b);
+                c.globalAlpha = 1;
+                c.fillStyle = r;
+                c.fillText(ad, a, b);
+                return;
+            }
         };
         c.textAlign = "center";
         c.textBaseline = "middle";
+        c.lineJoin = "round";
         const yakin = this.k / this.enAz;
-        const say = this.w < 560 && yakin < 1.6 ? 6 : yakin < 1.5 ? 24 : 81;
-        this.iller.slice(0, say).forEach((u) => yaz(u, 12, renk.yazi, "0px"));
-        this.ulkeler.forEach((u) => yaz(u, 12, renk.yazi2, "1px"));
+        const dar = this.w < 560;
+        const boy = (dar ? 9.5 : 11) + Math.min(3, Math.log2(yakin) * 1.2);
+        this.iller.forEach((u, i) => yaz(u.ad, this.yaziYeri(u), i < 12 ? boy + 1 : boy, i < 12 ? 600 : 500, renk.yazi, "0px"));
+        this.ulkeler.forEach((u) => yaz(u.ad, this.ekran(u.n[0], u.n[1]), 12, 500, renk.yazi2, "1px"));
+        c.setTransform(dpr, 0, 0, dpr, 0, 0);
         c.letterSpacing = "0px";
     }
 
@@ -250,7 +320,7 @@ export class Harita {
                 if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
-                c.globalAlpha = n.soluk ? 0.12 : 0.62;
+                c.globalAlpha = n.soluk ? 0.12 : 0.72;
                 c.fillStyle = tonlar[yas];
                 c.fill();
                 c.globalAlpha = n.soluk ? 0.2 : 1;
@@ -316,7 +386,9 @@ export class Harita {
             const [a, b] = yer(e);
             const o = parmak.get(e.pointerId);
             if (!o) {
-                t.style.cursor = this.bul(a, b, 4) ? "pointer" : "grab";
+                const d = this.bul(a, b, 4);
+                t.style.cursor = d ? "pointer" : "grab";
+                if (e.pointerType === "mouse") this.uzerinde?.(d, a, b);
                 return;
             }
             const eski = [...parmak.values()].map((v) => [...v]);
@@ -335,6 +407,7 @@ export class Harita {
             this.sinirla();
             this.ciz();
         });
+        t.addEventListener("pointerleave", () => this.uzerinde?.(null));
         const birak = (e) => {
             if (!parmak.delete(e.pointerId)) return;
             aralik = 0;

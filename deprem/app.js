@@ -1,6 +1,6 @@
 import { KAYNAKLAR, eslestir, anaDeprem, olasiArtcilar } from "./veri.js";
 import { kayitlariAl, emscAkis } from "./kaynak.js";
-import { Harita } from "./harita.js";
+import { Harita, yaricap } from "./harita.js";
 
 const $ = (id) => document.getElementById(id);
 const SAAT = 3600e3;
@@ -18,6 +18,7 @@ const kayitlar = new Map();
 let alindi = {};           // kaynak -> sunucunun son başarılı alımı
 let depremler = [];
 let enAz = 0;
+let sira = "t";
 let an = null;             // null: canlı
 let secili = null;         // kartı açık deprem
 let dizi = null;           // { ana, uyeler, basladi }: seçilen deprem ve olası artçıları
@@ -144,12 +145,15 @@ function listeYaz(p) {
     // Oynatırken liste saniyede en çok iki kez yazılır.
     if (oynuyor && performance.now() - listeZamani < 500) return;
     listeZamani = performance.now();
-    const anahtar = p.map((d) => d.id + d.mag).join() + secili?.id + !!harita + Math.floor(Date.now() / 60e3) + ilkYukleme;
+    if (sira === "mag") p = [...p].sort((a, b) => b.mag - a.mag || b.t - a.t);
+    const s = simdi();
+    const anahtar = sira + p.map((d) => d.id + d.mag).join() + secili?.id + !!harita + Math.floor(Date.now() / 60e3) + ilkYukleme;
     if (anahtar === listeAnahtar) return;
     listeAnahtar = anahtar;
     const odak = document.activeElement?.dataset?.id;
     $("liste").replaceChildren(...p.map((d) => {
         const b = el("button", { type: "button", onclick: () => { harita?.goster(d); sec(d); } },
+            el("i", { className: ["yeni", "orta", ""][yas(d, s)] }),
             el("b", { textContent: sayiB.format(d.mag) }),
             el("span", {}, yerYaz(d), el("small", { textContent: an === null ? `${saatB.format(d.t)}, ${gecen(d.t)}` : gunSaatB.format(d.t) })));
         b.dataset.id = d.id;
@@ -158,6 +162,15 @@ function listeYaz(p) {
     }));
     if (!p.length && !ilkYukleme) $("liste").append(el("li", { className: "bos", textContent: "Deprem yok." }));
     if (odak) [...$("liste").querySelectorAll("button")].find((b) => b.dataset.id === odak)?.focus({ preventScroll: true });
+}
+
+function ipucuYaz(d, x, y) {
+    const i = $("ipucu");
+    i.hidden = !d || d === secili;
+    if (i.hidden) return;
+    i.textContent = `${sayiB.format(d.mag)}  ${yerYaz(d)}, ${gecen(d.t)}`;
+    const sag = Math.min(x + 14, i.parentNode.clientWidth - i.offsetWidth - 8);
+    i.style.transform = `translate(${sag}px, ${Math.max(y - 38, 6)}px)`;
 }
 
 function kartYaz() {
@@ -269,12 +282,12 @@ function seritCiz() {
             sc.fillText(ad, x(t) + 5, h - 3);
         }
     }
-    const tonlar = [v("--yeni"), v("--orta"), v("--soft")];
+    const tonlar = [v("--yeni"), v("--orta"), v("--eski")];
     for (const d of depremler) {
         if (d.mag < enAz || d.t < bas || d.t > son) continue;
         if (dizi && d !== dizi.ana && !dizi.uyeler.has(d)) continue;
         const icinde = d.t <= s && (dizi ? diziAcik() : d.t > s - GUN);
-        sc.fillStyle = icinde ? tonlar[yas(d, s)] : v("--eski");
+        sc.fillStyle = icinde ? tonlar[yas(d, s)] : v("--sonuk");
         const b = Math.min(1, d.mag / 6) * (taban - 2);
         sc.fillRect(x(d.t) - 0.75, taban - b, 1.5, b);
     }
@@ -310,6 +323,7 @@ function zamanYaz() {
     $("canli").hidden = an === null && !dizi;
     $("canli").textContent = dizi ? "Tümünü göster" : "Şimdiye dön";
     $("sure").hidden = !dizi;
+    oynatYaz();
     $("eskiYazi").textContent = diziAcik() ? "6 saatten eski" : "6-24 saat";
 }
 
@@ -327,11 +341,16 @@ function diziyeYaklas() {
         dar ? { sol: 40, sag: 60, ust: 40, alt: 120 } : { sol: 390, sag: 90, ust: 70, alt: 70 });
 }
 
+function oynatYaz() {
+    const m = oynuyor ? "Durdur" : dizi ? "Artçıları oynat" : "Son 7 günü oynat";
+    if ($("oynat").textContent !== m) $("oynat").textContent = m;
+}
+
 let kare = 0;
 function dur() {
     oynuyor = false;
     cancelAnimationFrame(kare);
-    $("oynat").textContent = "Oynat";
+    oynatYaz();
 }
 function oynat() {
     const [bas, son] = aralik();
@@ -346,7 +365,7 @@ function oynat() {
     const hiz = (son - bas) / (dizi ? 15e3 : 28e3);
     let once = performance.now();
     oynuyor = true;
-    $("oynat").textContent = "Durdur";
+    oynatYaz();
     const adim = (z) => {
         if (!oynuyor) return;
         const ileri = Math.min(z - once, 100) * hiz;
@@ -392,6 +411,18 @@ $("filtre").addEventListener("click", (e) => {
     for (const x of $("filtre").children) x.setAttribute("aria-pressed", x === b);
     goster();
 });
+$("sira").addEventListener("change", () => { sira = $("sira").value; goster(); $("liste").scrollTop = 0; });
+$("tum").addEventListener("click", () => harita?.tumu());
+const fayYaz = (acik) => {
+    $("fay").setAttribute("aria-pressed", acik);
+    harita?.fayGoster(acik);
+};
+$("fay").addEventListener("click", () => {
+    const acik = $("fay").getAttribute("aria-pressed") !== "true";
+    try { localStorage.setItem("deprem-fay", acik ? "1" : "0"); } catch (e) { /* kaydedilemedi */ }
+    fayYaz(acik);
+});
+try { if (localStorage.getItem("deprem-fay") === "0") $("fay").setAttribute("aria-pressed", "false"); } catch (e) { /* depo kapalı */ }
 $("arti").addEventListener("click", () => harita?.yakinlas(1.6));
 $("eksi").addEventListener("click", () => harita?.yakinlas(1 / 1.6));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && (secili || dizi)) sec(null); });
@@ -415,6 +446,16 @@ anAyarla(Date.now());
 fetch("harita.json").then((y) => y.json()).then((v) => {
     harita = new Harita($("tuval"), v, sec);
     harita.varinca = kartYaz;
+    harita.uzerinde = ipucuYaz;
+    $("boy").replaceChildren(...[2, 3, 4, 5].map((m) => {
+        const i = el("i");
+        i.style.width = i.style.height = `${yaricap(m) * 2}px`;
+        return el("li", {}, i, String(m));
+    }));
+    fetch("fay.json").then((y) => y.json()).then((f) => {
+        harita.fayYukle(f);
+        fayYaz($("fay").getAttribute("aria-pressed") === "true");
+    });
     goster();
     document.fonts?.ready.then(() => harita.ciz());
 });
