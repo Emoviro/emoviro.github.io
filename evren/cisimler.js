@@ -24,9 +24,10 @@ export function cisimleriKur(veri) {
     const p = i < N1 ? yildizKonumu(yildiz1, i) : yildizKonumu(yildiz2, i - N1);
     return { id: `hip${hip}`, ad: isim, tur: "Yıldız", boy: 0, enYakin: 15.2, L: 16.2, gor: [15, onem > 7 ? 18.9 : 18.3], onem, yazi, grup: "Yıldızlar", yer: () => p };
   };
-  const b = (kod, isim, tur, yazi, r, gor = [18.6, 20.6]) => {
+  // bulutsu: çizim türü (golge.js, BULUTSU); r o zaman gerçek yarıçaptır (ışık yılı)
+  const b = (kod, isim, tur, yazi, r, gor = [18.6, 20.6], bulutsu) => {
     const p = carp(ad.kume[kod], KPC);
-    return { id: kod, ad: isim, tur, boy: 0, enYakin: Math.log10(r * IY), L: Math.log10(r * 8 * IY), gor, onem: 4, yazi, grup: "Samanyolu", yer: () => p };
+    return { id: kod, ad: isim, tur, boy: 0, enYakin: Math.log10(r * IY * (bulutsu === undefined ? 1 : 1.3)), L: Math.log10(r * (bulutsu === undefined ? 8 : 2.2) * IY), gor, onem: 4, yazi, grup: "Samanyolu", yer: () => p, bulutsu, r: r * IY };
   };
   const ga = (kod, isim, yazi, L, gor, onem = 5, ek = {}) => {
     const p = galaksiKonumu(galaksi, ad.galaksi[kod]);
@@ -62,11 +63,11 @@ export function cisimleriKur(veri) {
     y(30438, "Canopus", "Sirius'tan sonra gökyüzünün en parlak yıldızı.", 5),
 
     b("M45", "Ülker", "Açık küme", "Yaklaşık 100 milyon yaşında, binden fazla yıldız.", 12, [17.6, 19.4]),
-    b("M42", "Orion Bulutsusu", "Bulutsu", "Büyük yıldız doğum bölgelerinin en yakını. Haritada yalnızca yeri var.", 30, [18, 20]),
-    b("M1", "Yengeç Bulutsusu", "Süpernova kalıntısı", "1054'te görülen süpernovadan kaldı. Haritada yalnızca yeri var.", 20),
+    b("M42", "Orion Bulutsusu", "Bulutsu", "Büyük yıldız doğum bölgelerinin en yakını, 24 ışık yılı genişliğinde. Biçimi temsilî.", 12, [17.4, 20], 0),
+    b("M1", "Yengeç Bulutsusu", "Süpernova kalıntısı", "1054'te görülen süpernovadan kaldı. Saniyede yaklaşık 1500 km hızla genişliyor. Biçimi temsilî.", 5.5, [17.2, 20.6], 1),
     sabit("atarca", carp(ad.kume.M1, KPC), { ad: "Yengeç Atarcası", tur: "Nötron yıldızı", grup: "Samanyolu", L: 6.9, enYakin: 6.9, gor: [7, 16.6], onem: 6,
       sayfa: "notron", kara: "Yengeç Atarcası", yazi: "1054'te patlayan yıldızın çöken çekirdeği. Güneş'ten ağır, çapı yaklaşık 24 kilometre." }),
-    b("NGC3372", "Karina Bulutsusu", "Bulutsu", "Eta Carinae yıldızını barındırır. Haritada yalnızca yeri var.", 200),
+    b("NGC3372", "Karina Bulutsusu", "Bulutsu", "Eta Carinae yıldızını barındırır. Orion Bulutsusu'nun yaklaşık on katı genişlikte. Biçimi temsilî.", 115, [18.4, 20.6], 2),
     b("NGC5139", "Omega Centauri", "Küresel küme", "Samanyolu'nun en büyük küresel kümesi, yaklaşık 10 milyon yıldız.", 200, [19.2, 21]),
     sabit("sgra", [8.178 * KPC, 0, -0.02 * KPC], { ad: "Sagittarius A*", tur: "Kara delik", grup: "Samanyolu", L: Math.log10(58 * G), enYakin: Math.log10(58 * G), gor: [11, 21.2], onem: 9,
       kara: "Sagittarius A*", yazi: "Samanyolu'nun merkezinde. Kütlesi Güneş'in 4,3 milyon katı. Diski gerçekte sönük, burada parlak çizildi." }),

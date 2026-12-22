@@ -312,7 +312,7 @@ function dongu(z) {
   // Kamera ne kadar kaydı? Çok kaydıysa eski kareler iz bırakmasın.
   const px = onceki ? (boy(topla(k.ileri, onceki.ileri, -1)) + Math.abs(k.d / onceki.d - 1) + boy(topla(k.yer, onceki.yer, -1)) / k.d) * h / (2 * k.aci) : 99;
   onceki = k;
-  cizim.ciz(k, { ...gunesSistemi(k, t), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
+  cizim.ciz(k, { ...gunesSistemi(k, t), bulutsular: cisimler.filter((c) => c.bulutsu !== undefined).map((c) => ({ yer: c.yer(t), r: c.r, tip: c.bulutsu })), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
   etiketYaz(k, t);
   durumYaz(k);
 }
@@ -402,9 +402,10 @@ function oynat() {
 }
 $("oynat").addEventListener("click", () => {
   if (oynuyor) return durdur();
-  if (ucan) return;
-  if (hedef.L < 26.5 && boy(odak.yer(simdi())) < 3 * AB) return oynat();
-  // Yol bittiyse ya da başka yerdeyse önce Dünya'ya dönülür
+  // Yoldayken basılırsa varınca başlar
+  if (ucan) { ucan.sonra = !ucan.c.kara; return; }
+  if (hedef.L < 26.5) return oynat();
+  // Yol bittiyse önce Dünya'ya dönülür
   git(cisimler.find((c) => c.id === "dunya"), 7.42);
   ucan.sonra = true;
 });
