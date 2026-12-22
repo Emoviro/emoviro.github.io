@@ -8,12 +8,12 @@
   --bg:#f1f5f4;--card:#fff;--ink:#0f262d;--soft:#4b6068;--line:#cdd8d9;--accent:#0a6a73;--dolu:#0a6a73;--iz:#a9b9bc;
   --deniz:#bfd7df;--kara:#fcfdfc;--komsu:#e3eae8;--sinir:#c2cecf;--kiyi:#7f9aa3;--yazi:#22373d;--yazi2:#647b82;
   --yeni:#c4141c;--orta:#f47b0a;--eski:#ffd23d;--eski-serit:#d79f00;--kart:#fff;--halka:#22333a;--fay:#050607;--il:#a5b5b8;--vurgu:#cfe8e9;--vurguCizgi:#0a6a73;--sonuk:#8b9da5;
-  --yer1:#e2eae7;--yer2:#a9bcbd;--b0:#b3a1da;--b1:#8c6bcc;--b2:#5f30ad;--b3:#2c0a63}
+  --sis:#c3d2d6;--yer1:#e2eae7;--yer2:#a9bcbd;--b0:#b3a1da;--b1:#8c6bcc;--b2:#5f30ad;--b3:#2c0a63}
 :root[data-theme=dark]{color-scheme:dark;
   --bg:#17262c;--card:#21343b;--ink:#ecf4f4;--soft:#a9bdc2;--line:#374c54;--accent:#6fd0d4;--dolu:#0c7780;--iz:#5b727a;
   --deniz:#263f4b;--kara:#50656d;--komsu:#3d5159;--sinir:#64797f;--kiyi:#8aa2aa;--yazi:#fff;--yazi2:#b9cace;
   --yeni:#ff4a3d;--orta:#ff9a2b;--eski:#ffe36b;--eski-serit:#ffe36b;--kart:#17262c;--halka:#0c1417;--fay:#020303;--il:#7a9098;--vurgu:#2f6f77;--vurguCizgi:#8fe6e8;--sonuk:#93a8b0;
-  --yer1:#2c4149;--yer2:#0e1a1f;--b0:#a99bd0;--b1:#bfa9f5;--b2:#dccfff;--b3:#fff}
+  --sis:#1a2a31;--yer1:#2c4149;--yer2:#0e1a1f;--b0:#a99bd0;--b1:#bfa9f5;--b2:#dccfff;--b3:#fff}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 .gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -81,7 +81,8 @@ header{display:flex;align-items:center;gap:20px;padding:8px 16px 8px 20px;positi
 main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr) 372px}
 .harita{position:relative;min-height:0;overflow:hidden}
 #tuval{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#derin{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#derin,#derinAlt{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
+#derinAlt{pointer-events:none}
 #derin:focus-visible{outline-offset:-4px}
 #derinNot{position:absolute;left:14px;top:14px;max-width:330px;padding:9px 13px;border-radius:8px;background:var(--bg);font-size:14px;color:var(--soft)}
 #derinNot p{margin-top:8px}

@@ -1,15 +1,22 @@
 // Üç boyutlu görünüm: harita eğilip yaklaşır, seçilen depremin çevresi bir blok hâlinde yerinden ayrılıp yükselir,
-// depremler bloğun içinde kendi derinliklerinde durur. WebGL kullanmaz; her şey tuvale perspektifle çizilir.
+// depremler bloğun içinde kendi derinliklerinde durur. Araziyi, kayayı ve küreleri sahne.js (WebGL2) çizer; yazılar ve
+// seçilen depremin çizgisi üstteki tuvaldedir. WebGL2 yoksa ya da arazi inmezse her şey tuvale düz renklerle çizilir.
 // Düzlem, haritayla aynı Mercator düzlemidir (x, y: konum()); z aynı birimde yukarı doğrudur.
-import { sinifi, yaricap, yasi } from "./harita.js";
+import { konum, sinifi, yaricap, yasi } from "./harita.js";
+import { siklastir, yukseklik, yukseklikte } from "./arazi.js";
+import { Sahne, renge } from "./sahne.js";
 import { pencereKm } from "./veri.js";
 
 const KM = 111.195;
-const EGIM = 1.02;          // açılıştaki eğim (radyan); 0 tam tepeden
+const EGIM = 1.12;          // açılıştaki eğim (radyan); 0 tam tepeden
 const ACI = -0.5;
 const EN_COK = 4000;        // aynı anda çizilen deprem
 // Kataloglarda derinliği ölçülemeyen depreme çoğu zaman bu değerlerden biri yazılır.
 export const VARSAYILAN = new Set([0, 2, 5, 7, 10, 33]);
+const BEKLE = 6000;         // arazi bu sürede inmezse düz çizim açılır (ms)
+const ORNEK = 1100;         // bir arazi katmanının kenarındaki en çok örnek
+const GENIS = 900;          // uzak çevrenin yarı eni (km)
+const VERI = [22.6, 32.1, 47.7, 45]; // yükseklik karolarının kapladığı yer: batı, güney, doğu, kuzey
 const DERINLER = [20, 30, 40, 60, 80, 120, 180, 260];
 const az = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -42,14 +49,38 @@ export function kirp(h, ic) {
 }
 const kareyeKirp = (h, r) => [(x) => x + r, (x) => r - x, (x, y) => y + r, (x, y) => r - y].reduce(kirp, h);
 
+// İki çokgenin paylaştığı kenarlar: il ve ülke sınırları. Kıyılar tek çokgendedir, buraya girmez.
+function icSinirlar({ ulke, il }) {
+    const say = new Map();
+    for (const h of [...ulke, ...il]) {
+        for (let i = 0; i < h.length; i += 2) {
+            const j = (i + 2) % h.length;
+            const [a, b] = [[h[i], h[i + 1]], [h[j], h[j + 1]]].map((n) => n.map((v) => v.toFixed(3)).join());
+            if (a === b) continue;
+            const ad = a < b ? `${a} ${b}` : `${b} ${a}`;
+            const v = say.get(ad);
+            if (v) v.n++;
+            else say.set(ad, { n: 1, k: [h[i], h[i + 1], h[j], h[j + 1]] });
+        }
+    }
+    return [...say.values()].filter((v) => v.n > 1).flatMap((v) => v.k);
+}
+
 export class Derinlik {
     // olay: { secildi(deprem), uzerinde(deprem | null, x, y), kapandi() }
-    constructor(tuval, harita, olay) {
+    constructor(tuval, sahneTuvali, harita, olay) {
         this.tuval = tuval;
         this.c = tuval.getContext("2d");
         this.harita = harita;
         this.olay = olay;
         this.acik = false;
+        // sahneTuvali alttaki WebGL tuvalidir
+        this.alt = sahneTuvali;
+        try {
+            const sahne = new Sahne(sahneTuvali, innerWidth < 760);
+            if (sahne.gl) this.sahne = sahne;
+        } catch (e) { console.warn("WebGL sahnesi kurulamadı", e); }
+        sahneTuvali.addEventListener("webglcontextlost", () => { this.sahne = null; this.arazi = null; this.ciz(); });
         new ResizeObserver(() => { if (this.acik) this.ciz(); }).observe(tuval);
         this.isaretci();
     }
@@ -71,11 +102,102 @@ export class Derinlik {
         this.blok = Object.fromEntries(Object.entries(this.duz).map(([k, l]) => [k, l.map((h) => kareyeKirp(h, r)).filter((h) => h.length > 5)]));
         this.acilar = { aci: ACI, egim: EGIM };
         this.yakin = 1;
-        // Zaten açıksa yeni blok yerinden yükselir.
-        if (this.acik) this.p = 0.4;
+        this.surum = {};
+        const is = (this.yukleme = {});
+        const ilk = !this.acik;
+        if (ilk) this.p = 0;
         this.acik = true;
+        this.hazir = false;
         this.tuval.hidden = false;
-        this.gecis(1);
+        // Arazi inene kadar harita (ya da bir önceki blok) durur.
+        const basla = (arazi) => {
+            if (this.yukleme !== is || this.hazir || !this.acik) return;
+            this.arazi = arazi;
+            this.hazir = true;
+            this.alt.hidden = !arazi;
+            if (!ilk) this.p = 0.4; // Zaten açıksa yeni blok yerinden yükselir.
+            this.gecis(1);
+            this.olay.acildi?.();
+        };
+        if (!this.sahne) { basla(null); return; }
+        setTimeout(() => basla(null), BEKLE);
+        this.araziYukle(is).then(basla, (e) => { console.warn("Arazi yüklenemedi", e); basla(null); });
+    }
+
+    // Üç katman: blok, yakın çevre ve ülkenin geri kalanı
+    async araziYukle(is) {
+        const { odak, birim, en } = this;
+        const yarim = en / 2;
+        const icYari = Math.max(110, 1.6 * en);
+        const [b, g] = [konum({ lon: VERI[0], lat: VERI[1] }), konum({ lon: VERI[2], lat: VERI[3] })];
+        const sinir = [b.x, g.y, g.x, b.y].map((v, i) => (v - [odak.x, odak.y][i % 2]) / birim);
+        const kis = (y) => [Math.max(-y, sinir[0]), Math.max(-y, sinir[1]), Math.min(y, sinir[2]), Math.min(y, sinir[3])];
+        const alanlar = { blok: kis(yarim), cevre: kis(icYari), genis: kis(GENIS) };
+        const l = await Promise.all(Object.entries(alanlar).map(async ([ad, k]) => {
+            const a = await yukseklik(odak.x + k[0] * birim, odak.y + k[1] * birim, odak.x + k[2] * birim, odak.y + k[3] * birim, ORNEK);
+            return [ad, siklastir(a, Math.min(4, Math.floor(ORNEK / Math.max(a.w, a.h)))), k];
+        }));
+        if (this.yukleme !== is || !this.sahne) return null;
+        const blok = l[0][1].v;
+        let [enAz, enCok] = [Infinity, 0];
+        for (const v of blok) { enAz = Math.min(enAz, Math.max(0, v)); enCok = Math.max(enCok, v); }
+        this.alanlar = alanlar;
+        this.fayCizgi = this.harita.gorunenFay;
+        for (const [ad, a, k] of l) this.sahne.alanYukle(ad, a, this.cizgiler(ad), odak, birim, k);
+        const h0 = Math.max(0, yukseklikte(l[0][1], odak.x, odak.y));
+        const kat = Math.min(2.6, Math.max(1.2, (0.06 * en) / Math.max(0.3, enCok - enAz)));
+        return { icYari, kat, h0, cukurluk: (h0 - enAz) * kat, tepe: (enCok - h0) * kat, yer: (x, y) => (Math.max(0, yukseklikte(l[0][1], x, y)) - h0) * kat };
+    }
+
+    // Bir katmanın sınır, göl ve fay çizgileri. Kıyı çizilmez: denizi yükseklik verisi zaten gösterir.
+    cizgiler(ad) {
+        const k = this.alanlar[ad];
+        const t = document.createElement("canvas");
+        const olcek = 2048 / Math.max(k[2] - k[0], k[3] - k[1]);
+        t.width = Math.round((k[2] - k[0]) * olcek);
+        t.height = Math.round((k[3] - k[1]) * olcek);
+        const c = t.getContext("2d");
+        c.fillStyle = "#000";
+        c.fillRect(0, 0, t.width, t.height);
+        c.globalCompositeOperation = "lighter";
+        c.lineJoin = c.lineCap = "round";
+        const m = olcek / this.birim;
+        c.setTransform(m, 0, 0, m, -(k[0] * olcek + this.odak.x * m), -(k[1] * olcek + this.odak.y * m));
+        // Çizgi kalınlıkları katmanın ekrandaki boyuna göre
+        const px = { blok: 3.2, cevre: 2.6, genis: 1.6 }[ad] / m;
+        const cizgi = (h) => { for (let i = 0; i < h.length; i += 2) c[i ? "lineTo" : "moveTo"](h[i], h[i + 1]); };
+        c.beginPath();
+        for (const h of this.harita.duzlem.gol) { cizgi(h); c.closePath(); }
+        c.fillStyle = "#0f0";
+        c.fill("evenodd");
+        this.icSinir ||= icSinirlar(this.harita.duzlem);
+        c.beginPath();
+        for (let i = 0; i < this.icSinir.length; i += 4) { c.moveTo(this.icSinir[i], this.icSinir[i + 1]); c.lineTo(this.icSinir[i + 2], this.icSinir[i + 3]); }
+        c.strokeStyle = "#f00";
+        c.lineWidth = px;
+        c.stroke();
+        c.beginPath();
+        for (const f of this.harita.gorunenFay || []) cizgi(f.p);
+        c.strokeStyle = "#00f";
+        c.lineWidth = px * 1.7;
+        c.stroke();
+        return t;
+    }
+
+    // Odaktan yayılan dalga: hızlı P ve arkasından gelen S
+    sars() {
+        if (az() || !this.arazi) return;
+        const is = (this.sarsinti = {});
+        const t0 = performance.now();
+        const adim = () => {
+            if (this.sarsinti !== is || !this.acik) return;
+            const f = (performance.now() - t0) / 2600;
+            this.dalga = f < 1 ? Math.max(0.001, f) : 0;
+            this.sahne.hizOlc(performance.now());
+            this.cizim();
+            if (f < 1) requestAnimationFrame(adim);
+        };
+        adim();
     }
 
     kapat(hemen = false) {
@@ -83,9 +205,13 @@ export class Derinlik {
         const bitir = () => {
             this.acik = false;
             this.tuval.hidden = true;
+            this.alt.hidden = true;
             this.olay.kapandi();
         };
-        if (hemen) { this.surum = {}; this.p = 0; bitir(); } else this.gecis(0, bitir);
+        this.yukleme = null;
+        this.sarsinti = null;
+        this.dalga = 0;
+        if (hemen || !this.hazir) { this.surum = {}; this.p = 0; bitir(); } else this.gecis(0, bitir);
     }
 
     gecis(hedef, sonra) {
@@ -97,9 +223,11 @@ export class Derinlik {
             if (this.surum !== is) return;
             const f = Math.min(1, (performance.now() - t0) / sure);
             this.p = bas + (hedef - bas) * f;
+            if (this.arazi) this.sahne.hizOlc(performance.now());
             this.cizim();
             if (f < 1) requestAnimationFrame(adim);
-            else sonra?.();
+            else if (sonra) sonra();
+            else if (hedef) this.sars();
         };
         adim();
     }
@@ -120,9 +248,15 @@ export class Derinlik {
         this.kat = Math.max(1, (0.4 * this.en) / this.derin);
         this.l = l.filter((d) => d.der <= this.derin).slice(0, EN_COK);
         this.eski = eski.filter((d) => d.der <= this.derin).slice(0, EN_COK);
+        const yeni = secili !== this.secili && this.p === 1;
         Object.assign(this, { an, renkli, secili });
+        if (this.arazi && this.hazir && this.fayCizgi !== this.harita.gorunenFay) {
+            this.fayCizgi = this.harita.gorunenFay;
+            for (const ad of Object.keys(this.alanlar)) this.sahne.cizgiYukle(ad, this.cizgiler(ad));
+        }
         this.ciz();
-        return { n: l.length, disarida: l.filter((d) => d.der > this.derin).length + eski.filter((d) => d.der > this.derin).length, eski: this.eski.length, kat: this.kat, en: this.en };
+        if (yeni && this.hazir) this.sars();
+        return { arazi: this.hazir ? this.arazi : null, n: l.length, disarida: l.filter((d) => d.der > this.derin).length + eski.filter((d) => d.der > this.derin).length, eski: this.eski.length, kat: this.kat, en: this.en };
     }
 
     yakinlas(k) {
@@ -160,14 +294,18 @@ export class Derinlik {
         const { sol, sag, ust, alt } = this.pay;
         const g = w - sol - sag;
         const v = h - ust - alt;
-        const tamBoy = 2 * this.r * 1.3 * Math.cos(this.acilar.egim) + D * 1.25 * Math.sin(this.acilar.egim);
+        // Arazili sahnede yer yüzü kapak gibi ayrı kalkar, altındaki kesit açıkta kalır.
+        const bosluk = this.arazi ? 0.26 * this.en * this.birim : 0;
+        const [kaldir, yer] = this.arazi ? [1.1, 0.5] : [1.3, 0.65];
+        const tamBoy = 2 * this.r * 1.3 * Math.cos(this.acilar.egim) + (D * kaldir + bosluk) * (this.arazi ? 1.12 : 0.96) * Math.sin(this.acilar.egim);
         const hedef = Math.min(g / (2 * this.r * 1.3), v / tamBoy) * this.yakin;
         const s = this.harita.k * (hedef / this.harita.k) ** e;
         const [a, b] = this.harita.ekran(this.odak.lon, this.odak.lat);
         return {
             w, h, e, k, s, D,
-            L: D * 1.3 * k,                                   // blok yüzeyinin haritadan yüksekliği
-            z0: D * 0.65 * k,                                 // ekranda ortalanan yükseklik
+            L: D * kaldir * k,                                // blok yüzeyinin haritadan yüksekliği
+            bosluk: bosluk * k,                               // yer yüzünün bloktan ayrıklığı
+            z0: this.arazi ? (D * kaldir + bosluk) * yer * k : D * yer * k, // ekranda ortalanan yükseklik
             F: 2.2 * Math.max(w, h),
             cx: a + (sol + g / 2 - a) * e, cy: b + (ust + v / 2 - b) * e,
             sa: Math.sin(aci), ca: Math.cos(aci), se: Math.sin(egim), ce: Math.cos(egim)
@@ -176,7 +314,7 @@ export class Derinlik {
 
     cizim() {
         const K = this.kamera();
-        if (!K.w || !this.l) return;
+        if (!K.w || !this.l || !this.hazir) return;
         const { c } = this;
         const { sa, ca, se, ce, F, s, cx, cy, z0 } = K;
         const renk = this.harita.renk;
@@ -214,6 +352,8 @@ export class Derinlik {
             yuzey(d.il, z, blokta); boya(renk.kara, renk.il, 1);
             yuzey(d.gol, z, blokta); boya(renk.deniz);
         };
+
+        if (this.arazi) { this.arazili(K, at); return; }
 
         // Harita
         c.globalAlpha = 1;
@@ -340,10 +480,96 @@ export class Derinlik {
         c.globalAlpha = 1;
     }
 
+    // Sahneyi ve üstündeki yazıları çizer. Sahnenin birimi km'dir.
+    arazili(K, at) {
+        const { c, birim, arazi, odak, r } = this;
+        const renk = this.harita.renk;
+        const ust = K.L + K.bosluk;
+        const yarim = this.en / 2;
+        const duvar = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+        const arka = [0, 1, 2, 3].filter((i) => duvar[i][0] * K.sa + duvar[i][1] * K.ca <= 0);
+        const adim = this.derin / (this.derin % 3 ? 4 : 3);
+        const buyuk = 0.72 * (this.l.length > 1500 ? 0.65 : 1);
+        this.noktalar = [];
+        const kureler = [];
+        const ekle = (d, eski) => {
+            const [x, y, z] = [d.x - odak.x, d.y - odak.y, K.k < 0.001 ? 0 : K.L - d.der * this.kat * birim];
+            const sec = d === this.secili;
+            const cap = Math.max(1.8, yaricap(d.mag) * (eski ? 0.4 : buyuk)) + (sec ? 2 : 0);
+            const [a, b, q] = at(x, y, z);
+            this.noktalar.push({ d, a, b, r: cap * q });
+            kureler.push(x / birim, y / birim, z / birim, cap, ...renge(this.ton(d, eski)), sec ? 1 : 0);
+        };
+        for (const d of this.eski) if (d !== this.secili) ekle(d, true);
+        for (const d of this.l) if (d !== this.secili) ekle(d, false);
+        const o = this.secili;
+        const icinde = o && Number.isFinite(o.der) && Math.abs(o.x - odak.x) <= r && Math.abs(o.y - odak.y) <= r;
+        if (icinde) ekle(o, false);
+        const S = K.s * birim;
+        this.alt.style.opacity = Math.min(1, this.p / 0.15);
+        this.alt.style.background = renk.sis;
+        this.sahne.ciz({ ...K, s: S, z0: K.z0 / birim }, {
+            yari: yarim, icYari: arazi.icYari, D: K.D / birim, zBlok: K.L / birim, zUst: ust / birim,
+            kalin: arazi.cukurluk + 0.035 * this.en, enAlcak: arazi.cukurluk, cukur: 0.1 * this.en,
+            kat: arazi.kat, h0: arazi.h0, cizgi: adim * this.kat,
+            sis: renge(renk.sis), ufuk: (2.1 * Math.max(K.w, K.h)) / S, gece: document.documentElement.dataset.theme === "dark" ? 1 : 0,
+            konum: [odak.lon, odak.lat, birim],
+            odak: icinde ? [(o.x - odak.x) / birim, (o.y - odak.y) / birim, -o.der * this.kat] : [0, 0, 0],
+            dalga: icinde ? (this.dalga || 0) * yarim * 2.6 : 0,
+            kureler: new Float32Array(kureler), secili: icinde, arka
+        });
+
+        // Yazılar arazinin üstünde her iki temada da açık renktir.
+        c.clearRect(0, 0, K.w, K.h);
+        const ink = "#fff";
+        c.globalAlpha = Math.min(1, this.p / 0.15);
+        const kose = [-1, 1].flatMap((i) => [-1, 1].flatMap((j) => [ust, K.L - K.D].map((z) => at(i * r, j * r, z))));
+        const uc = (i, f) => f(...kose.map((n) => n[i]));
+        const kutu = K.k > 0.001 ? [uc(0, Math.min) - 60, uc(1, Math.min) - 10, uc(0, Math.max), uc(1, Math.max)] : null;
+        this.adlar(at, K, (u, a, b, g) => !kutu || a + g < kutu[0] || a - g > kutu[2] || b < kutu[1] || b > kutu[3], 0, ink);
+        if (K.k < 0.001) return;
+        c.globalAlpha = K.k;
+        this.adlar(at, K, (u) => Math.abs(u.x) < r * 0.95 && Math.abs(u.y) < r * 0.95, ust, ink);
+        c.textAlign = "right";
+        c.textBaseline = "middle";
+        c.font = `600 13px ${this.harita.font}`;
+        for (let km = adim; km <= this.derin + 0.01; km += adim) {
+            const u = [[-r, -r], [r, -r], [r, r], [-r, r]].map(([x, y]) => at(x, y, K.L - km * this.kat * birim)).reduce((x, y) => (y[0] < x[0] ? y : x));
+            this.yaz(`${Math.round(km)} km`, u[0] - 7, u[1], renk, ink);
+        }
+        if (!icinde) { c.globalAlpha = 1; return; }
+        // Odaktan yer yüzüne çıkan çizgi ve merkez üssü
+        const [x, y] = [o.x - odak.x, o.y - odak.y];
+        const [ux, uy, uq] = at(x, y, ust + arazi.yer(o.x, o.y) * birim);
+        const [ax, ay, q] = at(x, y, K.L - o.der * this.kat * birim);
+        const cap = (yaricap(o.mag) * buyuk + 2) * q;
+        for (const [en, boya] of [[4.5, "rgb(0 0 0/.45)"], [2, ink]]) {
+            c.lineWidth = en;
+            c.strokeStyle = boya;
+            c.beginPath();
+            c.moveTo(ux, uy);
+            if (ay - cap > uy) c.lineTo(ax, ay - cap);
+            c.stroke();
+            c.beginPath();
+            c.ellipse(ux, uy, 9 * uq, 9 * uq * Math.max(0.25, K.ce), 0, 0, 7);
+            c.stroke();
+        }
+        c.textAlign = "left";
+        c.font = `700 17px ${this.harita.font}`;
+        this.yaz(`${o.der.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} km`, ax + cap + 9, ay, renk, ink);
+        c.globalAlpha = 1;
+    }
+
+    ton(d, eski) {
+        const { renk } = this.harita;
+        return eski ? renk.sonuk : this.renkli ? [renk.yeni, renk.orta, renk.eski, renk.sonuk][yasi(d.t, this.an)] : renk[`b${sinifi(d.mag)}`];
+    }
+
     yaz(m, a, b, renk, dolgu = renk.yazi) {
         const { c } = this;
         c.lineWidth = 3.5;
-        c.strokeStyle = renk.kara;
+        c.lineJoin = "round";
+        c.strokeStyle = dolgu === "#fff" ? "rgb(10 18 20/.78)" : renk.kara;
         c.strokeText(m, a, b);
         c.fillStyle = dolgu;
         c.fillText(m, a, b);
@@ -359,7 +585,7 @@ export class Derinlik {
         const { c } = this;
         const r = Math.max(1.6, yaricap(d.mag) * (eski ? 0.4 : this.l.length > 1500 ? 0.5 : 0.8) * q) + (secili ? 1 : 0);
         this.noktalar?.push({ d, a, b, r });
-        const ton = eski ? renk.sonuk : this.renkli ? [renk.yeni, renk.orta, renk.eski, renk.sonuk][yasi(d.t, this.an)] : renk[`b${sinifi(d.mag)}`];
+        const ton = this.ton(d, eski);
         c.beginPath();
         c.arc(a, b, r, 0, 7);
         c.globalAlpha = eski ? 0.5 : 1;
@@ -406,7 +632,7 @@ export class Derinlik {
     }
 
     // İl adları; yalnızca ekranda duran ve birbirine binmeyenler
-    adlar(at, K, uygun, z) {
+    adlar(at, K, uygun, z, dolgu) {
         const { c } = this;
         const renk = this.harita.renk;
         const dolu = [];
@@ -421,7 +647,7 @@ export class Derinlik {
             if (q <= 0 || q > 4 || a < g || b < 12 || a > K.w - g || b > K.h - 12) continue;
             if (dolu.some((o) => Math.abs(o[0] - a) < o[2] + g && Math.abs(o[1] - b) < 16)) continue;
             dolu.push([a, b, g]);
-            this.yaz(u.ad, a, b, renk);
+            this.yaz(u.ad, a, b, renk, dolgu);
         }
     }
 

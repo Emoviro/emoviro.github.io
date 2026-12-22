@@ -8,3 +8,4 @@ node_modules
 *.test.js
 sunucu.js
 arsiv-yap.js
+arazi-yap.js

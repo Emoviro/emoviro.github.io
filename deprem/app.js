@@ -670,7 +670,10 @@ function oncekineDon() {
 /* ---------- Üç boyutlu görünüm ---------- */
 
 let derinGecmis = [];
-const derinPay = () => (dar() ? { sol: 58, sag: 24, ust: 112, alt: 200 } : { sol: 350, sag: 90, ust: 40, alt: 40 });
+// Sol yanda kartlar durur; dar pencerede blok küçülmesin diye bir kısmı kartın altına girer.
+const derinPay = () => (dar()
+    ? { sol: 58, sag: 24, ust: 112, alt: 200 }
+    : { sol: Math.min(385, document.querySelector(".harita").clientWidth * 0.55), sag: 70, ust: 40, alt: 40 });
 function derinAc(d, adres = true) {
     dur();
     ipucuYaz(null);
@@ -694,10 +697,11 @@ function derinKapat(hemen = false) {
 function derinYaz(a, s) {
     $("derinNot").hidden = !derin?.acik;
     if (!derin?.acik) return;
-    const { eski, disarida, kat, en } = derin.ayarla(a.gorunen, derinGecmis, { an: s, renkli: renkli(), secili });
-    const m = [`Blok ${Math.round(en)} km genişliğinde.`, kat > 1.05 && `Derinlik ${sayiB.format(kat)} kat büyütüldü.`, eski && "Griler 1904'ten beri 4 ve üzeri depremler.", disarida && `Daha derindeki ${adetB.format(disarida)} deprem çizilmedi.`].filter(Boolean).join(" ");
+    const { eski, disarida, kat, en, arazi } = derin.ayarla(a.gorunen, derinGecmis, { an: s, renkli: renkli(), secili });
+    const m = [`Blok ${Math.round(en)} km genişliğinde.`, kat > 1.05 && `Derinlik ${sayiB.format(kat)} kat büyütüldü.`, arazi && `Dağlar ${sayiB.format(arazi.kat)} kat yüksek, kaya katmanları temsilî.`, eski && "Griler 1904'ten beri 4 ve üzeri depremler.", disarida && `Daha derindeki ${adetB.format(disarida)} deprem çizilmedi.`].filter(Boolean).join(" ");
     const not = $("derinNot").querySelector("p");
-    if (not.textContent !== m) not.textContent = m;
+    const yazi = derin.hazir ? m : "Yer şekilleri yükleniyor.";
+    if (not.textContent !== yazi) not.textContent = yazi;
 }
 
 /* ---------- Adım adım anlatım ---------- */
@@ -1353,7 +1357,8 @@ harita = new Harita($("tuval"), sinirlar, {
     uzerinde: ipucuYaz,
     varinca: kartYaz
 });
-derin = new Derinlik($("derin"), harita, {
+derin = new Derinlik($("derin"), $("derinAlt"), harita, {
+    acildi: () => goster(),
     // Blokta başka bir deprem seçilince blok yerinde kalır. Griler o an listede olmayabilir, yalnızca listedekiler seçilir.
     secildi(d) { if (adaylar().gorunen.includes(d)) { secili = d; goster(); adresYaz(false); } },
     uzerinde: ipucuYaz,

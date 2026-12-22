@@ -126,6 +126,7 @@
 <main>
   <section class="harita" aria-label="Harita">
     <canvas id="tuval" role="img" aria-label="Türkiye'deki depremlerin haritası. Aynı depremler ve iller listede de var."></canvas>
+    <canvas id="derinAlt" aria-hidden="true" hidden></canvas>
     <canvas id="derin" tabindex="0" role="img" aria-label="Depremin yer altındaki konumu, üç boyutlu. Ok tuşlarıyla döner." hidden></canvas>
     <div class="solUst">
       <div class="arac" id="arac">
@@ -214,6 +215,7 @@
     <li><a href="https://earthquake.usgs.gov/earthquakes/search/">U.S. Geological Survey</a>, geçmiş yıllar.</li>
     <li>Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM Global Active Faults</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>. Sadeleştirildi, fay adları elle eklendi ve MTA haritasıyla doğrulanmadı. <a href="fay.json">Bu sürüm</a> de aynı lisansla kullanılabilir.</li>
     <li>Harita: <a href="https://www.naturalearthdata.com">Natural Earth</a>. Sınırlar yaklaşıktır.</li>
+    <li>Üç boyutlu görünümde yer şekilleri: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen). SRTM ve GMTED2010 arazi verisi U.S. Geological Survey, ETOPO1 deniz tabanı U.S. National Oceanic and Atmospheric Administration, Avrupa arazisi Copernicus verisi ve Avrupa Birliği finansmanıyla üretilen EU-DEM. Seyreltildi, yükseklikler 10 metreye yuvarlandı. Yüzeyin renkleri ve kesitteki kaya katmanları temsilîdir, jeolojik veri değildir.</li>
     <li>Yazı tipi: Archivo, <a href="yazi/OFL.txt">SIL Open Font License</a>.</li>
   </ul>
   <h3>Gizlilik</h3>
