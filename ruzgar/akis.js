@@ -115,6 +115,19 @@ void main(){
   if (o.x > float(uN.x)-3. || o.y < 1. || o.y > float(uN.y)-1. || texelFetch(uE, c, 0).r != 0u) o.z = 0.;
 }`;
 
+// Akış yazılımlarının gökkuşağı ölçeği (Turbo, A. Mikhailov). 0: mavi, 1: kırmızı.
+const RENK = `
+vec3 renk(float x){
+  x = .1 + .82*clamp(x, 0., 1.);
+  vec4 v = vec4(1., x, x*x, x*x*x); vec2 w = v.zw*v.z;
+  return clamp(vec3(
+    dot(v, vec4(.13572138, 4.61539260, -42.66032258, 132.13108234)) + dot(w, vec2(-152.94239396, 59.28637943)),
+    dot(v, vec4(.09140261, 2.19418839, 4.84296658, -14.18503333)) + dot(w, vec2(4.27729857, 2.82956604)),
+    dot(v, vec4(.10667330, 12.64194608, -60.58204836, 110.36276771)) + dot(w, vec2(-89.90310912, 27.34824973))), 0., 1.);
+}`;
+export const HIZ_UST = 2.1;     // ölçeğin üst ucu, rüzgâr hızının katı
+export const CP = [-3, 1.5];    // basınç katsayısı ölçeğinin iki ucu
+
 const CIZGI_V = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D uP; uniform int uBas, uBoy; uniform vec4 uBak; uniform vec2 uEkran;
@@ -125,7 +138,7 @@ void main(){
   vec4 a = texelFetch(uP, ivec2((uBas - yas + uBoy) % uBoy, sat), 0);
   vec4 b = texelFetch(uP, ivec2((uBas - yas - 1 + uBoy*2) % uBoy, sat), 0);
   float boy = distance(a.xy, b.xy);
-  vAlfa = a.z*b.z * min(1., pow(uOnce / max(boy, 1e-3), 0.8)) * smoothstep(9., 4., boy) * smoothstep(1., 0.8, float(yas)/float(n));
+  vAlfa = a.z*b.z * min(1., pow(uOnce / max(boy, 1e-3), 0.55)) * smoothstep(9., 4., boy) * smoothstep(1., 0.8, float(yas)/float(n));
   if (vAlfa < 0.01) { gl_Position = vec4(2,2,2,1); return; }
   vec2 pa = (a.xy - uBak.xy) / uBak.zw * uEkran, pb = (b.xy - uBak.xy) / uBak.zw * uEkran;
   vec2 d = normalize(pb - pa + 1e-5);
@@ -146,36 +159,40 @@ void main(){
 const CIZGI_F = `#version 300 es
 precision highp float;
 in float vYan, vHiz, vAlfa; uniform float uKalin, uAlfa; uniform int uKip; out vec4 o;
+${RENK}
 void main(){
-  vec3 c = vec3(.957,.945,.875);
-  if (uKip == 0) {
-    c = mix(c, vec3(1.,.478,.4), smoothstep(.75, .15, vHiz));
-    c = mix(c, vec3(1.,.8,.2), smoothstep(1.1, 1.5, vHiz));
-  }
+  vec3 c = uKip == 0 ? renk(vHiz / ${HIZ_UST}) : vec3(1);
   float a = vAlfa * uAlfa * clamp(uKalin*0.5 + 0.5 - abs(vYan), 0., 1.);
   o = vec4(c*a, a);
 }`;
 
 const ZEMIN = `${BAS}
 uniform vec4 uBak; uniform vec2 uEkran; uniform int uKip; uniform float uYol, uKay, uMetre; out vec4 o;
+${RENK}
 void main(){
   vec2 p = uBak.xy + gl_FragCoord.xy / uEkran * uBak.zw;
-  vec3 z = vec3(.078,.243,.212);
+  vec3 z = vec3(.022,.027,.037);
   if (p.y < uYol) {
     float der = (uYol - p.y) / uMetre;
-    z = vec3(.045,.15,.13);
-    float x = fract((p.x - uKay) / uMetre / 1.6);
-    if (der < .035) z = vec3(.62,.68,.6);
-    else if (der > .07 && der < .105 && x < .5) z = vec3(.3,.42,.37);
+    z = mix(vec3(.105,.12,.145), vec3(.03,.036,.047), smoothstep(0., .5, der));
+    if (der < .025) z = vec3(.42,.46,.52);
+    else if (der > .07 && der < .095 && fract((p.x - uKay) / uMetre / 1.6) < .5) z = vec3(.3,.33,.38);
     o = vec4(z, 1); return;
   }
   vec4 h = hucre(p);
-  float basinc = clamp(h.y / 1.5 / max(uU*uU, 1e-6), -3., 1.5);  // basınç katsayısı
-  float hiz = length(h.zw) / max(uU, 1e-4);
-  vec3 yuksek = vec3(1.,.44,.36), alcak = vec3(.42,.72,1.);
-  if (uKip == 1) z = basinc > 0. ? mix(z, yuksek, basinc/1.5) : mix(z, alcak, -basinc/3.);
-  else if (uKip == 2) z = hiz < 1. ? mix(vec3(.03,.09,.1), vec3(.12,.42,.36), hiz) : mix(vec3(.12,.42,.36), vec3(1.,.82,.25), min((hiz-1.)/.7, 1.));
-  else z *= 1. + .28*clamp(basinc, -1.2, 1.);
+  float U = max(uU, 1e-4);
+  if (uKip == 1) z = renk(length(h.zw) / U / ${HIZ_UST});
+  else if (uKip == 2) {
+    float cp = h.y / 1.5 / (U*U);
+    float g = min(cp > 0. ? cp / ${CP[1].toFixed(1)} : cp / ${CP[0].toFixed(1)}, 1.);
+    z = mix(z, cp > 0. ? vec3(.86,.18,.1) : vec3(.1,.36,.86), min(g*2., 1.));
+    z = mix(z, cp > 0. ? vec3(1.,.72,.3) : vec3(.42,.84,1.), max(g*2. - 1., 0.));
+  } else if (uKip == 3) {
+    float w = (hucre(p+vec2(1,0)).w - hucre(p-vec2(1,0)).w - hucre(p+vec2(0,1)).z + hucre(p-vec2(0,1)).z) * .5 * uMetre / U;
+    float g = 1. - exp(-abs(w) / 5.);
+    z = mix(z, w > 0. ? vec3(1.,.3,.2) : vec3(.2,.56,1.), g);
+    z = mix(z, vec3(1), .55 * smoothstep(.8, 1., g));
+  }
   o = vec4(z, 1);
 }`;
 
@@ -319,7 +336,7 @@ export class Akis {
     gl.uniform1i(p.uKip, kip);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    for (const [k, a] of kip ? [[1, 0.45]] : [[5, 0.09], [1, 0.85]]) {
+    for (const [k, a] of kip ? [[1, kip === 3 ? 0.13 : 0.4]] : [[5, 0.12], [1, 0.95]]) {
       gl.uniform1f(p.uKalin, kalin * k);
       gl.uniform1f(p.uAlfa, a);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, (this.tBoy - 1) * (this.uc + YUZEY_UC));

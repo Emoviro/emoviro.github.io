@@ -1,75 +1,76 @@
-/* Tünelin içi makine yeşili, duman tebeşir beyazı, ölçüm masası açık emaye. */
+/* Akış yazılımlarındaki gibi: siyaha yakın zemin, tek renkli şey havanın kendisi. */
 :root {
-  --tunel: #143e36;
-  --koyu: #0c2923;
-  --tebesir: #f4f1df;
-  --sari: #ffcc33;
-  --mercan: #ff7a66;
-  --emaye: #d5ddcb;
-  --yazi: #12332c;
-  --cizgi: #a9b8a4;
+  --zemin: #06070a;
+  --masa: #11151b;
+  --kutu: #1a2028;
+  --sec: #e9edf2;
+  --yazi: #e9edf2;
+  --soluk: #a3adb9;
+  color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; }
 body {
   display: flex; flex-direction: column; min-height: 100svh;
-  background: var(--emaye); color: var(--yazi);
+  background: var(--masa); color: var(--yazi);
   font: 500 17px/1.35 "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
-button:disabled { cursor: default; color: #7f978c; }
-:focus-visible { outline: 3px solid var(--sari); outline-offset: 2px; }
-#masa :focus-visible { outline-color: var(--yazi); }
+button:disabled { cursor: default; color: #66717e; }
+:focus-visible { outline: 2px solid #4490fe; outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-#tunel { position: relative; flex: 1 1 0; min-height: 300px; overflow: hidden; background: var(--tunel); color: var(--tebesir); }
+#tunel { position: relative; flex: 1 1 0; min-height: 300px; overflow: hidden; background: var(--zemin); color: var(--yazi); }
 #tunel canvas, #oklar { position: absolute; inset: 0; width: 100%; height: 100%; }
 #cisim { touch-action: none; cursor: crosshair; }
 #oklar { pointer-events: none; }
 #oklar path { stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
-#oklar text { font-size: 16px; font-weight: 600; paint-order: stroke; stroke: var(--koyu); stroke-width: 4px; stroke-linejoin: round; }
-#okS path { stroke: var(--mercan); } #okS text { fill: var(--mercan); }
-#okK path { stroke: var(--sari); } #okK text { fill: var(--sari); text-anchor: middle; }
+#oklar text { font-size: 16px; font-weight: 600; }
+#oklar path { stroke: #fff; }
+#oklar g { filter: drop-shadow(0 0 1.5px #000) drop-shadow(0 0 1.5px #000); }
+#oklar text { fill: #fff; }
+#okK text { text-anchor: middle; }
 
-h1 { position: absolute; left: 20px; top: 14px; font-size: 26px; font-weight: 600; line-height: 44px; padding: 0 12px; background: var(--koyu); border-radius: 8px; pointer-events: none; }
-.dizi { display: flex; background: var(--koyu); border-radius: 8px; padding: 3px; }
+h1 { position: absolute; left: 20px; top: 14px; font-size: 26px; font-weight: 600; line-height: 44px; padding: 0 12px; background: var(--kutu); border-radius: 8px; pointer-events: none; }
+.dizi { display: flex; background: var(--kutu); border-radius: 8px; padding: 3px; }
 .dizi button { min-height: 38px; padding: 0 14px; border-radius: 6px; }
-.dizi button[aria-pressed=true] { background: var(--tebesir); color: var(--yazi); }
+.dizi button[aria-pressed=true] { background: var(--sec); color: #11151b; }
 #kip { position: absolute; right: 20px; top: 14px; }
-#olcek { position: absolute; right: 20px; top: 68px; display: flex; align-items: center; gap: 8px; font-size: 15px; background: var(--koyu); padding: 4px 10px; border-radius: 6px; }
-#olcek i { width: 110px; height: 8px; border-radius: 4px; }
+#olcek { position: absolute; right: 20px; top: 74px; display: flex; gap: 8px; height: 150px; font-size: 15px; pointer-events: none; }
+#olcek i { width: 12px; border-radius: 3px; box-shadow: 0 0 0 1px #000; }
+#olcek div { display: flex; flex-direction: column; justify-content: space-between; text-align: right; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 5px #000; }
 #arac { position: absolute; left: 20px; bottom: 14px; right: 20px; display: flex; gap: 8px; pointer-events: none; }
 #arac > * { pointer-events: auto; }
-#arac > button { background: var(--koyu); border-radius: 8px; padding: 0 14px; min-height: 44px; }
+#arac > button { background: var(--kutu); border-radius: 8px; padding: 0 14px; min-height: 44px; }
 #dur { margin-left: auto; }
-#ipucu { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: max-content; max-width: 90%; text-align: center; font-size: 20px; pointer-events: none; text-shadow: 0 0 8px var(--koyu), 0 0 3px var(--koyu); }
-#hata { position: absolute; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; font-size: 20px; background: var(--tunel); }
+#ipucu { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); width: max-content; max-width: 90%; text-align: center; font-size: 20px; pointer-events: none; text-shadow: 0 0 8px var(--kutu), 0 0 3px var(--kutu); }
+#hata { position: absolute; inset: 0; display: grid; place-content: center; padding: 32px; text-align: center; font-size: 20px; background: var(--zemin); }
 
-#masa { display: grid; grid-template-columns: 215px minmax(0, 1fr) 250px; gap: 8px 32px; padding: 14px 20px calc(10px + env(safe-area-inset-bottom)); }
+#masa { border-top: 1px solid #242c36; display: grid; grid-template-columns: 215px minmax(0, 1fr) 250px; gap: 8px 32px; padding: 14px 20px calc(10px + env(safe-area-inset-bottom)); }
 #olcum p { display: flex; justify-content: space-between; align-items: baseline; }
 #olcum b { font-weight: 600; font-variant-numeric: tabular-nums; }
 #olcum .buyuk b { font-size: 34px; line-height: 1.15; }
-#olcum #durum { display: block; font-size: 15px; min-height: 2.7em; margin-top: 4px; }
+#olcum #durum { color: var(--soluk); display: block; font-size: 15px; min-height: 2.7em; margin-top: 4px; }
 #sekiller { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 #sekiller button { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; padding: 6px 4px; border-radius: 8px; line-height: 1.25; white-space: nowrap; }
-#sekiller button:hover { background: #c6d0bb; }
-#sekiller button[aria-pressed=true] { background: var(--tunel); color: var(--tebesir); }
+#sekiller button:hover { background: #1f2731; }
+#sekiller button[aria-pressed=true] { background: #2a3440; }
 #sekiller svg { width: 74px; max-width: 100%; height: 36px; fill: currentColor; margin-bottom: 4px; }
-#sekiller small { font-size: 15px; min-height: 1.25em; font-variant-numeric: tabular-nums; }
+#sekiller small { color: var(--soluk); font-size: 15px; min-height: 1.25em; font-variant-numeric: tabular-nums; }
 #ayar label { display: flex; justify-content: space-between; }
 #ayar output { font-weight: 600; font-variant-numeric: tabular-nums; }
-#ayar input { width: 100%; height: 28px; margin: 0; accent-color: var(--tunel); display: block; }
+#ayar input { width: 100%; height: 28px; margin: 0; accent-color: #4490fe; display: block; }
 #ayar input:disabled { opacity: .4; }
 details { position: relative; grid-column: 1 / -1; font-size: 15px; }
 summary { cursor: pointer; width: max-content; padding: 2px 0; }
-details p { position: absolute; left: -8px; bottom: calc(100% + 6px); max-width: min(62ch, 100vw - 24px); padding: 14px 16px; background: var(--koyu); color: var(--tebesir); border-radius: 8px; z-index: 1; }
+details p { position: absolute; left: -8px; bottom: calc(100% + 6px); max-width: min(62ch, 100vw - 24px); padding: 14px 16px; background: var(--kutu); color: var(--yazi); border-radius: 8px; z-index: 1; }
 
 @media (max-width: 900px) {
   #masa { grid-template-columns: minmax(0, 1fr); padding-inline: 14px; gap: 10px; }
   #olcum { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
   #olcum .buyuk b { font-size: 26px; }
-  #olcum #durum { grid-column: 1 / -1; min-height: 1.35em; margin: 0; }
+  #olcum #durum { color: var(--soluk); grid-column: 1 / -1; min-height: 1.35em; margin: 0; }
   #sekiller { display: flex; overflow-x: auto; margin-inline: -14px; padding: 2px 14px; scrollbar-width: none; }
   #sekiller button { flex: 0 0 82px; }
   #ayar { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
@@ -77,8 +78,8 @@ details p { position: absolute; left: -8px; bottom: calc(100% + 6px); max-width:
   #ayar input { grid-row: 2; }
   h1 { left: 14px; top: 8px; font-size: 20px; padding: 0 9px; }
   #kip { right: 14px; top: 8px; }
-  #kip button { padding: 0 9px; }
-  #olcek { right: 14px; top: 60px; }
+  #kip button { padding: 0 7px; font-size: 16px; }
+  #olcek { right: 14px; top: 64px; height: 110px; }
   #arac { left: 14px; right: 14px; bottom: 10px; }
 }
 @media (max-width: 900px) and (max-height: 520px) { body { display: block; } #tunel { height: 78dvh; min-height: 240px; } }

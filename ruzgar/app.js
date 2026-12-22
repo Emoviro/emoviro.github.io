@@ -1,9 +1,8 @@
-import { Akis } from "./akis.js";
+import { Akis, HIZ_UST, CP } from "./akis.js";
 import { SEKILLER, FIRCA, boya, kapali } from "./sekil.js";
 
 const $ = (s) => document.querySelector(s);
 const tunel = $("#tunel"), hava = $("#hava"), cisim = $("#cisim");
-const TEBESIR = "#f4f1df", KOYU = "#0c2923";
 const HIZ_ORAN = 1450;          // km/sa / bu = kafes hızı
 const GIZLI = 1.2;              // sağda ve solda görünmeyen kısım (m)
 const TAVAN = 8;                // tünelin en az yüksekliği (m); fazlası ekranın dışında kalır
@@ -56,7 +55,16 @@ function cisimCiz() {
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, 0, cisim.width, cisim.height);
   metreAyari(c, k, ox * k, cisim.height - oy * k, true);
-  boya(c, sekil(), tumIsler(), TEBESIR, KOYU);
+  boya(c, sekil(), tumIsler(), true);
+  if (!sekil().yer) return;
+  // Parlak zemindeki yansıma.
+  const zemin = Math.round(cisim.height - yer * k);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, zemin, cisim.width, cisim.height);
+  c.globalAlpha = 0.13;
+  c.setTransform(1, 0, 0, -1, 0, 2 * zemin);
+  c.drawImage(cisim, 0, 0, cisim.width, zemin, 0, 0, cisim.width, zemin);
+  c.globalAlpha = 1;
 }
 
 const kesit = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -64,7 +72,7 @@ function engelYap() {
   const W = akis.en, H = akis.boy, c = kesit.canvas;
   c.width = W; c.height = H;
   metreAyari(kesit, hm, (ox + GIZLI) * hm, (oy + alt) * hm, false);
-  boya(kesit, sekil(), tumIsler(), "#000");
+  boya(kesit, sekil(), tumIsler());
   const v = kesit.getImageData(0, 0, W, H).data, dolu = new Uint8Array(W * H);
   for (let i = 0; i < dolu.length; i++) dolu[i] = v[i * 4 + 3] > 127;
   akis.engelKoy(dolu, sekil().yer ? Math.round(yer * hm) : 0);
@@ -186,14 +194,21 @@ function ipucu(m) { $("#ipucu").textContent = m; }
 // --- Düğmeler ---
 function sec(kap, i) { [...kap.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j)); }
 const dizi = (id, f) => [...$(id).children].forEach((b, i) => b.addEventListener("click", () => { sec($(id), i); f(i); }));
-dizi("#kip", (i) => {
-  kip = i;
-  const o = $("#olcek");
-  o.hidden = !i;
-  if (!i) return;
-  [o.children[0].textContent, o.children[2].textContent] = i === 1 ? ["Emiyor", "İtiyor"] : ["Durgun", "Hızlı"];
-  o.children[1].style.background = `linear-gradient(90deg, ${i === 1 ? "#6bb8ff, #143e36, #ff705c" : "#081719, #1f6b5c, #ffd140"})`;
-});
+dizi("#kip", (i) => { kip = i; olcekYaz(); });
+
+// Renk ölçeği: hız km/sa, basınç paskal.
+const GOKKUSAGI = "#4454c4,#4490fe,#1fc8de,#29efa2,#7dff56,#c1f334,#f1ca3a,#fe922a,#e4460a";
+function olcekYaz() {
+  const pa = 0.6 * (hiz / 3.6) ** 2;
+  const [renk, yazi] = [
+    [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} km/sa`, sayi((hiz * HIZ_UST) / 2), "0"]],
+    [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} km/sa`, sayi((hiz * HIZ_UST) / 2), "0"]],
+    ["#6bd6ff,#1a5cdb,#06070a,#db2e1a,#ffb84d", [`+${sayi(CP[1] * pa)} Pa`, "0", sayi(CP[0] * pa)]],
+    ["#338fff,#06070a,#ff4d33", ["Sola dönen", "", "Sağa dönen"]],
+  ][kip];
+  $("#olcek i").style.background = `linear-gradient(0deg, ${renk})`;
+  $("#olcek div").replaceChildren(...yazi.map((y) => Object.assign(document.createElement("span"), { textContent: y })));
+}
 dizi("#kalem", (i) => (silgi = !!i));
 
 function sekilSec(yeni) {
@@ -220,6 +235,7 @@ for (const [k, s] of Object.entries(SEKILLER)) {
 }
 function ayarYaz() {
   $("#hizO").textContent = `${hiz} km/sa`;
+  olcekYaz();
   $("#aciO").textContent = `${aci}°`.replace("-", "−");
 }
 $("#hiz").addEventListener("input", (e) => { hiz = +e.target.value; ayarYaz(); yenidenOlc(); });

@@ -5,9 +5,9 @@
 <title>Rüzgâr tüneli</title>
 <meta name="description" content="Araba, kanat ya da çizilen bir şekil etrafında canlı hava akışı, sürtünme ve kaldırma ölçümü.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#143e36">
+<meta name="theme-color" content="#07090d">
 <link rel="canonical" href="https://emircanbaz.dev/ruzgar/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23143e36'/%3E%3Cpath d='M3 11c7 0 7-5 13-5s7 5 13 5M3 21c7 0 7 5 13 5s7-5 13-5' fill='none' stroke='%23f4f1df' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffcc33'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090d'/%3E%3Cpath d='M3 11c7 0 7-5 13-5s7 5 13 5M3 21c7 0 7 5 13 5s7-5 13-5' fill='none' stroke='%2329c8de' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fe922a'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&display=swap">
@@ -24,11 +24,12 @@
   </svg>
   <h1>Rüzgâr tüneli</h1>
   <div class="dizi" id="kip" role="group" aria-label="Görünüm">
-    <button type="button" aria-pressed="true">Duman</button>
-    <button type="button" aria-pressed="false">Basınç</button>
+    <button type="button" aria-pressed="true">Akış</button>
     <button type="button" aria-pressed="false">Hız</button>
+    <button type="button" aria-pressed="false">Basınç</button>
+    <button type="button" aria-pressed="false">Girdap</button>
   </div>
-  <p id="olcek" hidden><span></span><i></i><span></span></p>
+  <div id="olcek"><div></div><i></i></div>
   <p id="ipucu"></p>
   <div id="arac">
     <div class="dizi" id="kalem" role="group" aria-label="Çizim aracı">
