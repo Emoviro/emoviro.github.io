@@ -1,11 +1,23 @@
 // Cloudflare Workers ayarı: bu depo derleme gerektirmeyen statik bir site.
 // Dosyalar olduğu gibi yayınlanır; yayınlanmayacak dosyalar .assetsignore'da.
+// Tek sunucu kodu uydu/sunucu.js: /uydu/api adresine yanıt verir.
 {
   "name": "emircanbaz",
   "compatibility_date": "2026-12-01",
+  "main": "uydu/sunucu.js",
   "assets": {
-    "directory": "."
+    "directory": ".",
+    "binding": "ASSETS"
   },
-  // PR önizlemeleri (wrangler preview) bu blok olmadan çalışmaz; boş kalabilir.
-  "previews": {}
+  "durable_objects": {
+    "bindings": [{ "name": "UYDU", "class_name": "UyduDeposu" }]
+  },
+  "migrations": [{ "tag": "uydu-1", "new_sqlite_classes": ["UyduDeposu"] }],
+  // PR önizlemeleri (wrangler preview) bu blok olmadan çalışmaz.
+  // Önizleme kendi ayrı deposunu kullanır.
+  "previews": {
+    "durable_objects": {
+      "bindings": [{ "name": "UYDU", "class_name": "UyduDeposu" }]
+    }
+  }
 }

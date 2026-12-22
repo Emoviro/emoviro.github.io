@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Uydu haritası</title>
+<meta name="description" content="Yörüngedeki uydular ve uzay çöpü, gerçek konumlarıyla 3B dünya üzerinde.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07080b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="veri/iller.json" as="fetch" crossorigin>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<h1>Uydu haritası</h1>
+<canvas id="tuval" tabindex="0" role="application" aria-label="3B dünya. Ok tuşlarıyla döndür, artı ve eksiyle yaklaş. Uyduları arama kutusundan da seçebilirsin."></canvas>
+<svg id="halka" viewBox="0 0 40 40" aria-hidden="true" hidden><circle cx="20" cy="20" r="13"/></svg>
+<div id="ipucu" aria-hidden="true" hidden></div>
+
+<main id="panel">
+  <p id="ozet" role="status">Yükleniyor</p>
+  <div class="turler" id="turler" role="group" aria-label="Gösterilen cisimler" hidden>
+    <button type="button" data-t="0" aria-pressed="true"><i></i>Çalışan uydu<b></b></button>
+    <button type="button" data-t="1" aria-pressed="true"><i></i>İşlevsiz uydu<b></b></button>
+    <button type="button" data-t="2" aria-pressed="true"><i></i>Roket parçası<b></b></button>
+    <button type="button" data-t="3" aria-pressed="true"><i></i>Enkaz<b></b></button>
+  </div>
+  <button id="cop" type="button" aria-pressed="false" hidden>Yalnızca çöpü göster</button>
+  <div class="ara" id="araKutu" hidden>
+    <input id="ara" type="search" placeholder="Uydu ara" aria-label="Uydu ara" autocomplete="off" spellcheck="false">
+    <ul id="sonuc" aria-label="Sonuçlar"></ul>
+  </div>
+</main>
+
+<section id="kart" aria-labelledby="kAd" hidden>
+  <button class="kapat" type="button" aria-label="Kapat">×</button>
+  <p id="kTur"></p>
+  <h2 id="kAd" tabindex="-1"></h2>
+  <p id="kGorev"></p>
+  <dl id="kBilgi"></dl>
+  <dl id="kCanli" aria-label="Şu an"></dl>
+  <div id="kGecis" hidden>
+    <label for="il">Çıplak gözle ne zaman görünür?</label>
+    <select id="il"></select>
+    <p id="kSonuc" role="status"></p>
+  </div>
+</section>
+
+<div class="yakin">
+  <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
+  <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
+</div>
+
+<div class="zaman" role="group" aria-label="Zaman">
+  <output id="saat"></output>
+  <button type="button" data-h="1" aria-pressed="true">Canlı</button>
+  <button type="button" data-h="60" aria-pressed="false" aria-label="60 kat hızlı">60×</button>
+  <button type="button" data-h="600" aria-pressed="false" aria-label="600 kat hızlı">600×</button>
+</div>
+
+<footer>
+  <details>
+    <summary>Kaynaklar</summary>
+    <p id="kaynak"></p>
+    <p>Noktalar gerçek boyutta değil. 10 cm'den küçük parçalar yerden izlenemediği için burada yok.</p>
+    <p>Yörüngeler: <a href="https://celestrak.org">CelesTrak</a>. Uydu bilgileri: <a href="https://planet4589.org/space/gcat">GCAT, J. McDowell</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Yeryüzü: NASA.</p>
+  </details>
+</footer>
+</body>
+</html>

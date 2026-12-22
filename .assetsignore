@@ -5,3 +5,6 @@ wrangler.jsonc
 node_modules
 *.md
 .wrangler
+*.test.js
+sunucu.js
+veri-yap.js
