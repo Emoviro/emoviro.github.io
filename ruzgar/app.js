@@ -106,12 +106,12 @@ function yaz(t) {
   $("#kaldirma").textContent = erken ? "–" : `${sayi(birimKuvvet(v.y))} N`;
   if (tamam && !bosMu && bozulmadi()) olcumler[ad] = v.x;
   let d = "";
-  if (bosMu) d = "Tünel boş.";
-  else if (!tamam) d = dur ? "Durduruldu." : "Ölçülüyor…";
+  if (bosMu) d = "";
+  else if (!tamam) d = dur ? "" : "Ölçülüyor…";
   else if (!bozulmadi() && olcumler[ad] > 0) {
     const f = Math.round((v.x / olcumler[ad] - 1) * 100);
-    d = f >= 100 ? `Sürtünme ilk hâlinin yaklaşık ${(1 + f / 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} katı.`
-      : Math.abs(f) < 5 ? "Sürtünme ilk hâliyle neredeyse aynı." : `Sürtünme ilk hâline göre yaklaşık %${Math.abs(f)} ${f > 0 ? "arttı" : "azaldı"}.`;
+    d = f >= 100 ? `İlk hâlinin yaklaşık ${(1 + f / 100).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} katı`
+      : Math.abs(f) < 5 ? "İlk hâliyle aynı" : `İlk hâlinden yaklaşık %${Math.abs(f)} ${f > 0 ? "fazla" : "az"}`;
   }
   if (d !== sonDurum) $("#durum").textContent = sonDurum = d;
   for (const b of $("#sekiller").children) {
@@ -202,7 +202,7 @@ function sekilSec(yeni) {
   $("#aci").value = aci; $("#aci").disabled = !!sekil().yer;
   [...$("#sekiller").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.ad === ad));
   if (ad === "bos") { silgi = false; sec($("#kalem"), 0); }
-  ipucu(ad === "bos" ? "Buraya bir şekil çiz" : "");
+  ipucu(ad === "bos" ? "Bir şekil çiz" : "");
   ayarYaz(); yumusak = null;
   sekliKoy();
 }
@@ -270,7 +270,6 @@ function sekilSecIlk() {
   en = tunel.clientWidth;
   yerlestir();
   sekilSec("araba");
-  ipucu("Arabanın üstüne çiz, sürtünmesi değişsin");
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) durdur(true);
   let bekle;
   new ResizeObserver(() => {
