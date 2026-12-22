@@ -24,9 +24,8 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317262c'/%3E%3Cpath d='M4 16h6l3-9 5 18 3-9h7' fill='none' stroke='%23ffe36b' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..800&display=swap">
+<link rel="preload" href="yazi/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="yazi/archivo-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="app.js"></script>
 </head>
@@ -179,14 +178,28 @@
   </section>
 </main>
 <footer>
-  <p>Resmî uyarı kaynağı değildir. Veriler: AFAD, Kandilli, EMSC, USGS. Faylar: GEM.</p>
+  <p>Resmî uyarı kaynağı değildir. Resmî bilgi için <a href="https://deprem.afad.gov.tr">AFAD</a>. Veriler: AFAD, Kandilli, EMSC, USGS. Faylar: GEM.</p>
   <button id="bilgiAc" type="button">Kaynaklar ve yöntem</button>
 </footer>
 <dialog id="bilgi" aria-labelledby="bilgiAd">
   <h2 id="bilgiAd">Kaynaklar ve yöntem</h2>
-  <p>Resmî uyarı kaynağı değildir. İlk ölçümler sonradan değişebilir. Saatler Türkiye saatidir.</p>
-  <p>Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır.</p>
-  <p>Geçmiş yıllar EMSC ve <a href="https://earthquake.usgs.gov/earthquakes/search/">USGS</a> kataloglarındandır; eski yıllarda küçük depremler eksiktir. Veriler: <a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi</a>, <a href="https://deprem.afad.gov.tr">AFAD Deprem Dairesi Başkanlığı</a>, <a href="https://www.emsc-csem.org">EMSC-CSEM</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Harita: Natural Earth. Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>).</p>
+  <p>Bu kişisel bir projedir, hiçbir kurumla bağı yoktur ve resmî uyarı kaynağı değildir. Resmî bilgi için <a href="https://deprem.afad.gov.tr">AFAD</a>'a bakın. İlk ölçümler sonradan değişebilir.</p>
+  <h3>Renkler</h3>
+  <p>Son 1 saat kırmızı, 1-6 saat turuncu, 6-24 saat sarı, daha eskisi gri. Geçmiş dönemlerde depremler mordur ve büyüklük arttıkça belirginleşir.</p>
+  <h3>Yöntem</h3>
+  <p>Saatler Türkiye saatidir. Aynı depremin farklı kurumlardaki kayıtları birleştirilir, her kurumun ölçümü depremin kartında ayrı durur. Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır. Eski yıllarda küçük depremler eksiktir.</p>
+  <h3>Kaynaklar</h3>
+  <ul>
+    <li><a href="https://deprem.afad.gov.tr">T.C. İçişleri Bakanlığı Afet ve Acil Durum Yönetimi Başkanlığı Deprem Dairesi Başkanlığı</a></li>
+    <li><a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi ve Deprem Araştırma Enstitüsü Bölgesel Deprem-Tsunami İzleme ve Değerlendirme Merkezi</a>. Ticari amaçla kullanılamaz.</li>
+    <li><a href="https://www.seismicportal.eu">EMSC-CSEM SeismicPortal</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>. Türkiye için süzüldü, diğer kaynaklarla birleştirildi.</li>
+    <li><a href="https://earthquake.usgs.gov/earthquakes/search/">U.S. Geological Survey</a>, geçmiş yıllar.</li>
+    <li>Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM Global Active Faults</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>. Sadeleştirildi, fay adları elle eklendi ve MTA haritasıyla doğrulanmadı. <a href="fay.json">Bu sürüm</a> de aynı lisansla kullanılabilir.</li>
+    <li>Harita: <a href="https://www.naturalearthdata.com">Natural Earth</a>. Sınırlar yaklaşıktır.</li>
+    <li>Yazı tipi: Archivo, <a href="yazi/OFL.txt">SIL Open Font License</a>.</li>
+  </ul>
+  <h3>Gizlilik</h3>
+  <p>Çerez ve ziyaretçi takibi yoktur. Konumunuz yalnızca siz isterseniz alınır ve tarayıcınızdan çıkmaz. Tema seçiminiz tarayıcınızda saklanır. Canlı veri için tarayıcınız EMSC'ye doğrudan bağlanır, site Cloudflare üzerinden sunulur; ikisi de IP adresinizi görür.</p>
   <form method="dialog"><button>Kapat</button></form>
 </dialog>
 <p id="duyuru" class="gizli" aria-live="polite"></p>

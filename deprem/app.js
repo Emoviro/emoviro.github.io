@@ -501,6 +501,7 @@ function listeYaz(a, s) {
                 magEl(d.mag),
                 el("span", {}, yerYaz(d),
                     el("small", { textContent: an === null && Date.now() - d.t < GUN ? `${saatB.format(d.t)}, ${gecen(d.t)}` : zamanYazi(d.t) }),
+                    ...(ilkOlcum(d) ? [el("small", { textContent: "EMSC ilk ölçümü" })] : []),
                     ...(ben ? [el("small", { textContent: uzakYazi(d) })] : []),
                     ...(!ana && d.artci && an === null ? [el("small", { className: "grup", textContent: `${adetB.format(d.artci)} olası artçı` })] : [])));
             b.dataset.id = d.t;
@@ -512,8 +513,13 @@ function listeYaz(a, s) {
         }
         if (!l.length && !ilkYukleme && !yukleniyor) {
             const uzun = { "24s": "30g", "7g": "30g", "30g": "tum" }[donem];
-            $("liste").append(el("li", { className: "bos" }, "Bu dönemde deprem yok.",
-                ...(uzun && an === null ? [el("button", { type: "button", textContent: `${uzun === "tum" ? "Tüm yıllara" : "Son 30 güne"} bak`, onclick: () => donemSec(uzun) })] : [])));
+            const { fay, fayTur } = filtre;
+            const suzulu = Object.keys(BOS_FILTRE).some((k) => k !== "fay" && k !== "fayTur" && filtre[k] !== BOS_FILTRE[k]);
+            const dugme = (textContent, onclick) => el("button", { type: "button", textContent, onclick });
+            $("liste").append(el("li", { className: "bos" },
+                an !== null ? "Bu ana kadar deprem yok." : suzulu ? "Bu filtrelere uyan deprem yok." : "Bu dönemde deprem yok.",
+                ...(suzulu && an === null ? [dugme("Filtreleri temizle", () => filtreSec({ ...BOS_FILTRE, fay, fayTur }))] : []),
+                ...(uzun && an === null ? [dugme(`${uzun === "tum" ? "Tüm yıllara" : "Son 30 güne"} bak`, () => donemSec(uzun))] : [])));
         }
     }
     if (odak) [...$("liste").querySelectorAll("button")].find((b) => b.dataset.id === odak)?.focus({ preventScroll: true });
@@ -604,6 +610,10 @@ function yakinKapat() {
     siraSec("yeni");
 }
 
+// Türkiye'deki kurumların kaydı gelene kadar EMSC'nin ilk değeri belirgin biçimde yanılabilir.
+const ilkOlcum = (d) => Boolean(d.kayitlar) && Date.now() - d.t < GUN
+    && d.kayitlar.every((o) => o.kaynak === "emsc" && (!o.aktaran || /^EMSC/i.test(o.aktaran)));
+
 function kartYaz() {
     const k = $("kart");
     k.classList.toggle("dizide", Boolean(ana));
@@ -627,15 +637,18 @@ function kartYaz() {
         if (l.length) ek.append(`En büyük olası artçı ${sayiB.format(l[0].mag)}`);
     } else if (d.ana) {
         ek.append(`${sayiB.format(d.ana.mag)} büyüklüğündeki depremin olası artçısı`);
-        if (!ana) ek.append(el("br"), el("button", { type: "button", textContent: "Ana depremi aç", onclick: () => diziAc(d.ana) }));
     }
+    const islem = el("div", { className: "islem" },
+        ...(d.ana && !ana ? [el("button", { type: "button", textContent: "Ana depremi aç", onclick: () => diziAc(d.ana) })] : []),
+        el("button", { type: "button", id: "paylas", textContent: "Bağlantıyı kopyala", onclick: paylas }));
     k.replaceChildren(
         el("h2", { textContent: yerYaz(d) }),
         el("p", { textContent: `${zamanYazi(d.t)}${Date.now() - d.t < GUN ? `, ${gecen(d.t)}` : ""}` }),
         ...(ben ? [el("p", { textContent: uzakYazi(d) })] : []),
         dl,
+        ...(ilkOlcum(d) ? [el("p", { className: "ilk", textContent: "İlk ölçüm. AFAD ve Kandilli kaydı henüz yok, büyüklük değişebilir." })] : []),
         ek,
-        el("button", { type: "button", id: "paylas", textContent: "Bağlantıyı kopyala", onclick: paylas }),
+        islem,
         el("button", { type: "button", className: "kapat", ariaLabel: "Kapat", textContent: "×", onclick: () => (d === ana ? geri() : kartKapat()) }));
     harita.kartiYerlestir(k, d);
 }
