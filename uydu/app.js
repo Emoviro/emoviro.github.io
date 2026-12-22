@@ -5,7 +5,7 @@ import { eslestirici } from "./esleme.js";
 import { anahtar, olculer } from "./sekil.js";
 import { altNokta, gozlemci, gunes, sonrakiGecis, yonAdi } from "./gok.js";
 import { OLAY } from "./olaylar.js";
-import { SAHA, ULKE, adi, gorev, kurumAdi, ortakSahip } from "./sozluk.js";
+import { SAHA, ULKE, adi, gorev, kaynak, kurumAdi, ortakSahip } from "./sozluk.js";
 import { RAD, YARICAP, Yorunge, yildizZamani } from "./yorunge.js";
 
 const $ = (s) => document.querySelector(s);
@@ -191,14 +191,12 @@ function agirlik(k) {
     return (kat.olcu[k].split("|")[3].startsWith("~") ? "yaklaşık " : "") + (m < 1000 ? `${sayi(m, m < 10 ? 1 : 0)} kg` : `${sayi(m / 1000, 1)} ton`);
 }
 
-// Modelin gerçeğe ne kadar yakın olduğu
-function sekilNotu(k) {
+// Çizim uydunun kendi modeli değilse söylenir.
+function modelNotu(k) {
     const a = sahne.anahtar[k], m = model[k];
-    if (!a) return kat.tur[k] === 3 ? "" : "Şekli bilinmiyor.";
-    if (!m) return /^[ob]/.test(a) ? "Bilinen düzenine göre çizildi." : "Gerçek görüntüsü elimizde yok, yalnızca ölçülerinden çizildi.";
-    if (m.yakinlik === 2) return "Görüntüsü yayımlanmadı, temsilî çizim.";
-    if (m.yakinlik === 1) return "Aynı türün modeli, ayrıntıları farklı olabilir.";
-    return m.dosya.startsWith("n-") ? "NASA'nın kendi modeli." : "";
+    if (!a) return "";
+    if (!m) return /^[ob]/.test(a) ? "Bilinen düzenine göre" : "Ölçülerine göre";
+    return ["", "Aynı türden", "Temsilî"][m.yakinlik];
 }
 
 function sec(k, uc) {
@@ -229,14 +227,15 @@ function sec(k, uc) {
     $("#kTur").replaceChildren(n, TUR_ADI[tur]);
     $("#kTur").dataset.t = tur;
     $("#kAd").textContent = adlar[k];
-    const is = gorev({ no, tur, program: kat.program[k], amac: kat.amac[k], askeri: !!kat.askeri[k], ana: kat.ana[k] });
-    $("#kGorev").textContent = is || "Görevi katalogda yazmıyor.";
+    const is = gorev({ no, tur, program: kat.program[k], amac: kat.amac[k], askeri: !!kat.askeri[k] });
 
     const [arac, ajans, saha, gun] = kat.ucus[kat.ucusNo[k]] || [];
     const ulke = ULKE[kat.ulke[k]] || "";
     const sahip = tur < 2 ? kurumAdi(kat.sahip[k], kat.kurumAd[kat.sahip[k]]) : "";
     const atan = ajans ? kurumAdi(ajans, kat.kurumAd[ajans]) : "";
     $("#kBilgi").replaceChildren(...satirlar([
+        ["Görev", is],
+        ["Kaynak", kaynak(tur, kat.ana[k])],
         [tur < 2 ? "Sahibi" : "Ülke", ortakSahip(no) || (sahip && ulke && !sahip.startsWith(ulke) ? `${sahip}, ${ulke}` : sahip || ulke)],
         ["Kim attı", atan && arac ? `${atan}, ${arac} roketiyle` : atan],
         ["Ne zaman", tarih(gun)],
@@ -244,6 +243,7 @@ function sec(k, uc) {
         ["Sustuğu yıl", tur === 1 && kat.son[k] ? kat.son[k].slice(0, 4) + (kat.son[k].endsWith("?") ? " dolayları" : "") : ""],
         ["Boyut", boyut(k)],
         ["Ağırlık", agirlik(k)],
+        ["Model", modelNotu(k)],
         ["Katalog no", String(no)]
     ]));
     $("#kVitrin").hidden = !sahne.anahtar[k];
@@ -282,7 +282,7 @@ function canliYaz(t) {
     const [, , h] = altNokta(konum, t);
     const v = Math.hypot(konum[3], konum[4], konum[5]) * 3600;
     const l = [["Yükseklik", `${sayi(Math.round(h))} km`], ["Hız", `${sayi(Math.round(v / 10) * 10)} km/sa`], ["Bir turu", sureYaz(2 * Math.PI / seciliYor.n)]];
-    if (binek) $("#bYer").textContent = `${sayi(Math.round(h))} km yukarıdan, altı ${gunes(t).reduce((a, x, i) => a + x * konum[i], 0) > 0 ? "gündüz" : "gece"}`;
+    if (binek) $("#bYer").textContent = `${sayi(Math.round(h))} km, ${gunes(t).reduce((a, x, i) => a + x * konum[i], 0) > 0 ? "gündüz" : "gece"}`;
     const dl = $("#kCanli");
     if (!dl.children.length) dl.replaceChildren(...l.map(([a]) => { const d = document.createElement("div"); d.append(...satirlar([[a, " "]])); return d; }));
     l.forEach(([, y], i) => { dl.children[i].lastChild.textContent = y; });
@@ -296,11 +296,11 @@ function gecisYaz() {
     const il = iller.find((x) => x[0] === $("#il").value);
     if (!il || !seciliYor) return;
     const g = sonrakiGecis(seciliYor, il[1], il[2], Date.now());
-    if (!g) { $("#kSonuc").textContent = "Önümüzdeki 10 gün içinde görünmüyor."; return; }
+    if (!g) { $("#kSonuc").textContent = "10 gün içinde yok"; return; }
     const gun = new Date(g.bas.t).toLocaleDateString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", weekday: "long" });
     const saat = new Date(g.bas.t).toLocaleTimeString("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" });
     const dk = Math.max(1, Math.round((g.son.t - g.bas.t) / 60e3));
-    $("#kSonuc").textContent = `${gun}, saat ${saat}. ${buyuk(yonAdi(g.bas.yon))} yönünde belirir, ${dk} dakika görünür, en çok ${Math.round(g.tepe.yuk)}° yükselir.`;
+    $("#kSonuc").textContent = `${gun} ${saat}, ${yonAdi(g.bas.yon)}, ${dk} dk, en yüksek ${Math.round(g.tepe.yuk)}°`;
 }
 for (const s of ["#il", "#ustIl"]) $(s).addEventListener("change", (e) => {
     const il = $("#il").value = $("#ustIl").value = e.target.value;
@@ -350,7 +350,7 @@ function olaylariKur(cop) {
         for (let k = 0; k < kat.n; k++) if (kat.tur[k] === 3 && sahne.c[k * 6] && l.some((u) => kat.cospar[k]?.startsWith(u))) p.push(k);
         return p;
     });
-    $("#olaylar").replaceChildren(satir(null, "Bütün çöp", sayi(cop)), ...OLAY.map((o) => {
+    $("#olaylar").replaceChildren(satir(null, "Tümü", sayi(cop)), ...OLAY.map((o) => {
         const li = satir(null, o.ad, ""), n = o.parca.flat().length, i = document.createElement("i"), b = document.createElement("b");
         b.textContent = sayi(n);
         li.querySelector("small").append(b, ` parça, ${o.yil}`);
@@ -364,13 +364,12 @@ function olayAc(o) {
     [...$("#olaylar").children].forEach((li, i) => li.firstChild.setAttribute("aria-pressed", o === (i ? OLAY[i - 1] : "cop")));
     const renkli = (t, y) => { const li = document.createElement("li"), n = document.createElement("i"); n.className = "nokta"; li.dataset.t = t; li.append(n, y); return li; };
     if (o === "cop") {
-        $("#oYazi").textContent = "Çalışmayan uydular, roket parçaları ve kırılan araçların enkazı. Bir olay seçersen yalnızca onun parçaları kalır.";
+        $("#oBilgi").replaceChildren();
         $("#oRenk").replaceChildren(...copSay.map((n, i) => renkli(i + 1, `${TUR_ADI[i + 1]}, ${sayi(n)}`)));
         return;
     }
-    $("#oYazi").textContent = o.yazi;
-    const kalan = (n) => `${sayi(n)} parçası hâlâ yörüngede`;
-    $("#oRenk").replaceChildren(...o.parca.map((p, i) => renkli(i ? 0 : 3, o.grup ? `${o.grup[i]}, ${kalan(p.length)}` : buyuk(kalan(p.length)))));
+    $("#oBilgi").replaceChildren(...satirlar(Object.entries(o.bilgi)));
+    $("#oRenk").replaceChildren(...(o.grup || []).map((ad, i) => renkli(i ? 0 : 3, `${ad}, ${sayi(o.parca[i].length)}`)));
     // Birkaç parça kaldıysa Dünya'nın arkasında kalmasınlar diye üstlerine gidilir.
     const [k] = o.parca.flat(), az = o.parca.flat().length < 10 && k !== undefined && yor(k).konum(simdi(), konum) && altNokta(konum, simdi());
     git(az ? az[0] : 28, az ? az[1] : sahne.kam.boy, dar.matches ? 4.6 : 3.6);
@@ -413,7 +412,7 @@ function ustYaz(t, yeni) {
     if ($("#ust").matches(":has(:is(#ustListe,#gok):hover)") && matchMedia("(hover: hover)").matches && !yeni) return;
     l.sort((a, b) => b[0] - a[0]);
     const kalin = (n) => { const b = document.createElement("b"); b.textContent = sayi(n); return b; };
-    $("#ustOzet").replaceChildren(kalin(calisan), " çalışan uydu ve ", kalin(cop), " çöp. Tepeye en yakınları:");
+    $("#ustOzet").replaceChildren(kalin(calisan), " çalışan uydu, ", kalin(cop), " çöp");
     // Gökyüzü çizimi: yukarısı kuzey, sağı doğu. Listedekiler büyük nokta.
     gokte = gok.map(([y, k, p]) => {
         const r = (90 - y) / (90 - UST_ACI) * 100, a = g.yon(...p) * RAD;
@@ -500,9 +499,9 @@ $("#bCik").addEventListener("click", () => { inis(); $("#kGoz").focus({ preventS
 // ---- Boyut karşılaştırması ----
 // [en az kaç metrelik uydular için, adı, en, boy (metre), viewBox, çizim]
 const ESYA = [
-    [20, "12 metrelik otobüs", 12, 3.1, "0 0 120 31", "M4 0h111q5 0 5 5v21h-9a7 7 0 0 0-14 0H34a7 7 0 0 0-14 0H0V5q0-5 4-5zM5 5v9h16V5zm20 0v9h16V5zm20 0v9h16V5zm20 0v9h16V5zm20 0v9h13V5zm17 0v19h6V5zm10 0v11h8V8q0-3-3-3zM27 21a5 5 0 1 0 .1 0zM104 21a5 5 0 1 0 .1 0z"],
-    [0.7, "1,75 metrelik insan", 0.52, 1.75, "0 0 52 175", "M26 0a12 12 0 1 0 .1 0zM17 27h18q11 0 12 11l4 45q0 5-4 5t-5-5l-4-33-1 34-2 85q0 6-5 6t-5-6l-3-73-3 73q0 6-5 6t-5-6l-2-85-1-34-4 33q-1 5-5 5t-4-5l4-45q1-11 12-11z"],
-    [0, "12 santimlik içecek kutusu", 0.066, 0.12, "0 0 66 120", "M10 0h46l3 5H7zM6 8h54l6 9v88l-6 9H6l-6-9V17zM11 117h44l-3 3H14z"]
+    [20, "Otobüs, 12 m", 12, 3.1, "0 0 120 31", "M4 0h111q5 0 5 5v21h-9a7 7 0 0 0-14 0H34a7 7 0 0 0-14 0H0V5q0-5 4-5zM5 5v9h16V5zm20 0v9h16V5zm20 0v9h16V5zm20 0v9h16V5zm20 0v9h13V5zm17 0v19h6V5zm10 0v11h8V8q0-3-3-3zM27 21a5 5 0 1 0 .1 0zM104 21a5 5 0 1 0 .1 0z"],
+    [0.7, "İnsan, 1,75 m", 0.52, 1.75, "0 0 52 175", "M26 0a12 12 0 1 0 .1 0zM17 27h18q11 0 12 11l4 45q0 5-4 5t-5-5l-4-33-1 34-2 85q0 6-5 6t-5-6l-3-73-3 73q0 6-5 6t-5-6l-2-85-1-34-4 33q-1 5-5 5t-4-5l4-45q1-11 12-11z"],
+    [0, "İçecek kutusu, 12 cm", 0.066, 0.12, "0 0 66 120", "M10 0h46l3 5H7zM6 8h54l6 9v88l-6 9H6l-6-9V17zM11 117h44l-3 3H14z"]
 ];
 let kiyas = false;
 const esya = () => kiyas && secili >= 0 && sahne.genislik[secili] ? ESYA.find((e) => sahne.genislik[secili] >= e[0]) : null;
@@ -516,11 +515,12 @@ function esyaCiz() {
         s.setAttribute("viewBox", e[4]);
         s.innerHTML = `<path fill-rule="evenodd" d="${e[5]}"/>`;
     }
-    $("#kSekil").textContent = [e && `Yanındaki ${e[1]}.`, sekilNotu(secili)].filter(Boolean).join(" ");
+    $("#kSekil").textContent = e ? e[1] : "";
 }
 function esyaKoy(y) {
     const s = $("#kEsya");
     s.toggleAttribute("hidden", !y);
+    if (y) $("#kSekil").style.bottom = `${y.alt + y.boy + 4}px`;
     if (y) Object.assign(s.style, { left: `${y.sol}px`, bottom: `${y.alt}px`, width: `${y.en}px`, height: `${y.boy}px` });
 }
 $("#kKiyas").addEventListener("click", () => { kiyas = !kiyas; esyaCiz(); });
@@ -547,7 +547,7 @@ function ara() {
     if (!l.length) {
         const li = document.createElement("li");
         li.className = "bos";
-        li.textContent = "Bu adla bir cisim yok. Katalog numarasını da yazabilirsin.";
+        li.textContent = "Bulunamadı";
         ul.append(li);
     }
 }
@@ -690,9 +690,9 @@ function hazirla() {
     for (let k = 0; k < kat.n; k++) if (sahne.c[k * 6]) say[kat.tur[k]]++;
     const top = say.reduce((a, b) => a + b);
     copSay = [say[1], say[2], say[3]];
-    $("#ozet").textContent = `Yörüngede ${sayi(top)} cisim izleniyor, ${sayi(top - say[0])} tanesi çöp`;
+    $("#ozet").textContent = "Uzay çöpü";
     olaylariKur(top - say[0]);
-    $("#kaynak").textContent = `Katalogdaki ${sayi(kat.toplam)} cisimden yörünge verisi güncel olanlar gösteriliyor. Son veri: ${saatBicim.format(kat.zaman)}.`;
+    $("#kaynak").textContent = `Son veri: ${saatBicim.format(kat.zaman)}`;
     $("#cubuk").hidden = false;
     $("#durum").hidden = true;
     const k = sira.get(Number(location.hash.slice(1)));

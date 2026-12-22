@@ -37,15 +37,14 @@
   <h2 class="baslik" id="ozet"></h2>
   <ul id="olaylar" class="liste"></ul>
   <div id="olay" aria-live="polite">
-    <p id="oYazi"></p>
+    <dl id="oBilgi"></dl>
     <ul id="oRenk"></ul>
   </div>
 </section>
 
 <section id="ust" class="pencere" aria-label="Şu an üstümde" hidden>
   <button class="kapat" type="button" aria-label="Kapat"><svg class="im" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
-  <label class="baslik" for="ustIl">Şu an üstünde ne var?</label>
-  <select id="ustIl"></select>
+  <select id="ustIl" aria-label="İl"></select>
   <svg id="gok" viewBox="-116 -116 232 232" aria-hidden="true"><circle class="zemin" r="100"/><circle class="cizgi" r="64.3"/><circle class="cizgi" r="28.6"/><path class="cizgi" d="M0-100V100M-100 0H100"/><text y="-105">K</text><text y="114">G</text><text x="109" y="4.5">D</text><text x="-109" y="4.5">B</text><path data-t="3"/><path data-t="2"/><path data-t="1"/><path data-t="0"/><g id="gokNokta"></g></svg>
   <p id="ustOzet"></p>
   <ul id="ustListe" class="liste"></ul>
@@ -61,25 +60,24 @@
   <div id="kVitrin" hidden>
     <canvas id="kModel" role="img" aria-label="Uydunun 3B modeli"></canvas>
     <svg id="kEsya" aria-hidden="true" preserveAspectRatio="none" hidden></svg>
+    <p id="kSekil"></p>
   </div>
   <div id="kBas">
     <h2 id="kAd" tabindex="-1"></h2>
     <p id="kTur"></p>
   </div>
-  <p id="kGorev"></p>
   <div class="dugmeler">
     <button id="kGoz" type="button">Gözünden bak</button>
     <button id="kKiyas" type="button" aria-pressed="false">Boyutunu karşılaştır</button>
   </div>
-  <p id="kSekil"></p>
   <dl id="kCanli" aria-label="Şu an"></dl>
   <div id="cetvel" role="img"><i></i><b></b><span>İstasyon</span><span>GPS</span><span>Türksat</span></div>
+  <dl id="kBilgi"></dl>
   <div id="kGecis" hidden>
-    <label for="il">Çıplak gözle ne zaman görünür?</label>
+    <label for="il">Çıplak gözle görünme</label>
     <select id="il"></select>
     <p id="kSonuc" role="status"></p>
   </div>
-  <dl id="kBilgi"></dl>
 </section>
 
 <div class="zaman" role="group" aria-label="Zaman">
@@ -96,9 +94,11 @@
   <details>
     <summary>Kaynaklar</summary>
     <p id="kaynak"></p>
-    <p>Haritada görülebilsinler diye modeller gerçeğinden çok büyük. Üst üste binmesinler diye bir kısmı çizilir, yaklaştıkça yenileri belirir. Şekli bilinmeyen enkaz, Çöp açılınca nokta olarak görünür. 10 cm'den küçük parçalar yerden izlenemediği için burada yok.</p>
-    <p>Yörüngeler: <a href="https://celestrak.org">CelesTrak</a>. Uydu bilgileri: <a href="https://planet4589.org/space/gcat">GCAT, J. McDowell</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Yeryüzü: NASA.</p>
-    <p>Modeller: <a href="https://science.nasa.gov/3d-resources/">NASA 3D Resources</a> ve <a href="https://github.com/Sara-Managed-Projects/space-radar">Space Radar</a> (<a href="model/LISANS.txt">lisanslar</a>). Bu ikisinde olmayanlar GCAT ölçülerinden çizildi. NASA bu siteyi desteklemiyor.</p>
+    <p>Yörünge: <a href="https://celestrak.org">CelesTrak</a></p>
+    <p>Katalog: <a href="https://planet4589.org/space/gcat">GCAT, J. McDowell</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a></p>
+    <p>Model: <a href="https://science.nasa.gov/3d-resources/">NASA</a>, <a href="https://github.com/Sara-Managed-Projects/space-radar">Space Radar</a> (<a href="model/LISANS.txt">lisanslar</a>)</p>
+    <p>Yeryüzü: NASA</p>
+    <p>Model boyutları ölçekli değildir.</p>
   </details>
 </footer>
 </body>

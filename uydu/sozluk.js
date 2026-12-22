@@ -1,4 +1,4 @@
-// Katalog kodlarının Türkçe karşılıkları ve bilinen uyduların kısa tanıtımları.
+// Katalog kodlarının Türkçe karşılıkları ve uyduların görevleri.
 
 export const ULKE = {
     US: "ABD", CN: "Çin", RU: "Rusya", SU: "Sovyetler Birliği", UK: "Birleşik Krallık", F: "Fransa", J: "Japonya", IN: "Hindistan",
@@ -58,81 +58,79 @@ export const SAHA = {
 
 // Katalogdaki görev türü: [genel, askerî ise]
 const AMAC = {
-    COM: ["Telefon, internet ve yayın sinyali taşıyan iletişim uydusu.", "Askerî iletişim uydusu."],
-    NAV: ["Konum bulmaya yarayan seyir uydusu.", "Konum bulmaya yarayan seyir uydusu."],
-    IMG: ["Yeryüzünün fotoğrafını çeken gözlem uydusu.", "Askerî gözlem uydusu."],
-    "IMG-R": ["Yeryüzünü radarla görüntüler, bulut ve karanlık engel olmaz.", "Radarla çalışan askerî gözlem uydusu."],
-    MET: ["Hava durumu uydusu.", "Askerî hava durumu uydusu."],
-    "MET-RO": ["Atmosferin sıcaklık ve nemini ölçer, hava tahminlerinde kullanılır."],
-    SCI: ["Bilimsel araştırma uydusu."],
-    AST: ["Uzay teleskobu."],
-    EOSCI: ["Dünya'yı ve iklimi ölçen bilim uydusu."],
-    GEOD: ["Dünya'nın biçimini ve kütle çekimini ölçmeye yarar."],
-    TECH: ["Yeni teknolojileri denemek için gönderildi."],
-    SIG: ["Radyo ve radar sinyallerini dinler.", "Askerî dinleme uydusu."],
-    EW: ["Füze fırlatmalarını haber veren erken uyarı uydusu."],
-    SS: ["İnsanlı uzay görevlerinin parçası."],
-    CAL: ["Yerdeki radarların ayarını yapmakta kullanılır."],
-    BIO: ["Canlıların uzayda nasıl etkilendiğini inceler."],
-    EDU: ["Eğitim amaçlı uydu."],
-    MGRAV: ["Ağırlıksız ortam deneyleri için gönderildi."],
-    TARG: ["Uydu vurma ya da füze denemelerinde hedef olarak kullanıldı."],
-    WEAPON: ["Silah denemesi için gönderildi."],
-    INF: ["Başka uydulara hizmet veren yardımcı araç."],
-    PLAN: ["Derin uzay görevi."]
+    COM: ["İletişim", "Askerî iletişim"],
+    NAV: ["Konumlama"],
+    IMG: ["Yer gözlem", "Askerî gözlem"],
+    "IMG-R": ["Radarla yer gözlem", "Radarla askerî gözlem"],
+    MET: ["Hava durumu", "Askerî hava durumu"],
+    "MET-RO": ["Atmosfer sıcaklığı ve nemi ölçümü"],
+    SCI: ["Bilimsel araştırma"],
+    AST: ["Uzay teleskobu"],
+    EOSCI: ["İklim ve yer bilimi"],
+    GEOD: ["Dünya'nın biçimi ve kütle çekimi ölçümü"],
+    TECH: ["Teknoloji denemesi"],
+    SIG: ["Radyo ve radar sinyali dinleme", "Askerî dinleme"],
+    EW: ["Füze erken uyarısı"],
+    SS: ["İnsanlı uzay görevi"],
+    CAL: ["Radar ayarı"],
+    BIO: ["Canlı deneyleri"],
+    EDU: ["Eğitim"],
+    MGRAV: ["Ağırlıksız ortam deneyleri"],
+    TARG: ["Silah denemesi hedefi"],
+    WEAPON: ["Silah denemesi"],
+    INF: ["Uydulara hizmet aracı"],
+    PLAN: ["Derin uzay görevi"]
 };
 
 // Program adına göre
 const SERI = [
-    [/^Starlink/, "Uzaydan internet sağlayan Starlink ağının parçası."],
-    [/^OneWeb/, "Uzaydan internet sağlayan OneWeb ağının parçası."],
-    [/^Kuiper/, "Amazon'un uzaydan internet ağının parçası."],
-    [/^(Qianfan|HWD)/, "Çin'in uzaydan internet ağlarından birinin parçası."],
-    [/^Rassvet/, "Rusya'nın uzaydan internet ağının parçası."],
-    [/^GPS/, "GPS uydusu. Telefonların ve araçların konumunu bulmasını sağlar."],
-    [/^Uragan/, "Rusya'nın konum sistemi GLONASS'ın uydusu."],
-    [/^Galileo/, "Avrupa'nın konum sistemi Galileo'nun uydusu."],
-    [/^Beidou/, "Çin'in konum sistemi Beidou'nun uydusu."],
-    [/^IRNSS/, "Hindistan'ın konum sistemi NavIC'in uydusu."],
-    [/^(Parus|Tsikada|Sfera|Zaliv|Tsiklon|NNS)/, "Gemilerin ve denizaltıların yerini bulması için kullanılan eski seyir uydusu."],
-    [/^(Strela|Rodnik|Gonets)/, "Mesajları alıp başka yerde ileten iletişim uydusu."],
-    [/^Iridium/, "Dünyanın her yerinden uydu telefonuyla görüşmeyi sağlayan Iridium ağının parçası."],
-    [/^Globalstar/, "Uydu telefonu ve acil mesaj ağı Globalstar'ın parçası."],
-    [/^Orbcomm/, "Araçlar, gemiler ve sayaçlar gibi makinelerin mesajlarını taşır."],
-    [/^US-A$/, "Nükleer reaktörle çalışan Sovyet radar uydusu. Gemileri izliyordu."],
-    [/^(Flock|Pelican|Skysat)/, "Her gün yeryüzünün fotoğrafını çeken Planet uydularından."],
-    [/^Spire/, "Hava durumunu, uçakları ve gemileri izleyen küçük uydu."],
-    [/^TDRS/, "Uzay İstasyonu gibi araçların Dünya ile haberleşmesini aktarır."],
-    [/^Sentinel/, "Avrupa'nın Copernicus programında yeryüzünü, denizi ve havayı izler."],
-    [/^Turksat/, "Türkiye'nin televizyon ve iletişim uydusu."],
-    [/^Plan S/, "Türk şirketi Plan-S'nin nesnelerin interneti uydusu."],
-    [/^Tselina/, "Sovyetlerin askerî dinleme uydusu."],
-    [/^Molniya/, "Kuzey bölgelerine yayın için çok basık yörüngede dolaşan iletişim uydusu."]
+    [/^Starlink/, "İnternet, Starlink"],
+    [/^OneWeb/, "İnternet, OneWeb"],
+    [/^Kuiper/, "İnternet, Amazon"],
+    [/^Qianfan/, "İnternet, Qianfan"],
+    [/^HWD/, "İnternet, Guowang"],
+    [/^Rassvet/, "İnternet, Rassvet"],
+    [/^GPS/, "Konumlama, GPS"],
+    [/^Uragan/, "Konumlama, GLONASS"],
+    [/^Galileo/, "Konumlama, Galileo"],
+    [/^Beidou/, "Konumlama, Beidou"],
+    [/^IRNSS/, "Konumlama, NavIC"],
+    [/^(Parus|Tsikada|Sfera|Zaliv|Tsiklon|NNS)/, "Gemi ve denizaltı konumlama"],
+    [/^(Strela|Rodnik|Gonets)/, "Mesaj iletimi"],
+    [/^Iridium/, "Uydu telefonu, Iridium"],
+    [/^Globalstar/, "Uydu telefonu, Globalstar"],
+    [/^Orbcomm/, "Araç, gemi ve sayaç verisi iletimi"],
+    [/^US-A$/, "Gemi izleyen nükleer reaktörlü radar"],
+    [/^(Flock|Pelican|Skysat)/, "Yer gözlem, Planet"],
+    [/^Spire/, "Hava durumu, uçak ve gemi takibi"],
+    [/^TDRS/, "Uzay araçlarıyla haberleşme aktarımı"],
+    [/^Sentinel/, "Yer gözlem, Copernicus"],
+    [/^Turksat/, "Televizyon ve iletişim"],
+    [/^Plan S/, "Nesnelerin interneti"],
+    [/^Tselina/, "Askerî dinleme"],
+    [/^Molniya/, "Kuzey bölgelerine yayın ve iletişim"]
 ];
 
-// Katalog numarasına göre: [Türkçe ad ya da boş, tanıtım, katalogdakinden farklıysa sahibi]
+// Katalog numarasına göre: [Türkçe ad ya da boş, görev, katalogdakinden farklıysa sahibi]
 const OZEL = {
-    25544: ["Uluslararası Uzay İstasyonu", "Astronotların yaşadığı ve deney yaptığı istasyon. 2000'den beri içinde hep insan var.", "ABD, Rusya, Avrupa, Japonya ve Kanada"],
-    48274: ["Tiangong uzay istasyonu", "Çin'in uzay istasyonu. İçinde üç kişilik ekipler dönüşümlü kalıyor."],
-    20580: ["Hubble Uzay Teleskobu", "Yıldızların ve uzak galaksilerin fotoğrafını çeken teleskop."],
-    5: ["", "Yörüngedeki en eski uydu. 1964'te sustu, hâlâ dönüyor."],
-    27386: ["", "Avrupa'nın 8 tonluk çevre uydusu. 2012'de aniden sustu, yörüngedeki en büyük çöplerden biri."],
-    56178: ["İMECE", "Türkiye'nin kendi yaptığı yüksek çözünürlüklü gözlem uydusu."],
-    60233: ["Türksat 6A", "Türkiye'de yapılan ilk haberleşme uydusu. Televizyon ve veri yayını taşır."],
-    39030: ["Göktürk-2", "Türkiye'de yapılan gözlem uydusu."],
-    41875: ["Göktürk-1", "Türk Silahlı Kuvvetleri için yeryüzünün fotoğrafını çeker."],
-    39152: ["Türksat-3USat", "İTÜ öğrencilerinin yaptığı küçük haberleşme uydusu."],
-    49260: ["", "1972'den beri yeryüzünün değişimini kaydeden Landsat serisinin son uydusu."],
-    8820: ["", "Aynalarla kaplı küre. Lazerle ölçülerek kıtaların hareketi izlenir, elektroniği yoktur."],
-    22195: ["", "Aynalarla kaplı küre. Lazerle ölçülerek kıtaların hareketi izlenir, elektroniği yoktur."]
+    25544: ["Uluslararası Uzay İstasyonu", "İnsanlı uzay istasyonu", "ABD, Rusya, Avrupa, Japonya ve Kanada"],
+    48274: ["Tiangong uzay istasyonu", "İnsanlı uzay istasyonu"],
+    20580: ["Hubble Uzay Teleskobu", "Uzay teleskobu"],
+    56178: ["İMECE", "Yer gözlem"],
+    60233: ["Türksat 6A", "Televizyon ve iletişim"],
+    39030: ["Göktürk-2", "Yer gözlem"],
+    41875: ["Göktürk-1", "Askerî gözlem"],
+    39152: ["Türksat-3USat", "Amatör haberleşme"],
+    8820: ["", "Lazerle kıta hareketi ölçümü"],
+    22195: ["", "Lazerle kıta hareketi ölçümü"]
 };
 
 // Parçaları çok olan olaylar: kaynak cismin katalog numarasına göre
 const OLAY = {
-    25730: "Çin'in 2007'de kendi uydusunu füzeyle vurmasıyla saçıldı.",
-    22675: "2009'da iki uydunun çarpışmasıyla saçıldı.",
-    24946: "2009'da iki uydunun çarpışmasıyla saçıldı.",
-    13552: "Rusya'nın 2021'de kendi uydusunu füzeyle vurmasıyla saçıldı."
+    25730: "Fengyun-1C, 2007 füze denemesi",
+    22675: "Kosmos-2251, 2009 çarpışması",
+    24946: "Iridium 33, 2009 çarpışması",
+    13552: "Kosmos-1408, 2021 füze denemesi"
 };
 
 const TURK = [[/^Turksat/, "Türksat"], [/^Gokturk/, "Göktürk"], [/^IMECE$/, "İMECE"], [/^FY-/, "Fengyun "], [/^Feng Yun/, "Fengyun"]];
@@ -144,15 +142,15 @@ export function adi(no, ad, tur) {
     return tur === 3 && /^deb | DEB$/.test(ad) ? `${s.replace(/ DEB$/, "")} parçası` : s;
 }
 
-// Ne işe yarıyor? Bilinmiyorsa boş döner.
-export function gorev({ no, tur, program, amac, askeri, ana }) {
+// Bilinmiyorsa boş döner.
+export function gorev({ no, tur, program, amac, askeri }) {
     if (OZEL[no]) return OZEL[no][1];
-    if (tur === 3) return OLAY[ana] || "Bir uydu ya da roketten kopan parça.";
-    if (tur === 2) return "Uyduyu yörüngeye çıkarıp orada kalan roket parçası.";
+    if (tur > 1) return "";
     const s = SERI.find(([r]) => r.test(program || ""));
     if (s) return s[1];
     const a = AMAC[amac];
     return a ? (askeri && a[1]) || a[0] : "";
 }
+export const kaynak = (tur, ana) => tur === 3 ? OLAY[ana] || "" : "";
 
 export const ortakSahip = (no) => OZEL[no]?.[2] || "";
