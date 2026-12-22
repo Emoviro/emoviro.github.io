@@ -23,8 +23,8 @@
 
     /* ---------- Dil ----------
        Türkçe metin HTML'in kendisinde durur. İngilizcesi data-en (düz metin),
-       data-en-html (içinde bağlantı olan metin) ve data-en-label (aria-label)
-       özniteliklerinde tutulur. Betik çalışmazsa sayfa Türkçe olarak eksiksiz görünür. */
+       data-en-html (içinde bağlantı olan metin), data-en-label (aria-label) ve
+       data-en-alt (görsel açıklaması) özniteliklerinde tutulur. Betik çalışmazsa sayfa Türkçe olarak eksiksiz görünür. */
 
     const texts = Array.from(document.querySelectorAll("[data-en]"), (el) => ({
         el,
@@ -42,6 +42,12 @@
         el,
         tr: el.getAttribute("aria-label"),
         en: el.getAttribute("data-en-label")
+    }));
+
+    const alts = Array.from(document.querySelectorAll("[data-en-alt]"), (el) => ({
+        el,
+        tr: el.getAttribute("alt"),
+        en: el.getAttribute("data-en-alt")
     }));
 
     const langButtons = document.querySelectorAll(".lang-btn");
@@ -80,6 +86,10 @@
 
         labels.forEach((item) => {
             item.el.setAttribute("aria-label", item[lang]);
+        });
+
+        alts.forEach((item) => {
+            item.el.setAttribute("alt", item[lang]);
         });
 
         langButtons.forEach((btn) => {

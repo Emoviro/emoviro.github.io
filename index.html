@@ -132,8 +132,8 @@
         >Bilgisayar mühendisliği öğrencisiyim ve sistem programlama, backend geliştirme ve düşük seviyeli yazılım konularına odaklanıyorum. Rust, Go ve web teknolojileriyle projeler geliştirerek yazılımın farklı katmanlarını daha derinden anlamaya çalışıyorum.</p>
         <p
                 class="lead-sub"
-                data-en="Operating system development, backend services, and web applications have been my main areas of focus. My goal is to become a software engineer with strong technical foundations who can build robust systems."
-        >İşletim sistemi geliştirme, backend servisleri ve web uygulamaları en çok yoğunlaştığım alanlar oldu. Amacım, güçlü teknik temellere sahip ve sağlam sistemler kurabilen bir yazılım mühendisi olmak.</p>
+                data-en="Compiler development, backend services, and web applications have been my main areas of focus. My goal is to become a software engineer with strong technical foundations who can build robust systems."
+        >Derleyici geliştirme, backend servisleri ve web uygulamaları en çok yoğunlaştığım alanlar oldu. Amacım, güçlü teknik temellere sahip ve sağlam sistemler kurabilen bir yazılım mühendisi olmak.</p>
       </div>
     </div>
   </section>
@@ -155,7 +155,7 @@
         <span class="focus-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H7a2 2 0 0 0-2 2v4l-2 2 2 2v4a2 2 0 0 0 2 2h1M16 4h1a2 2 0 0 1 2 2v4l2 2-2 2v4a2 2 0 0 1-2 2h-1"/></svg></span>
         <div class="focus-text">
           <h3 data-en="Systems programming">Sistem programlama</h3>
-          <p data-en="An operating system and a compiler written in Rust: memory, processes, and code generation.">Rust ile yazdığım işletim sistemi ve derleyici: bellek, süreçler ve kod üretimi.</p>
+          <p data-en="A compiler written in Rust: code generation, a runtime, and an IDE.">Rust ile yazdığım derleyici: kod üretimi, çalışma zamanı ve IDE.</p>
         </div>
       </li>
       <li class="card focus-card reveal">
@@ -169,7 +169,7 @@
         <span class="focus-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><rect x="10" y="10" width="4" height="4"/></svg></span>
         <div class="focus-text">
           <h3 data-en="Low-level software">Düşük seviyeli yazılım</h3>
-          <p data-en="Working close to the hardware: x86-64, paging, and native Windows executables.">Donanıma yakın çalışma: x86-64, sayfalama ve Windows için native çalıştırılabilir dosyalar.</p>
+          <p data-en="Working close to the hardware: x86-64 assembly, calling conventions, and native Windows executables.">Donanıma yakın çalışma: x86-64 assembly, çağrı kuralları ve Windows için native çalıştırılabilir dosyalar.</p>
         </div>
       </li>
     </ul>
@@ -195,6 +195,19 @@
       <h3 class="index-group" data-en="Low-level &amp; systems">Düşük seviye ve sistem</h3>
       <ul class="index-list" role="list">
         <li class="row" data-project="anadil">
+          <!-- Üzerine gelince görünen çizim kapak -->
+          <template class="row-cover">
+            <div class="cover-anadil">
+              <pre class="cover-code"><b>Topla</b>(a: <i>sayı</i>, b: <i>sayı</i>) -&gt; <i>sayı</i> {
+    <b>dön</b> a + b;
+}
+
+<b>Ana</b>() {
+    sonuc: <i>sayı</i> = Topla(10, 20);
+    <b>yazdır</b>(sonuc);
+}</pre>
+            </div>
+          </template>
           <button type="button" class="row-head" aria-expanded="false" aria-controls="p-anadil">
             <span class="row-name">Anadil</span>
             <span class="row-kind" data-en="Programming language">Programlama dili</span>
@@ -204,16 +217,14 @@
           </button>
           <div class="row-body" id="p-anadil" hidden>
             <div class="row-inner">
-              <div class="row-art cover-anadil" aria-hidden="true">
-                <pre class="cover-code" aria-hidden="true"><b>Topla</b>(a: <i>sayı</i>, b: <i>sayı</i>) -&gt; <i>sayı</i> {
-    <b>dön</b> a + b;
-}
-
-<b>Ana</b>() {
-    sonuc: <i>sayı</i> = Topla(10, 20);
-    <b>yazdır</b>(sonuc);
-}</pre>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/anadil-ide.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/anadil-ide.webp" width="1600" height="1023" loading="lazy" decoding="async"
+                       alt="Anadil IDE: fonksiyon.ana dosyası açık, program derlenip çalıştırılmış ve çıktı panelinde 25 yazıyor."
+                       data-en-alt="Anadil IDE with fonksiyon.ana open; the program has been compiled and run, and the output panel shows 25." />
+                </a>
+                <figcaption data-en="Anadil IDE: the example program compiled to an .exe and ran, printing 25.">Anadil IDE: örnek program .exe olarak derlendi ve çalıştı, çıktı 25.</figcaption>
+              </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A small Rust-based programming language and compiler MVP built around Turkish keywords. It includes a lexer, parser, semantic analysis, typed AST, and a Windows x64 native executable pipeline.">Türkçe anahtar kelimelerle yazılan, Rust tabanlı küçük bir programlama dili ve compiler MVP'si. Lexer, parser, semantic analiz, typed AST ve Windows x64 native executable üretim hattı içerir.</p>
                 <ul class="chips" role="list"><li>Rust</li><li>Compiler</li><li>IDE</li></ul>
@@ -226,6 +237,17 @@
           </div>
         </li>
         <li class="row" data-project="akemiros">
+          <!-- Üzerine gelince görünen çizim kapak -->
+          <template class="row-cover">
+            <div class="cover-os">
+              <pre class="cover-code"><b>AkemirOS</b> ready.
+<i>&gt;</i> mem
+Usable RAM: 119 MiB
+<i>&gt;</i> uptime
+uptime = 15 s
+<i>&gt;</i> <span class="cover-caret"></span></pre>
+            </div>
+          </template>
           <button type="button" class="row-head" aria-expanded="false" aria-controls="p-akemiros">
             <span class="row-name">AkemirOS</span>
             <span class="row-kind" data-en="Operating system">İşletim sistemi</span>
@@ -235,11 +257,16 @@
           </button>
           <div class="row-body" id="p-akemiros" hidden>
             <div class="row-inner">
-              <div class="row-art cover-os" aria-hidden="true">
-                <span class="cover-rings" aria-hidden="true"><i></i><i></i><i></i></span>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/akemiros-kabuk.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/akemiros-kabuk.webp" width="1504" height="864" loading="lazy" decoding="async"
+                       alt="AkemirOS kabuğu: mem, heap, vec, str, mapdemo, echo ve uptime komutlarının çıktıları siyah ekranda açık mavi yazıyla görünüyor."
+                       data-en-alt="The AkemirOS shell: output of the mem, heap, vec, str, mapdemo, echo, and uptime commands in light blue text on a black screen." />
+                </a>
+                <figcaption data-en="The October 2025 version of AkemirOS in the QEMU virtual machine: boot and shell commands.">AkemirOS'un Ekim 2025 sürümü QEMU sanal makinesinde: açılış ve kabuk komutları.</figcaption>
+              </figure>
               <div class="row-copy">
-                <p class="row-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, a file system, and multitasking.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, dosya sistemi ve multitasking içerir.</p>
+                <p class="row-text" data-en="An experimental operating system written in Rust for x86-64, with memory management, an in-memory file system, and a command shell.">x86-64 için Rust ile yazılmış deneysel bir işletim sistemi. Bellek yönetimi, bellekte duran bir dosya sistemi ve komut kabuğu içerir.</p>
                 <ul class="chips" role="list"><li>Rust</li><li>x86-64</li><li>Paging</li></ul>
                 <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/akemir_os" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
@@ -253,6 +280,17 @@
       <h3 class="index-group" data-en="Backend &amp; applications">Backend ve uygulamalar</h3>
       <ul class="index-list" role="list">
         <li class="row" data-project="smartyshop">
+          <!-- Üzerine gelince görünen çizim kapak -->
+          <template class="row-cover">
+            <div class="cover-shop">
+              <ul class="cover-stores">
+                <li style="--w: 82%">Trendyol</li>
+                <li style="--w: 64%">Teknosa</li>
+                <li style="--w: 46%" class="is-best">MediaMarkt</li>
+                <li style="--w: 73%">Amazon</li>
+              </ul>
+            </div>
+          </template>
           <button type="button" class="row-head" aria-expanded="false" aria-controls="p-smartyshop">
             <span class="row-name">SmartyShop</span>
             <span class="row-kind" data-en="Web application">Web uygulaması</span>
@@ -262,9 +300,14 @@
           </button>
           <div class="row-body" id="p-smartyshop" hidden>
             <div class="row-inner">
-              <div class="row-art cover-shop" aria-hidden="true">
-                <span class="cover-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/smartyshop-arayuz.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/smartyshop-arayuz.webp" width="1600" height="1013" loading="lazy" decoding="async"
+                       alt="SmartyShop açılış ekranı: ortada ürün arama kutusu, sol üstte açık duran sesli okuma seçenekleri menüsü."
+                       data-en-alt="SmartyShop start screen: a product search box in the center and the open screen reader options menu at the top left." />
+                </a>
+                <figcaption data-en="The SmartyShop start screen with the screen reader menu open.">SmartyShop açılış ekranı ve sesli okuma menüsü.</figcaption>
+              </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A shopping assistant built with a Go backend and React frontend, with AI-assisted recommendations for comparing products and price-performance.">Go backend ve React frontend ile geliştirilmiş alışveriş asistanı. Ürün karşılaştırma ve fiyat-performans için yapay zekâ destekli öneriler sunar.</p>
                 <ul class="chips" role="list"><li>Go</li><li>React</li><li>AI</li></ul>
@@ -277,22 +320,35 @@
           </div>
         </li>
         <li class="row" data-project="vetpanel">
+          <!-- Üzerine gelince görünen çizim kapak -->
+          <template class="row-cover">
+            <div class="cover-vet">
+              <div class="cover-card">
+                <svg viewBox="0 0 24 24"><ellipse cx="6" cy="11" rx="1.9" ry="2.5"/><ellipse cx="10" cy="6.6" rx="1.9" ry="2.6"/><ellipse cx="14.6" cy="6.6" rx="1.9" ry="2.6"/><ellipse cx="18.4" cy="11" rx="1.9" ry="2.5"/><path d="M12.2 11.4c-2.6 0-5 3-5 5.3 0 1.6 1.2 2.5 2.6 2.5 1 0 1.5-.5 2.4-.5s1.4.5 2.4.5c1.4 0 2.6-.9 2.6-2.5 0-2.3-2.4-5.3-5-5.300z"/></svg>
+                <span></span><span></span><span></span><b></b>
+              </div>
+            </div>
+          </template>
           <button type="button" class="row-head" aria-expanded="false" aria-controls="p-vetpanel">
             <span class="row-name">VetPanel</span>
-            <span class="row-kind" data-en="Desktop application">Masaüstü uygulaması</span>
+            <span class="row-kind" data-en="Web application">Web uygulaması</span>
             <span class="row-tech">C#, SQL</span>
             <span class="row-status row-status-done" aria-hidden="true"></span>
             <span class="row-icon" aria-hidden="true"></span>
           </button>
           <div class="row-body" id="p-vetpanel" hidden>
             <div class="row-inner">
-              <div class="row-art cover-vet" aria-hidden="true">
-                <span class="cover-grid" aria-hidden="true"></span>
-          <span class="cover-rows" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-              </div>
+              <figure class="row-shot">
+                <a class="row-art" href="images/vetpanel-recete.webp" target="_blank" rel="noopener noreferrer">
+                  <img src="images/vetpanel-recete.webp" width="1600" height="1000" loading="lazy" decoding="async"
+                       alt="VetPanel reçete ekranı: hasta numarası, reçete tarihi ve açıklama alanları."
+                       data-en-alt="The VetPanel prescription screen with fields for patient ID, prescription date, and description." />
+                </a>
+                <figcaption data-en="The VetPanel screen for writing a prescription.">VetPanel'in reçete yazma ekranı.</figcaption>
+              </figure>
               <div class="row-copy">
                 <p class="row-text" data-en="A database-driven management panel for patient records and treatment processes in veterinary clinics.">Veteriner kliniklerinde hasta kayıtları ve tedavi süreçleri için veritabanı tabanlı yönetim paneli.</p>
-                <ul class="chips" role="list"><li>C#</li><li>SQL</li><li>Desktop</li></ul>
+                <ul class="chips" role="list"><li>C#</li><li>SQL</li><li>Web</li></ul>
                 <a class="pill pill-dark" href="https://github.com/ArsenAlighieri/VetPanel" target="_blank" rel="noopener noreferrer">
                   <span data-en="Open on GitHub">GitHub'da aç</span>
                   <span class="pill-icon" aria-hidden="true">↗</span>

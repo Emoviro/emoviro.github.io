@@ -37,6 +37,12 @@
     --ink-soft: #4e4a43;
     --line: #d8d0c1;
 
+    /* Çizim kapaklar */
+    --cover-from: #f8f4ec;
+    --cover-to: #e4dccb;
+    --cover-ink: #4e4a43;
+    --cover-type: #7d4a2c;
+
     --on-dark: #f3eee3;
     --on-dark-soft: #aaa498;
     --line-dark: rgb(243 238 227 / 0.14);
@@ -69,6 +75,10 @@
     --ink-soft: #aaa498;
     --line: #2d2b28;
     --accent-ink: #d9541e;
+    --cover-from: #282624;
+    --cover-to: #0f0f0e;
+    --cover-ink: #aaa498;
+    --cover-type: #ffb08a;
     --rain-head: 255, 214, 196;
     --rain-tail: 217, 84, 30;
 }
@@ -750,10 +760,11 @@ main {
 
 /* Kapak çizimleri: her proje kendi motifini taşır */
 
-.cover-anadil {
-    background:
-        radial-gradient(90% 80% at 100% 0%, var(--forest-700), transparent 60%),
-        var(--forest-950);
+.cover-anadil,
+.cover-os,
+.cover-shop,
+.cover-vet {
+    background: radial-gradient(90% 80% at 100% 0%, var(--cover-from), var(--cover-to) 75%);
 }
 
 .cover-code {
@@ -761,127 +772,110 @@ main {
     left: 50%;
     top: 50%;
     translate: -50% -50%;
-    color: var(--on-dark-soft);
+    color: var(--cover-ink);
     font-family: var(--font);
-    font-size: clamp(0.8rem, 1.2vw, 1rem);
-    line-height: 1.7;
-    transform-origin: center;
-    font-size: clamp(0.85rem, 1.5vw, 1.2rem);
+    font-size: 0.7rem;
+    line-height: 1.6;
 }
 
 .cover-code b {
-    color: var(--accent);
+    color: var(--accent-ink);
     font-weight: 600;
 }
 
 .cover-code i {
-    color: #ffb08a;
+    color: var(--cover-type);
     font-style: normal;
 }
 
-.cover-os {
-    background: radial-gradient(70% 70% at 50% 45%, var(--forest-700), var(--forest-950));
+.cover-os .cover-code {
+    left: 1.75rem;
+    translate: 0 -50%;
+    font-size: 0.875rem;
 }
 
-.cover-rings {
-    position: absolute;
-    left: 50%;
-    top: 42%;
-    width: 0;
-    height: 0;
+.cover-caret {
+    display: inline-block;
+    width: 0.5rem;
+    height: 0.95rem;
+    vertical-align: -0.15rem;
+    background: var(--accent);
+    animation: caret 1.1s steps(1) infinite;
 }
 
-.cover-rings i {
-    position: absolute;
-    border: 1px solid rgb(217 84 30 / 0.45);
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    animation: pulse 4.5s ease-in-out infinite;
-}
-
-.cover-rings i:nth-child(1) { width: 6rem; height: 6rem; }
-.cover-rings i:nth-child(2) { width: 11rem; height: 11rem; animation-delay: 0.4s; border-color: rgb(217 84 30 / 0.28); }
-.cover-rings i:nth-child(3) { width: 16rem; height: 16rem; animation-delay: 0.8s; border-color: rgb(217 84 30 / 0.14); }
-
-@keyframes pulse {
+@keyframes caret {
     50% {
-        transform: translate(-50%, -50%) scale(1.06);
+        opacity: 0;
     }
 }
 
-.cover-shop {
-    background: linear-gradient(160deg, var(--forest-800), var(--forest-950) 70%);
+/* Dört mağaza, çubuk uzunluğu fiyatı temsil eder; en uygunu vurgulu */
+.cover-stores {
+    position: absolute;
+    inset: 0 1.75rem;
+    display: grid;
+    align-content: center;
+    gap: 0.7rem;
+    color: var(--cover-ink);
+    font-size: 0.75rem;
+    line-height: 1.2;
 }
 
-.cover-bars {
+.cover-stores li::after {
+    content: "";
+    display: block;
+    width: var(--w);
+    height: 0.45rem;
+    margin-top: 0.3rem;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--cover-ink) 30%, transparent);
+}
+
+.cover-stores .is-best {
+    color: var(--accent-ink);
+    font-weight: 600;
+}
+
+.cover-stores .is-best::after {
+    background: var(--accent);
+}
+
+/* Hasta kartı: pati, üç alan ve kaydet düğmesi */
+.cover-card {
     position: absolute;
     left: 50%;
-    bottom: 0;
-    translate: -50% 0;
-    display: flex;
-    align-items: flex-end;
-    gap: 0.5rem;
-    height: 55%;
-}
-
-.cover-bars i {
-    width: 1.5rem;
-    border-radius: 6px 6px 2px 2px;
-    background: linear-gradient(to top, rgb(217 84 30 / 0.15), rgb(217 84 30 / 0.75));
-    transform-origin: bottom;
-    animation: grow 3.2s var(--ease-out) infinite alternate;
-}
-
-.cover-bars i:nth-child(1) { height: 35%; }
-.cover-bars i:nth-child(2) { height: 60%; animation-delay: 0.2s; }
-.cover-bars i:nth-child(3) { height: 45%; animation-delay: 0.4s; }
-.cover-bars i:nth-child(4) { height: 85%; animation-delay: 0.6s; }
-.cover-bars i:nth-child(5) { height: 70%; animation-delay: 0.8s; }
-
-@keyframes grow {
-    from {
-        transform: scaleY(0.75);
-    }
-}
-
-.cover-vet {
-    background: var(--forest-950);
-}
-
-.cover-grid {
-    position: absolute;
-    inset: 0;
-    background-image:
-        linear-gradient(rgb(217 84 30 / 0.12) 1px, transparent 1px),
-        linear-gradient(90deg, rgb(217 84 30 / 0.12) 1px, transparent 1px);
-    background-size: 2.5rem 2.5rem;
-    mask-image: radial-gradient(80% 80% at 70% 30%, #000, transparent 75%);
-}
-
-.cover-rows {
-    position: absolute;
-    left: 12%;
-    right: 12%;
     top: 50%;
+    translate: -50% -50%;
     display: grid;
+    justify-items: start;
     gap: 0.6rem;
-    transform: translateY(-50%);
+    width: 11.5rem;
+    padding: 1rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+    border-radius: var(--r-inner);
+    background: color-mix(in srgb, var(--bg) 60%, transparent);
 }
 
-.cover-rows i {
+.cover-card svg {
+    width: 2.25rem;
     height: 2.25rem;
-    border: 1px solid rgb(217 84 30 / 0.25);
-    border-radius: 10px;
-    background: linear-gradient(90deg, rgb(217 84 30 / 0.22) 0 18%, rgb(243 238 227 / 0.04) 18%);
-    backdrop-filter: blur(3px);
+    fill: var(--accent);
 }
 
-.cover-rows i:nth-child(2) { margin-right: 12%; }
-.cover-rows i:nth-child(3) { margin-right: 4%; }
-.cover-rows i:nth-child(4) { margin-right: 22%; opacity: 0.6; }
+.cover-card span,
+.cover-card b {
+    width: 100%;
+    height: 0.5rem;
+    border-radius: var(--r-pill);
+    background: color-mix(in srgb, var(--cover-ink) 30%, transparent);
+}
+
+.cover-card span:nth-of-type(2) { width: 78%; }
+.cover-card span:nth-of-type(3) { width: 58%; }
+.cover-card b { width: 45%; height: 1rem; background: var(--accent); }
 
 .cover-site {
-    background: radial-gradient(90% 90% at 0% 100%, var(--forest-700), var(--forest-950) 70%);
+    background: radial-gradient(90% 90% at 0% 100%, var(--cover-from), var(--cover-to) 70%);
 }
 
 .cover-window {
@@ -893,7 +887,7 @@ main {
     translate: -50% -50%;
     border: 1px solid rgb(217 84 30 / 0.35);
     border-radius: var(--r-inner);
-    background: rgb(243 238 227 / 0.04);
+    background: color-mix(in srgb, var(--bg) 40%, transparent);
     backdrop-filter: blur(4px);
 }
 
@@ -911,10 +905,10 @@ main {
     left: 0.9rem;
     height: 0.5rem;
     border-radius: 4px;
-    background: rgb(243 238 227 / 0.16);
+    background: color-mix(in srgb, var(--cover-ink) 25%, transparent);
 }
 
-.cover-window b:nth-of-type(1) { top: 2.2rem; width: 55%; height: 0.9rem; background: rgb(243 238 227 / 0.3); }
+.cover-window b:nth-of-type(1) { top: 2.2rem; width: 55%; height: 0.9rem; background: color-mix(in srgb, var(--cover-ink) 50%, transparent); }
 .cover-window b:nth-of-type(2) { top: 3.8rem; width: 70%; }
 .cover-window b:nth-of-type(3) { top: 4.8rem; width: 40%; background: rgb(217 84 30 / 0.55); }
 
@@ -1215,8 +1209,8 @@ main {
 
 /* ============ Proje dizini ============
    Projeler temalara ayrılmış büyük puntolu bir liste. Satırın üzerine gelince
-   imlecin yanında projenin kapak çizimi belirir; tıklayınca satır açılır ve
-   açıklama, teknolojiler ve bağlantı görünür. */
+   imlecin yanında projenin çizim kapağı belirir; tıklayınca satır açılır ve
+   ekran görüntüsü, açıklama, teknolojiler ve bağlantı görünür. */
 
 .index {
     position: relative;
@@ -1425,7 +1419,7 @@ main {
 
 @media (min-width: 48rem) {
     .row-inner {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
         align-items: start;
         gap: 2.5rem;
     }
@@ -1457,12 +1451,8 @@ main {
     position: absolute;
     inset: 0;
     isolation: isolate;
-    background-color: var(--forest-950);
-    color: var(--on-dark);
-}
-
-.index-preview .cover-code {
-    font-size: 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: inherit;
 }
 
 /* Dar ekran: satır iki sütun, önizleme yok */
@@ -1496,13 +1486,36 @@ main {
     }
 }
 
-/* Kapaktaki kod örneği kutuya sığsın */
+/* Portfolyo satırının çizim kapağı; ekran görüntüleri kendi oranını korur. */
 .row-art {
     min-height: 15rem;
 }
 
-.row-art .cover-code {
-    font-size: clamp(0.7rem, 0.55rem + 0.4vw, 0.85rem);
-    line-height: 1.6;
-    white-space: pre;
+/* ============ Ekran görüntüsü ============ */
+
+.row-shot {
+    margin: 0;
+}
+
+.row-shot .row-art {
+    display: block;
+    min-height: 0;
+    border: 1px solid var(--line);
+}
+
+.row-shot .row-art:focus-visible {
+    outline-offset: -3px;
+}
+
+.row-shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.row-shot figcaption {
+    margin-top: 0.75rem;
+    color: var(--ink-soft);
+    font-size: var(--t-xs);
+    line-height: 1.5;
 }
