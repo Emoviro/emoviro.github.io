@@ -15,32 +15,59 @@
 <script type="module" src="app.js"></script>
 </head>
 <body>
-<h1>Uydu haritası</h1>
-<canvas id="tuval" tabindex="0" role="application" aria-label="3B dünya. Ok tuşlarıyla döndür, artı ve eksiyle yaklaş. Uyduları arama kutusundan da seçebilirsin."></canvas>
+<h1 class="gizli">Uydu haritası</h1>
+<canvas id="tuval" tabindex="0" role="application" aria-label="3B dünya. Ok tuşlarıyla döndür, artı ve eksiyle yaklaş. Uyduları aramadan da seçebilirsin."></canvas>
 <svg id="halka" viewBox="0 0 40 40" aria-hidden="true" hidden><circle cx="20" cy="20" r="13"/></svg>
+<div id="igne" aria-hidden="true" hidden></div>
 <div id="ipucu" aria-hidden="true" hidden></div>
+<p id="durum" role="status">Yükleniyor</p>
 
-<main id="panel">
-  <p id="ozet" role="status">Yükleniyor</p>
-  <div class="turler" id="turler" role="group" aria-label="Gösterilen cisimler" hidden>
-    <button type="button" data-t="0" aria-pressed="true"><i></i>Çalışan uydu<b></b></button>
-    <button type="button" data-t="1" aria-pressed="true"><i></i>İşlevsiz uydu<b></b></button>
-    <button type="button" data-t="2" aria-pressed="true"><i></i>Roket parçası<b></b></button>
-    <button type="button" data-t="3" aria-pressed="false"><i></i>Enkaz<b></b></button>
+<nav id="cubuk" aria-label="Araçlar" hidden>
+  <div id="araKutu">
+    <button id="buyutec" type="button" aria-label="Uydu ara" aria-expanded="false" aria-controls="araKutu"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg></button>
+    <input id="ara" type="search" aria-label="Uydu ara" autocomplete="off" spellcheck="false" hidden>
   </div>
-  <button id="cop" type="button" aria-pressed="false" hidden>Yalnızca çöpü göster</button>
-  <div class="ara" id="araKutu" hidden>
-    <input id="ara" type="search" placeholder="Uydu ara" aria-label="Uydu ara" autocomplete="off" spellcheck="false">
-    <ul id="sonuc" aria-label="Sonuçlar"></ul>
+  <button type="button" data-pencere="cop" aria-expanded="false" aria-controls="cop">Çöp</button>
+  <button type="button" data-pencere="ust" aria-expanded="false" aria-controls="ust">Üstümde</button>
+</nav>
+<ul id="sonuc" class="liste" aria-label="Sonuçlar" hidden></ul>
+
+<section id="cop" class="pencere" aria-label="Uzay çöpü" hidden>
+  <button class="kapat" type="button" aria-label="Kapat">×</button>
+  <p id="ozet"></p>
+  <ul id="olaylar" class="liste"></ul>
+  <div id="olay" aria-live="polite">
+    <p id="oYazi"></p>
+    <ul id="oRenk"></ul>
   </div>
-</main>
+</section>
+
+<section id="ust" class="pencere" aria-label="Şu an üstümde" hidden>
+  <button class="kapat" type="button" aria-label="Kapat">×</button>
+  <label for="ustIl">Şu an üstünde ne var?</label>
+  <select id="ustIl"></select>
+  <p id="ustOzet"></p>
+  <ul id="ustListe" class="liste"></ul>
+</section>
+
+<div id="binis" hidden>
+  <p><b id="bAd"></b><span id="bYer"></span></p>
+  <button id="bCik" type="button">Çık</button>
+</div>
 
 <section id="kart" aria-labelledby="kAd" hidden>
   <button class="kapat" type="button" aria-label="Kapat">×</button>
   <p id="kTur"></p>
   <h2 id="kAd" tabindex="-1"></h2>
-  <canvas id="kModel" role="img" aria-label="Uydunun 3B modeli" hidden></canvas>
+  <div id="kVitrin" hidden>
+    <canvas id="kModel" role="img" aria-label="Uydunun 3B modeli"></canvas>
+    <svg id="kEsya" aria-hidden="true" preserveAspectRatio="none" hidden></svg>
+  </div>
   <p id="kSekil"></p>
+  <div class="dugmeler">
+    <button id="kGoz" type="button">Gözünden bak</button>
+    <button id="kKiyas" type="button" aria-pressed="false">Boyutunu karşılaştır</button>
+  </div>
   <p id="kGorev"></p>
   <div id="kGecis" hidden>
     <label for="il">Çıplak gözle ne zaman görünür?</label>
@@ -67,7 +94,7 @@
   <details>
     <summary>Kaynaklar</summary>
     <p id="kaynak"></p>
-    <p>Haritada görülebilsinler diye modeller gerçeğinden çok büyük. Üst üste binmesinler diye bir kısmı çizilir, yaklaştıkça yenileri belirir. Şekli bilinmeyen enkaz, açıldığında nokta olarak görünür. 10 cm'den küçük parçalar yerden izlenemediği için burada yok.</p>
+    <p>Haritada görülebilsinler diye modeller gerçeğinden çok büyük. Üst üste binmesinler diye bir kısmı çizilir, yaklaştıkça yenileri belirir. Şekli bilinmeyen enkaz, Çöp açılınca nokta olarak görünür. 10 cm'den küçük parçalar yerden izlenemediği için burada yok.</p>
     <p>Yörüngeler: <a href="https://celestrak.org">CelesTrak</a>. Uydu bilgileri: <a href="https://planet4589.org/space/gcat">GCAT, J. McDowell</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). Yeryüzü: NASA.</p>
     <p>Modeller: <a href="https://science.nasa.gov/3d-resources/">NASA 3D Resources</a> ve <a href="https://github.com/Sara-Managed-Projects/space-radar">Space Radar</a> (<a href="model/LISANS.txt">lisanslar</a>). Bu ikisinde olmayanlar GCAT ölçülerinden çizildi. NASA bu siteyi desteklemiyor.</p>
   </details>

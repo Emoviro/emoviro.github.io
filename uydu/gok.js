@@ -32,17 +32,28 @@ export function altNokta(p, t) {
     return [en / RAD, boy, h];
 }
 
-// Gözlemciden bakınca yükseklik ve yön (derece), Güneş'in yüksekliği ile birlikte.
-function bakis(p, t, en, boy, g) {
+// Yerdeki gözlemci: verilen konumun ufuktan yüksekliğini ve yönünü (derece) hesaplar.
+export function gozlemci(t, en, boy) {
     const s = yildizZamani(t) + boy * RAD, f = en * RAD;
     const c = 1 / sqrt(1 - BASIK * (2 - BASIK) * sin(f) ** 2);
     const y = [YARICAP * c * cos(f) * cos(s), YARICAP * c * cos(f) * sin(s), YARICAP * c * (1 - BASIK) ** 2 * sin(f)];
     const yukari = [cos(f) * cos(s), cos(f) * sin(s), sin(f)];
-    const d = [p[0] - y[0], p[1] - y[1], p[2] - y[2]], u = Math.hypot(...d);
-    const dogu = -sin(s) * d[0] + cos(s) * d[1];
-    const kuzey = -sin(f) * cos(s) * d[0] - sin(f) * sin(s) * d[1] + cos(f) * d[2];
-    const ic = (a) => a[0] * yukari[0] + a[1] * yukari[1] + a[2] * yukari[2];
-    return { yuk: asin(ic(d) / u) / RAD, yon: (atan2(dogu, kuzey) / RAD + 360) % 360, gunes: asin(ic(g)) / RAD };
+    const ic = (a, b, c) => a * yukari[0] + b * yukari[1] + c * yukari[2];
+    return {
+        yuk(p0, p1, p2) {
+            const a = p0 - y[0], b = p1 - y[1], c = p2 - y[2];
+            return asin(ic(a, b, c) / sqrt(a * a + b * b + c * c)) / RAD;
+        },
+        yon(p0, p1, p2) {
+            const a = p0 - y[0], b = p1 - y[1], c = p2 - y[2];
+            return (atan2(-sin(s) * a + cos(s) * b, -sin(f) * cos(s) * a - sin(f) * sin(s) * b + cos(f) * c) / RAD + 360) % 360;
+        },
+        gunes: (g) => asin(ic(...g)) / RAD
+    };
+}
+function bakis(p, t, en, boy, g) {
+    const o = gozlemci(t, en, boy);
+    return { yuk: o.yuk(p[0], p[1], p[2]), yon: o.yon(p[0], p[1], p[2]), gunes: o.gunes(g) };
 }
 
 // Çıplak gözle görülebilecek ilk geçiş: gökyüzü karanlık, uydu güneş alıyor ve ufkun 10 derece üstünde.

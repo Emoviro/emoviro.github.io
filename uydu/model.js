@@ -216,7 +216,8 @@ export class Vitrin {
         this.tutuluyor = () => !!o;
     }
 
-    ciz(a, dt) {
+    // esya: yanına konan karşılaştırma eşyasının [en, boy] ölçüsü, model biriminde. Yeri piksel olarak döner.
+    ciz(a, dt, esya) {
         const gl = this.gl, t = this.tuval, k = Math.min(devicePixelRatio || 1, 2);
         const g = Math.round(t.clientWidth * k), y = Math.round(t.clientHeight * k);
         if (!g || !y) return;
@@ -231,9 +232,17 @@ export class Vitrin {
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         if (!m) return;
-        const b = 0.94 * Math.min(en / m.yan, 1 / (m.dik * ce + m.yan * Math.abs(se)));
-        const u = [b / en, 0, 0, 0, 0, b, 0, 0, 0, 0, -0.5, 0, 0, 0, 0, 1];
+        const dik = m.dik * ce + m.yan * Math.abs(se), ara = esya ? 0.14 : 0;
+        let b = 0.94 * Math.min(en / m.yan, 1 / dik), x = 0, yer = null;
+        if (esya) {
+            b = 0.94 * Math.min((2 * en - ara) / (2 * m.yan + esya[0]), 1 / dik, 2 / esya[1]);
+            const top = b * (2 * m.yan + esya[0]) + ara, px = t.clientHeight / 2, alt = Math.min(-b * dik, -b * esya[1] / 2);
+            x = b * m.yan - top / 2;
+            yer = { sol: (en + top / 2 - b * esya[0]) * px, alt: (1 + alt) * px, en: b * esya[0] * px, boy: b * esya[1] * px };
+        }
+        const u = [b / en, 0, 0, 0, 0, b, 0, 0, 0, 0, -0.5, 0, x / en, 0, 0, 1];
         this.modeller.basla(u, GUNES, [0, 0, 1]);
         this.modeller.ciz(a, [0, 0, 0], yon, 1, 1);
+        return yer;
     }
 }
