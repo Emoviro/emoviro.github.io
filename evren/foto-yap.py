@@ -1,6 +1,6 @@
 """Galaksi ve bulutsu fotoğraflarını haritanın dokularına çevirir: python3 -I evren/foto-yap.py <klasör>
 
-Klasörde m31, m33, m51, m81, m104, m87, n1275, cena, m42, m1 ve karina adlı fotoğraflar beklenir
+Klasörde lmc, m31, m33, m51, m81, m104, m87, n1275, cena, m42, m1 ve karina adlı fotoğraflar beklenir
 (indirme adresleri veri/KAYNAKLAR.txt içinde).
 Işık golge.js içinde Güneş'ten bakış doğrultusunda galaksinin diskine ve topağına dağıtılır.
 """
@@ -78,7 +78,23 @@ def foto(ad, en, W, mx=0.5, my=0.5, R=0.5, oran=1.0, zemin=(0, 0, 0), kenar=0.04
     yaz(ad, T, q)
 
 
+def lmc():
+    """Kızılötesi: 3,6 mikrondaki yıldız ışığı turkuazdan mavimsi beyaza çevrilir, toz kırmızı kalır."""
+    en = 2048
+    t = oku("lmc", en)
+    t = np.maximum(t - np.array([0.004, 0.012, 0.016], "f4"), 0)
+    yil = np.minimum(t[..., 1], t[..., 2])
+    t[..., 0] += yil * 0.75
+    t[..., 1] += yil * 0.05
+    L = t.mean(-1, keepdims=True)
+    t = (t * 0.68 + L * 0.32) * np.array([1.05, 1.0, 0.92], "f4")
+    y, x = np.mgrid[0:en, 0:en] / en * 2 - 1
+    t *= yum(np.hypot(x + 0.06, y + 0.02), 1.0, 0.72)[..., None]
+    yaz("lmc", t, 80)
+
+
 IS = {
+    "lmc": lmc,
     "m31": lambda: foto("m31", 6000, 3072, 0.4155, 0.66, 0.56, 0.25, kenar=0.012, bos=True, sil=(-0.262, 0.167, 0.05), q=88),
     "m33": lambda: foto("m33", 1559, 1536, 0.605, 0.528, 0.62, 1.25, kenar=0.09, bos=True),
     "m51": lambda: foto("m51", 3600, 2048, 0.50, 0.5, 0.5, 0.694, zemin=(0.003, 0.004, 0.005), kenar=0.06),

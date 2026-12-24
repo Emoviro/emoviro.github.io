@@ -65,3 +65,7 @@ elif is_ == "dunya":
     j = (0.5 - np.log((1 + s) / (1 - s)) / (4 * np.pi)) * 2048 - 0.5
     jj, ii = np.meshgrid(j, np.arange(2048), indexing="ij")
     kabarti("dunya-k", nd.map_coordinates(z, [jj, ii], order=1, mode="nearest"), 6371000, 0.05, 2048)
+elif is_ == "jupiter":
+    # Cassini haritası; en güneyde fotoğrafı olmayan şerit düz renktir
+    j = np.asarray(Image.open(G / "jupiter.tif").convert("RGB").crop((0, 0, 3600, 1800)), "f4")
+    yaz("jupiter", j * np.array([1.03, 1, 0.93]), 86)

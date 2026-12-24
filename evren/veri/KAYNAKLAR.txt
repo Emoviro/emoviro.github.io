@@ -17,6 +17,8 @@ arka-plan.webp             WMAP 9 yıllık ILC haritası, NASA / WMAP Science Te
   merkur    Mercury_MESSENGER_MDIS_Basemap_BDR_Mosaic_Global_166m; ton: ..._MD3Color_Mosaic_Global_665m (NASA/JHUAPL/Carnegie)
   merkur-k  Mercury_Messenger_USGS_DEM_Global_665m_v2 (USGS)
   venus     Venus_Magellan_C3-MDIR_Colorized_Global_Mosaic_4641m (NASA/JPL/USGS). Radar görüntüsü, rengi temsilî.
+  jupiter   NASA/JPL/Space Science Institute, Cassini, PIA07782. Mavisi biraz azaltıldı.
+            https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia07/pia07782/PIA07782.tif
   bulut     NASA Blue Marble, R. Stöckli. https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg
   dunya-k   Terrain Tiles (Mapzen; GMTED2010, SRTM, ETOPO1). https://registry.opendata.aws/terrain-tiles/
 
@@ -34,10 +36,13 @@ arka-plan.webp             WMAP 9 yıllık ILC haritası, NASA / WMAP Science Te
   m1        NASA, ESA, J. Hester, A. Loll (Arizona State University). releases/2005/12/STScI-01EVT7YTWSRJ9Y430R55VM6TP6 R/3864x3864.jpg
   karina    NASA, ESA, N. Smith (University of California, Berkeley), Hubble Heritage Team (STScI/AURA); CTIO: N. Smith, NOAO/AURA/NSF. releases/2007/04/STScI-01EVVJEDR8NDZJ81SRH0EWRW8N R/6000x2906.jpg
             Fotoğrafın kuzeyi doğrulanmadı; gökyüzündeki dönüklüğü yanlış olabilir.
-  Disklerin hangi yanının bize yakın olduğu yalnız Andromeda'da bilinerek seçildi.
+  lmc       NASA/JPL-Caltech/STScI (Spitzer, 3,6 - 8 mikron), PIA07136. Yıldız ışığı turkuazdan mavimsi beyaza çevrildi.
+            https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia07/pia07136/PIA07136.jpg
+            Yönü ve ölçeği dört bulutsunun yerinden bulundu. Diskin eğimi: Choi ve ark. 2018, ApJ 866, 90.
+  Disklerin hangi yanının bize yakın olduğu yalnız Andromeda ile Büyük Macellan'da bilinerek seçildi.
 
   dunya: NASA Blue Marble (R. Stöckli). gece: NASA Black Marble.
-  gunes, jupiter, saturn, uranus, neptun: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
+  gunes, saturn, uranus, neptun: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
   neptun: rengi açıldı; gözle Uranüs'e yakın soluk mavi görünür (Irwin ve ark. 2024, MNRAS 527, 11521).
 İçeriden Samanyolu: ../../kara-delik/gok/LISANS.txt
 
