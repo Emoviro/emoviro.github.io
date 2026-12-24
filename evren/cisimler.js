@@ -18,6 +18,8 @@ const FOTOLAR = {
   M51: { doku: "m51", yari: 4.8, oran: 0.694, yukari: 92.7, eksen: 167, egim: 22, bicim: [0.05, 0.6, 1.3, 0.016], merkez: [-0.227, 0.022] },
   // Kızılötesi; yönü ve ölçeği dört bulutsunun (Tarantula, N11, N44, N79) gökyüzündeki yerinden
   LMC: { doku: "lmc", yari: 224.5, oran: 1, yukari: 26.5, eksen: 32.7, egim: 26, bicim: [0.3, 0.06, 1.2, 0.03], merkez: [-0.225, -0.207], ayar: 1.3 },
+  // Ölçek ve yön NGC 346, NGC 83, N81, N88 ve NGC 602'nin yerinden
+  SMC: { doku: "smc", yari: 130.4, oran: 0.9, yukari: -158.8, eksen: 60, egim: 20, bicim: [0.35, 0.12, 1.4, 0.07], merkez: [-0.14, 0.05], ayar: 0.9 },
   M81: { doku: "m81", yari: 9.5, oran: 0.67, yukari: 246, eksen: -10, egim: 59, bicim: [0.12, 1.6, 1.12, 0.01] },
   M104: { doku: "m104", yari: 4.4, oran: 0.6, yukari: 0, bicim: [0.3, 1, 0, 1] },
   M87: { doku: "m87", yari: 1.41, oran: 1, yukari: 0, bicim: [0.3, 1, 0, 1] },
@@ -77,6 +79,7 @@ export function cisimleriKur(veri) {
   };
   const sabit = (id, p, o) => ({ id, boy: 0, yer: () => p, onem: 5, ...o });
   const lmc = galaktik(280.47, -32.89, 49.6 * KPC), lmcFoto = fotoKur("LMC", lmc, galaksi);
+  const smc = galaktik(302.12, -44.31, 62.4 * KPC), smcFoto = fotoKur("SMC", smc, galaksi);
   const m87 = galaksiKonumu(galaksi, ad.galaksi.M87);
 
   return [
@@ -118,6 +121,8 @@ export function cisimleriKur(veri) {
     sabit("samanyolu", [8.178 * KPC, 0, 0], { ad: "Samanyolu", tur: "Galaksi", grup: "Galaksiler", L: 21.15, enYakin: 20.3, gor: [21.35, 24.2], onem: 10,
       yazi: "Güneş merkezden 27 bin ışık yılı uzakta. Kolların yeri ölçülmüş, ayrıntıları temsilî." }),
     sabit("lmc", lmc, { foto: lmcFoto, ad: "Büyük Macellan Bulutu", tur: "Galaksi", grup: "Galaksiler", L: Math.log10(lmcFoto.yari * 3.5), enYakin: Math.log10(lmcFoto.yari * 0.9), gor: [20.3, 22.2], onem: 5,
+      yazi: "Samanyolu'nun uydu galaksisi. Kızılötesi fotoğraftan: kırmızı yerler toz, mavi yerler yıldızlar." }),
+    sabit("smc", smc, { foto: smcFoto, ad: "Küçük Macellan Bulutu", tur: "Galaksi", grup: "Galaksiler", L: Math.log10(smcFoto.yari * 3.3), enYakin: Math.log10(smcFoto.yari * 0.9), gor: [20, 21], onem: 4,
       yazi: "Samanyolu'nun uydu galaksisi. Kızılötesi fotoğraftan: kırmızı yerler toz, mavi yerler yıldızlar." }),
     ga("M31", "Andromeda", "En yakın büyük galaksi.", null, [21.4, 24], 9),
     ga("M33", "Üçgen Galaksisi", "Yerel Grup'un üçüncü büyük galaksisi.", null, [21.4, 23.2], 5),

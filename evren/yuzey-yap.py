@@ -69,3 +69,12 @@ elif is_ == "jupiter":
     # Cassini haritası; en güneyde fotoğrafı olmayan şerit düz renktir
     j = np.asarray(Image.open(G / "jupiter.tif").convert("RGB").crop((0, 0, 3600, 1800)), "f4")
     yaz("jupiter", j * np.array([1.03, 1, 0.93]), 86)
+elif is_ == "uranus":
+    # Hubble'ın 2022 görüntülerindeki gibi: kuzey kutbunda açık renkli sis başlığı, ekvatorda daha mavi.
+    # Kuşakların yeri ölçülmüş, dokusu yoktur; harita yalnız enleme bağlıdır.
+    en_ = 90 - (np.arange(256) + 0.5) / 256 * 180
+    y_ = lambda a, b: np.clip((en_ - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((en_ - a) / (b - a), 0, 1))
+    bas, ek = y_(38, 58), np.exp(-((en_ - 2) / 22) ** 2)
+    r = np.array([128, 178, 190]) + bas[:, None] * np.array([52, 30, 22]) - ek[:, None] * np.array([16, 8, 0])
+    r = r - 9 * np.exp(-((en_ - 36) / 5) ** 2)[:, None] - 14 * y_(-30, -75)[:, None]
+    yaz("uranus", np.repeat(r[:, None], 512, 1), 95)

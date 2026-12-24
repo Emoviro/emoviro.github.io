@@ -1,6 +1,6 @@
 """Galaksi ve bulutsu fotoğraflarını haritanın dokularına çevirir: python3 -I evren/foto-yap.py <klasör>
 
-Klasörde lmc, m31, m33, m51, m81, m104, m87, n1275, cena, m42, m1 ve karina adlı fotoğraflar beklenir
+Klasörde lmc, smc, m31, m33, m51, m81, m104, m87, n1275, cena, m42, m1 ve karina adlı fotoğraflar beklenir
 (indirme adresleri veri/KAYNAKLAR.txt içinde).
 Işık golge.js içinde Güneş'ten bakış doğrultusunda galaksinin diskine ve topağına dağıtılır.
 """
@@ -93,7 +93,26 @@ def lmc():
     yaz("lmc", t, 80)
 
 
+def smc():
+    """Kızılötesi: 3,6 mikron (mavi) yıldız ışığı, 8 ve 24-160 mikron (yeşil, kırmızı) toz.
+    Köşelerdeki yeşil bulutlar bizim galaksimizin tozudur; galaksinin çevresi dışında silinir."""
+    en = 2048
+    t = np.maximum(oku("smc", en) - np.array([0.012, 0.016, 0.02], "f4"), 0)
+    h = t.shape[0]
+    y, x = np.mgrid[0:h, 0:en].astype("f4")
+    X, Y = x / en * 2 - 1, (1 - y / h * 2) * h / en
+    r, g, b = t[..., 0], t[..., 1], t[..., 2]
+    yil = b * 0.8
+    toz = np.maximum(np.minimum(r * 1.2, g * 1.5) + 0.35 * np.maximum(r - g, 0) - 0.25 * b, 0)
+    c = yil[..., None] * np.array([0.8, 0.92, 1.15], "f4") + toz[..., None] * np.array([1.15, 0.42, 0.36], "f4")
+    c[..., 0] += 0.25 * np.maximum(r - g, 0)
+    govde = yum(np.hypot((X + 0.36) / 0.62, (Y - 0.1) / 0.78), 1, 0.55)
+    kanat = yum(np.hypot((X - 0.38) / 0.62, (Y - 0.02) / 0.3), 1, 0.4)
+    yaz("smc", c * np.maximum(govde, kanat)[..., None] * 0.8, 82)
+
+
 IS = {
+    "smc": smc,
     "lmc": lmc,
     "m31": lambda: foto("m31", 6000, 3072, 0.4155, 0.66, 0.56, 0.25, kenar=0.012, bos=True, sil=(-0.262, 0.167, 0.05), q=88),
     "m33": lambda: foto("m33", 1559, 1536, 0.605, 0.528, 0.62, 1.25, kenar=0.09, bos=True),
