@@ -48,11 +48,11 @@ gl_PointSize=boy*clamp(3.2/distance(goz,q),.62,1.9);r=renk[int(tur)];}`,
 const cizgi = {
     v: `layout(location=0)in vec4 a;layout(location=1)in vec4 b;uniform mat4 u;uniform vec2 ekran;uniform float kalin,simdi;out float yan,iz;
 void main(){vec4 p=u*vec4(a.xyz,1.),q=u*vec4(b.xyz,1.);float s=float(gl_VertexID/2);yan=float(gl_VertexID%2)*2.-1.;
-if(p.w<.01||q.w<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
+if(p.w<.01||q.w<.01||b.w<a.w){gl_Position=vec4(2.,2.,2.,1.);return;}
 vec2 y=normalize((q.xy/q.w-p.xy/p.w)*ekran+1e-6);vec4 o=mix(p,q,s);o.xy+=vec2(-y.y,y.x)*yan*(kalin+1.)/ekran*o.w;gl_Position=o;
 float x=mix(a.w,b.w,.5);iz=fract(simdi-x);yan*=kalin+1.;}`,
-    f: `in float yan,iz;uniform float kalin;uniform vec4 renk;out vec4 c;
-void main(){c=vec4(renk.rgb,renk.a*(.2+.8*exp(-iz*5.))*clamp(kalin+1.-abs(yan),0.,1.));}`
+    f: `in float yan,iz;uniform float kalin,taban;uniform vec4 renk;out vec4 c;
+void main(){c=vec4(renk.rgb,renk.a*(taban+(1.-taban)*exp(-iz*5.))*clamp(kalin+1.-abs(yan),0.,1.));}`
 };
 // Gerçek yıldızlar, sonsuz uzakta. Parlaklık kadirden, renk B-V'den.
 const yildiz = {
@@ -119,13 +119,20 @@ export class Sahne {
         this.bTur = gl.createBuffer();
         this.vCizgi = gl.createVertexArray();
         gl.bindVertexArray(this.vCizgi);
-        this.bCizgi = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, this.bCizgi);
-        for (const i of [0, 1]) {
-            gl.enableVertexAttribArray(i);
-            gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 16, i * 16);
-            gl.vertexAttribDivisor(i, 1);
-        }
+        const serit = () => {
+            const b = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, b);
+            for (const i of [0, 1]) {
+                gl.enableVertexAttribArray(i);
+                gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 16, i * 16);
+                gl.vertexAttribDivisor(i, 1);
+            }
+            return b;
+        };
+        this.bCizgi = serit();
+        this.vIz = gl.createVertexArray();
+        gl.bindVertexArray(this.vIz);
+        this.bIz = serit();
         this.cizgiN = 0;
         this.vYildiz = gl.createVertexArray();
         this.yildizN = 0;
@@ -354,15 +361,9 @@ export class Sahne {
         gl.depthMask(false);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
+        this.izle(t, secili.k);
         if (this.cizgiN) {
-            gl.useProgram(this.cizgi.p);
-            gl.bindVertexArray(this.vCizgi);
-            gl.uniformMatrix4fv(this.cizgi.u.u, false, this.m);
-            gl.uniform4fv(this.cizgi.u.renk, secili.renk);
-            gl.uniform2f(this.cizgi.u.ekran, this.tuval.width, this.tuval.height);
-            gl.uniform1f(this.cizgi.u.kalin, 1.5 * this.oran);
-            gl.uniform1f(this.cizgi.u.simdi, (t - this.cizgiT) / this.cizgiTur);
-            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.cizgiN);
+            this.seritCiz(this.vCizgi, this.cizgiN, secili.renk, 1.5, 0.2, (t - this.cizgiT) / this.cizgiTur);
         }
         if (this.c && this.n && noktalar) {
             const u = this.nokta.u;
@@ -377,6 +378,45 @@ export class Sahne {
         }
         gl.depthMask(true);
         if (this.c && this.anahtar) this.modelle(t, g, secili.k);
+    }
+
+    seritCiz(dizi, n, renk, kalin, taban, simdi) {
+        const gl = this.gl, u = this.cizgi.u;
+        gl.useProgram(this.cizgi.p);
+        gl.bindVertexArray(dizi);
+        gl.uniformMatrix4fv(u.u, false, this.m);
+        gl.uniform4fv(u.renk, renk);
+        gl.uniform2f(u.ekran, this.tuval.width, this.tuval.height);
+        gl.uniform1f(u.kalin, kalin * this.oran);
+        gl.uniform1f(u.taban, taban);
+        gl.uniform1f(u.simdi, simdi);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
+    }
+
+    // Zaman hızlanınca her uydunun ardında son izSn saniyede geçtiği yol kalır. Kısa olduğu için çember yayı sayılır.
+    izle(t, secili) {
+        if (!this.izSn || !this.c || !this.gor.size) return;
+        const N = 10, d = this.izVeri ||= new Float32Array((MODEL * 2 + 1) * (N + 1) * 4), c = this.c, dt = (t - this.t) / 1e3;
+        let n = 0;
+        for (const [k, v] of this.gor) {
+            const i = k * 6, x = c[i], y = c[i + 1], z = c[i + 2], l = x * x + y * y + z * z;
+            if (k === secili || l < 0.5 || n + (N + 1) * 4 > d.length) continue;
+            const r = Math.sqrt(l), vr = (x * c[i + 3] + y * c[i + 4] + z * c[i + 5]) / r;
+            // p: yer, q: gidiş yönü (birim); açısal hız w
+            const p = [x / r, y / r, z / r], h = p.map((a, j) => c[i + 3 + j] - a * vr), hl = Math.hypot(...h), w = hl / r;
+            const boy = Math.min(this.izSn, 0.5 / w) * v;
+            for (let j = 0; j <= N; j++) {
+                const s = -boy * (1 - j / N), a = w * (dt + s), ca = cos(a), sa = sin(a), R = r + vr * (dt + s);
+                for (let m = 0; m < 3; m++) d[n + m] = (p[m] * ca + h[m] / hl * sa) * R;
+                d[n + 3] = (j / N - 1) * 0.8;
+                n += 4;
+            }
+        }
+        if (!n) return;
+        const gl = this.gl;
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bIz);
+        gl.bufferData(gl.ARRAY_BUFFER, d.subarray(0, n), gl.DYNAMIC_DRAW);
+        this.seritCiz(this.vIz, n / 4 - 1, [0.62, 0.8, 1, 0.6], 1, 0, 0);
     }
 
     // Hangi uydular çizilecek: öncelik sırasıyla seçilir, üst üste binecek olan atlanır. Yaklaştıkça araları açılır ve yenileri belirir.

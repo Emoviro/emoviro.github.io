@@ -122,6 +122,7 @@ function kare(g) {
     if (akici || g - sonCizim > 45) {
         sonCizim = g;
         binekle(t);
+        sahne.izSn = hiz > 1 ? hiz * 1.5 : 0;
         sahne.ciz(t, noktaTur.includes(true) ? noktaRenk : null, { k: secili, renk: [0.94, 0.72, 0.29, 1] }, kay);
         halkala(t);
     }
