@@ -129,6 +129,8 @@ vec3 renk(float x){
 export const HIZ_UST = 2.1;     // ölçeğin üst ucu, rüzgâr hızının katı
 export const CP = [-3, 1.5];    // basınç katsayısı ölçeğinin iki ucu
 
+const PARCA = 3;         // her duman parçasındaki doğru sayısı
+
 const CIZGI_V = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2D;
 uniform sampler2D uP; uniform int uBas, uBoy; uniform vec4 uBak; uniform vec2 uEkran;
@@ -139,21 +141,22 @@ void main(){
   vec4 a = texelFetch(uP, ivec2((uBas - yas + uBoy) % uBoy, sat), 0);
   vec4 b = texelFetch(uP, ivec2((uBas - yas - 1 + uBoy*2) % uBoy, sat), 0);
   float boy = distance(a.xy, b.xy);
-  vAlfa = a.z*b.z * min(1., pow(uOnce / max(boy, 1e-3), 0.55)) * smoothstep(9., 4., boy) * smoothstep(1., 0.8, float(yas)/float(n));
+  vAlfa = a.z*b.z * min(1., pow(uOnce / max(boy, 1e-3), 0.55)) * smoothstep(22., 9., boy) * smoothstep(1., 0.8, float(yas)/float(n));
   if (vAlfa < 0.01) { gl_Position = vec4(2,2,2,1); return; }
-  vec2 pa = (a.xy - uBak.xy) / uBak.zw * uEkran, pb = (b.xy - uBak.xy) / uBak.zw * uEkran;
-  vec2 d = normalize(pb - pa + 1e-5);
-  // Komşu parçayla aynı kenarı paylaşsın ki ek yerinde çatlak kalmasın.
-  int uc = gl_VertexID > 1 ? yas + 2 : yas - 1;
-  if (uc >= 0 && uc < uBoy) {
-    vec4 c = texelFetch(uP, ivec2((uBas - uc + uBoy*2) % uBoy, sat), 0);
-    vec2 pc = (c.xy - uBak.xy) / uBak.zw * uEkran;
-    vec2 d2 = normalize((gl_VertexID > 1 ? pc - pb : pa - pc) + 1e-5);
-    if (c.z > 0.5 && dot(d, d2) > 0.) d = normalize(d + d2);
-  }
-  float s = float(gl_VertexID & 1)*2. - 1., t = float(gl_VertexID >> 1);
+  // Parça, komşularından da geçen bir eğridir: gerilen çizgi girdapta köşe yapmaz, ek yerinde çatlamaz.
+  vec4 o = texelFetch(uP, ivec2((uBas - max(yas - 1, 0) + uBoy) % uBoy, sat), 0);
+  vec4 c = texelFetch(uP, ivec2((uBas - min(yas + 2, n) + uBoy*2) % uBoy, sat), 0);
+  if (yas == 0 || o.z < .5 || distance(o.xy, a.xy) > 24.) o = 2.*a - b;
+  if (yas + 2 > n || c.z < .5 || distance(c.xy, b.xy) > 24.) c = 2.*b - a;
+  vec2 olc = uEkran / uBak.zw, d1 = (b.xy - o.xy)*.5, d2 = (c.xy - a.xy)*.5;
+  // Eşit aralıklı olmayan noktalarda eğri ilmek atmasın.
+  d1 *= min(1., 1.2*boy / max(length(d1), 1e-4)); d2 *= min(1., 1.2*boy / max(length(d2), 1e-4));
+  float s = float(gl_VertexID & 1)*2. - 1., t = float(gl_VertexID >> 1) / ${PARCA}., t2 = t*t, t3 = t2*t;
+  vec2 yer = (2.*t3 - 3.*t2 + 1.)*a.xy + (t3 - 2.*t2 + t)*d1 + (3.*t2 - 2.*t3)*b.xy + (t3 - t2)*d2;
+  vec2 d = (6.*t2 - 6.*t)*(a.xy - b.xy) + (3.*t2 - 4.*t + 1.)*d1 + (3.*t2 - 2.*t)*d2;
+  d = normalize(d * olc + 1e-5);
   float g = uKalin*0.5 + 0.75;
-  vec2 r = mix(pa, pb, t) + vec2(-d.y, d.x)*s*g;
+  vec2 r = (yer - uBak.xy) * olc + vec2(-d.y, d.x)*s*g;
   vYan = s*g; vHiz = mix(a.w, b.w, t);
   gl_Position = vec4(r / uEkran * 2. - 1., 0, 1);
 }`;
@@ -238,7 +241,14 @@ void main(){
   if (uKip == 0) {
     float d = texture(uD, p / vec2(uN)).r;
     z = mix(z, renk(length(h.zw) / U / ${HIZ_UST}) * .62, d * .45);
-  } else if (uKip == 1) z = renk(length(h.zw) / U / ${HIZ_UST});
+  } else if (uKip == 1) {
+    z = renk(length(h.zw) / U / ${HIZ_UST});
+    // Hız bir yükselti gibi sol üstten ışıklandırılır; renkler ölçekteki yerinde kalır.
+    vec2 e = vec2(.04 * uMetre, 0);
+    vec2 g = vec2(length(hucre(p + e).zw) - length(hucre(p - e).zw), length(hucre(p + e.yx).zw) - length(hucre(p - e.yx).zw)) / U;
+    vec3 n = normalize(vec3(-g * 1.6, 1.));
+    z *= clamp(.88 + .55 * (dot(n, normalize(vec3(-.5, .7, 1.))) - .76), .55, 1.15);
+  }
   else if (uKip == 2) {
     float cp = h.y / 1.5 / (U*U);
     float g = min(cp > 0. ? cp / ${CP[1].toFixed(1)} : cp / ${CP[0].toFixed(1)}, 1.);
@@ -440,7 +450,7 @@ export class Akis {
     for (const [k, a] of kip ? [[1, [0, 0.35, 0.14, 0.13][kip]]] : [[hale, 0.12], [1, 0.95]]) {
       gl.uniform1f(p.uKalin, kalin * k);
       gl.uniform1f(p.uAlfa, a);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, (this.tBoy - 1) * (this.uc + YUZEY_UC));
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * PARCA + 2, (this.tBoy - 1) * (this.uc + YUZEY_UC));
     }
 
     gl.disable(gl.BLEND);
