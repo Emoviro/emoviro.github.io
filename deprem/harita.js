@@ -632,15 +632,29 @@ export class Harita {
             }
         }
         for (const [d, t0] of this.halkalar) {
-            const f = (simdi - t0) / 2200;
-            if (f >= 1) { this.halkalar.delete(d); continue; }
+            // 5,5 ve üstü, büyüklüğü kadar uzağa giden üç dalga; küçükler tek halka
+            const buyuk = d.mag >= 5.5;
+            const sure = buyuk ? 3400 : 2200;
+            if (simdi - t0 >= sure) { this.halkalar.delete(d); continue; }
             const [a, b] = this.yeri(d);
-            c.beginPath();
-            c.arc(a, b, yaricap(d.mag) * buyut + 34 * (1 - (1 - f) ** 3), 0, 7);
-            c.globalAlpha = 1 - f;
-            c.lineWidth = 2.5 - 1.5 * f;
+            const r = yaricap(d.mag) * buyut;
+            const uzak = buyuk ? (70 + (d.mag - 5.5) * 80) * (this.w < 560 ? 0.6 : 1) : 34;
             c.strokeStyle = this.renkli ? renk.yeni : renk.ink;
-            c.stroke();
+            for (let i = 0; i < (buyuk ? 3 : 1); i++) {
+                const f = (simdi - t0 - i * 420) / (buyuk ? 2500 : sure);
+                if (f <= 0 || f >= 1) continue;
+                c.beginPath();
+                c.arc(a, b, r + uzak * (1 - (1 - f) ** 2.2), 0, 7);
+                // Dalganın yumuşak gövdesi ve ince ön yüzü
+                if (buyuk) {
+                    c.globalAlpha = 0.2 * (1 - f) ** 1.5;
+                    c.lineWidth = 16;
+                    c.stroke();
+                }
+                c.globalAlpha = (1 - f) * (1 - i * 0.25);
+                c.lineWidth = 2.5 - 1.5 * f;
+                c.stroke();
+            }
             c.globalAlpha = 1;
         }
         if (secili) {
