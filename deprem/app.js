@@ -925,13 +925,15 @@ function kartYaz() {
         if (l.length) ek.append(`En büyük olası artçı ${sayiB.format(l[0].mag)}`);
     } else if (d.ana) {
         ek.append(`${sayiB.format(d.ana.mag)} büyüklüğündeki depremin olası artçısı`);
+        // Telefonda yer dardır: aynı bilgiyi altındaki düğme verir.
+        if (!ana && !derin.acik) ek.classList.add("tekrar");
     }
     const uc = derin.acik;
     const islem = el("div", { className: "islem" },
         ...(!uc && Number.isFinite(d.der) ? [el("button", { type: "button", id: "derinAc", textContent: "Yer altında göster", onclick: () => derinAc(d) })] : []),
         ...(!uc && sarsintiBul(sarsintilar, d) ? [el("button", { type: "button", id: "sarsintiAc", textContent: sarsinti ? "Sarsıntıyı gizle" : "Sarsıntıyı göster", onclick: () => (sarsinti ? (sarsintiKapat(), goster(), adresYaz(false)) : sarsintiAc(d)) })] : []),
         ...(d.artci && !ana ? [el("button", { type: "button", textContent: "Olası artçılarını aç", onclick: () => diziAc(d) })] : []),
-        ...(d.ana && !ana ? [el("button", { type: "button", textContent: "Ana depremi aç", onclick: () => diziAc(d.ana) })] : []));
+        ...(d.ana && !ana ? [el("button", { type: "button", textContent: `Ana depremi aç (${sayiB.format(d.ana.mag)})`, onclick: () => diziAc(d.ana) })] : []));
     const kopya = el("button", { type: "button", id: "paylas", className: "kapat", ariaLabel: "Bağlantıyı kopyala", title: "Bağlantıyı kopyala", onclick: paylas });
     kopya.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1M11.5 8.5a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/></svg>';
     k.replaceChildren(
@@ -953,7 +955,7 @@ function kartYaz() {
 /* ---------- Gezinme: Türkiye, il, deprem ---------- */
 
 const dar = () => innerWidth <= 860;
-const pay = () => (dar() ? { sol: 24, sag: 60, ust: 30, alt: ana ? 100 : 40 } : { sol: ana ? 380 : 60, sag: 80, ust: 70, alt: 80 });
+const pay = () => (dar() ? { sol: 24, sag: 60, ust: 30, alt: 40 } : { sol: ana ? 380 : 60, sag: 80, ust: 70, alt: 80 });
 const temizle = () => {
     derinKapat(true);
     hikaye = null;

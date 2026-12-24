@@ -263,20 +263,30 @@ footer a,#bilgiAc{color:inherit}
   .harita:not(.ucBoyut) :is(#arti,#eksi){display:none}
   #konumum{border-top:0!important}
   .kart{left:10px;right:10px;bottom:10px;width:auto;padding:10px 14px}
-  #kart.dizide dl{display:none}
+  .harita:is(.ucBoyut,.sarsintili) #kart.dizide dl{display:none}
   /* Tek kaynak varsa ölçüm tek satıra sığar, kart haritayı daha az kapatır */
   #kart dl:has(>:only-child){grid-template-columns:1fr}
-  #kart dl>:only-child,#kart dl>:only-child dd{display:flex;align-items:baseline;gap:10px}
+  #kart dl>:only-child,#kart dl>:only-child dd{display:flex;align-items:baseline;gap:5px}
+  #kart dl>:only-child{gap:10px}
   #kart dl>:only-child br{display:none}
   #kart.yukari{top:10px;right:64px}
   #kart dl{margin-top:8px}#kart dd b{font-size:23px}#kart h2{font-size:17px}
   .kart .kapat{top:2px;right:2px;width:44px;min-height:44px}
+  /* Deprem kartı haritanın üstünü örtmez, altına oturur; harita biraz kısalır. */
+  .harita:not(.ucBoyut,.sarsintili):has(#kart:not([hidden])){height:auto;padding-top:min(39svh,100vw)}
+  .harita:not(.ucBoyut,.sarsintili):has(#kart:not([hidden])) #tuval{height:min(39svh,100vw)}
+  .harita:not(.ucBoyut,.sarsintili) #kart{position:relative;inset:auto;width:auto;border-radius:0;padding:10px 16px 8px;box-shadow:none;border-bottom:1px solid var(--line)}
+  .harita:not(.ucBoyut,.sarsintili) #kart .kapat{right:6px}
+  .harita:not(.ucBoyut,.sarsintili) #paylas.kapat{right:50px}
+  .harita:not(.ucBoyut,.sarsintili) #kart dd{white-space:nowrap}
+  .harita:not(.ucBoyut,.sarsintili) #kart dd b{display:inline;margin-right:6px}
+  .tekrar{display:none}
   #anlati h3{margin-top:4px;font-size:17px}#anlati p{min-height:42px}
   .adimlar{margin-top:6px}
   .adimlar button,.yonerge button,#liste .hikayeler button,#liste .yilUst button,#liste #noktaSec{min-height:44px}
   #geri,#sira,#ilAra,.islem button:not(#derinAc),#bilgiAc,#kalabalik,.ic .kutu{min-height:44px}
   #sira{margin-bottom:0}
-  .islem{margin-bottom:-8px}
+  .islem{margin-bottom:-6px}
   footer{padding:10px 16px 24px}
   footer a{display:inline-block;padding:10px 0;margin:-10px 0}
 }
