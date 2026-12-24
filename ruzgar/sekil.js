@@ -19,7 +19,9 @@ function naca(m, p, t, kiris) {
 
 const daire = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
 
-// yol: havanın çarptığı kesit. cam ve teker yalnızca çizimdir: kesit aracın
+const KOYU = "#12161b";
+
+// yol: havanın çarptığı kesit. cam, parca ve teker yalnızca çizimdir: kesit aracın
 // ortasından geçer, orada tekerlek yoktur ve hava altından akar.
 export const SEKILLER = {
   araba: {
@@ -28,6 +30,10 @@ export const SEKILLER = {
     cam: "M-.72 .98C-.46 1.14-.24 1.29.02 1.31L.18 1.31L.18.98ZM.3 1.31C.68 1.3 1 1.17 1.26 1.01L1.2.98L.3.98Z",
     cizgi: "M-.78.96C-.86.7-.84.4-.74.24M.24.98L.22.24M1.2.98C1.16.8 1.02.68.98.5M-2.02.62C-1 .74 1 .76 2.1.72M-.02.82L.14.82M1 .82L1.14.82",
     lamba: [["M-2.13.68C-1.98.76-1.8.8-1.66.82C-1.72.72-1.9.64-2.17.62Z", "#eaf6ff"], ["M2.14.9C2.0.92 1.86.9 1.78.84C1.9.78 2.06.76 2.175.78Z", "#e5342b"]],
+    parca: [
+      ["M-1 .19L.96.19L.94.265L-.98.275Z", KOYU], ["M-2.2.43C-2.1.45-2 .44-1.93.4L-1.9.28L-2.13.31Z", KOYU], ["M2.14.36L1.86.33L1.84.19L1.9.19Z", KOYU],
+      ["M-.68.955C-.7 1.03-.62 1.07-.52 1.06C-.46 1.05-.44 1-.46.955Z", "#aeb7c1", true],
+    ],
     teker: [[-1.36, 0.33, 0.33], [1.32, 0.33, 0.33]],
   },
   spor: {
@@ -36,6 +42,11 @@ export const SEKILLER = {
     cam: "M-.64.84C-.36 1-.1 1.06.1 1.065L.2 1.065L.2.82ZM.3 1.06C.6 1.05.85.97 1.1.9L1.05.82L.3.82Z",
     cizgi: "M-.7.8C-.8.6-.76.4-.62.18M.82.8C.8.6.7.4.62.18M-2 .42C-1 .56 0 .5.6.4M.9.62C1.2.7 1.8.7 2.18.66",
     lamba: [["M-2.08.47C-1.86.55-1.7.6-1.56.62C-1.66.52-1.86.44-2.12.41Z", "#eaf6ff"], ["M2.17.78L1.8.8L1.8.74L2.18.71Z", "#e5342b"]],
+    parca: [
+      ["M-1 .13L1 .13L.98.2L-.98.215Z", KOYU], ["M-2.24.32C-2.1.34-2 .33-1.9.29L-1.88.17L-2.16.19Z", KOYU], ["M2.13.36L1.86.31L1.82.13L1.85.13Z", KOYU],
+      ["M.62.56L.93.6C.98.5.98.42.94.34Z", KOYU],
+      ["M-.6.82C-.62.9-.54.93-.45.92C-.39.91-.37.87-.39.82Z", "#aeb7c1", true],
+    ],
     teker: [[-1.38, 0.34, 0.34], [1.4, 0.34, 0.34]],
   },
   kamyon: {
@@ -44,6 +55,11 @@ export const SEKILLER = {
     cam: "M-2.28 1.13L-2.06 1.72L-1.5 1.72L-1.5 1.13Z",
     cizgi: "M-1.44 1.86L-1.44.5M-2.2 1.02L-1.44 1.02M-.6 2.44L-.6.56M0 2.44L0 .56M.6 2.44L.6.56M1.2 2.44L1.2.56M1.8 2.44L1.8.56M-1.06.7L2.48.7",
     lamba: [["M-2.45.62L-2.28.62L-2.28.78L-2.45.78Z", "#eaf6ff"], ["M2.42.6L2.5.6L2.5.8L2.42.8Z", "#e5342b"]],
+    parca: [
+      ["M-2.45.34L-1.22.34L-1.22.46L-2.45.46Z", KOYU], ["M-2.45.84L-2.33.84L-2.31.98L-2.45.98Z", KOYU], ["M-1.08.34L2.3.34L2.5.5L2.5.56L-1.08.56Z", KOYU],
+      ["M-2.17 1.12L-2.07 1.12L-2 1.46L-2.1 1.46Z", KOYU, true], ["M-1.72 1.06L-1.54 1.06L-1.54 1.09L-1.72 1.09Z", KOYU],
+      ...[-0.9, -0.3, 0.3, 0.9, 1.5, 2.1].map((x) => [`M${x} .62h.09v.045h-.09Z`, "#ff9d2e"]),
+    ],
     teker: [[-1.72, 0.4, 0.4], [1.2, 0.4, 0.4]],
   },
   // Kuvveti ölçülen araba, kamyon yalnızca önünde gider.
@@ -56,8 +72,8 @@ export const SEKILLER = {
 };
 
 {
-  const { yol, cam, cizgi, lamba, teker, kutu } = SEKILLER.araba;
-  Object.assign(SEKILLER.arkasi, { yol, cam, cizgi, lamba, teker, renkKutu: kutu, onde: { sekil: SEKILLER.kamyon, x: -5.9 } });
+  const { yol, cam, cizgi, lamba, parca, teker, kutu } = SEKILLER.araba;
+  Object.assign(SEKILLER.arkasi, { yol, cam, cizgi, lamba, parca, teker, renkKutu: kutu, onde: { sekil: SEKILLER.kamyon, x: -5.9 } });
 }
 
 export const FIRCA = 0.16;
@@ -81,7 +97,6 @@ export const JANT_RENK = "#c9d0d8";
 function teker(ctx, x, y, r) {
   const d = (k, renk) => { ctx.fillStyle = renk; ctx.fill(new Path2D(daire(x, y, r * k))); };
   const halka = (k, kalin, renk) => { ctx.strokeStyle = renk; ctx.lineWidth = r * kalin; ctx.stroke(new Path2D(daire(x, y, r * k))); };
-  d(1.15, "#05070a");
   const lastik = ctx.createRadialGradient(x, y, r * 0.66, x, y, r);
   lastik.addColorStop(0, "#0c0e11"); lastik.addColorStop(0.35, "#262a30"); lastik.addColorStop(0.75, "#17191d"); lastik.addColorStop(1, "#08090b");
   d(1, lastik);
@@ -119,8 +134,8 @@ function ayrintiBoya(ctx, s) {
   ctx.clip(govde);
   // Gövdenin iki ucu ışıktan uzaklaşır.
   if (!s.kure) {
-    const uc = ctx.createLinearGradient(x, 0, x + w, 0);
-    uc.addColorStop(0, "rgb(8 12 18 / .5)"); uc.addColorStop(0.16, "rgb(8 12 18 / 0)"); uc.addColorStop(0.8, "rgb(8 12 18 / 0)"); uc.addColorStop(1, "rgb(8 12 18 / .5)");
+    const kisa = s.kasa ? 0.05 : 0.17, uc = ctx.createLinearGradient(x, 0, x + w, 0);
+    uc.addColorStop(0, "rgb(8 12 18 / .5)"); uc.addColorStop(kisa, "rgb(8 12 18 / 0)"); uc.addColorStop(1 - kisa, "rgb(8 12 18 / 0)"); uc.addColorStop(1, "rgb(8 12 18 / .5)");
     ctx.fillStyle = uc;
     ctx.fillRect(x, s.kutu[1], w, h);
   }
@@ -144,6 +159,15 @@ function ayrintiBoya(ctx, s) {
     ctx.save(); ctx.translate(0.012, -0.012); ctx.strokeStyle = "rgb(255 255 255 / .28)"; ctx.stroke(cizgi); ctx.restore();
     ctx.strokeStyle = "rgb(10 14 19 / .75)"; ctx.stroke(cizgi);
   }
+  for (const [yol, renk, kenar] of s.parca || []) {
+    const p = new Path2D(yol);
+    ctx.fillStyle = renk;
+    ctx.fill(p);
+    if (kenar) { ctx.lineWidth = 0.014; ctx.strokeStyle = "rgb(200 215 230 / .45)"; ctx.stroke(p); }
+  }
+  // Çamurluk boşluğu yalnızca gövdenin içinde görünür.
+  ctx.fillStyle = "#05070a";
+  for (const [tx, ty, r] of s.teker || []) ctx.fill(new Path2D(daire(tx, ty, r * 1.15)));
   // Kenar ışığı: arkadaki duvardan vuran ışık gövdenin üstünü çizer.
   ctx.lineWidth = 0.045;
   ctx.strokeStyle = gecis(ctx, s.kutu[1] + h, s.kutu[1], [0, "rgb(255 255 255 / .95)"], [0.5, "rgb(225 238 255 / .4)"], [1, "rgb(120 150 190 / .12)"]);
@@ -155,6 +179,8 @@ function ayrintiBoya(ctx, s) {
     ctx.fillStyle = r;
     ctx.fill(new Path2D(yol));
     ctx.restore();
+    ctx.lineWidth = 0.012; ctx.strokeStyle = "rgb(10 14 19 / .7)";
+    ctx.stroke(new Path2D(yol));
   }
   for (const t of s.teker || []) teker(ctx, ...t);
 }

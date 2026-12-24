@@ -289,6 +289,12 @@ export class Akis {
       const d = this.#doku(gl.RGBA32F, this.tBoy, uc + YUZEY_UC);
       return { d, t: this.#tampon([d]) };
     });
+    // Tünel boş açılmasın: duman çizgileri baştan düz uzanır, rüzgâr başlayınca şekle göre kıvrılır.
+    const ilk = new Float32Array(this.tBoy * uc * 4);
+    for (let y = 0; y < uc; y++) for (let k = 0; 2 + k * 1.5 < en - 4; k++)
+      ilk.set([2 + k * 1.5, ((y + 0.5) * boy) / uc, 1, 1], (y * this.tBoy + ((this.tBoy - k) % this.tBoy)) * 4);
+    gl.bindTexture(gl.TEXTURE_2D, this.tane[0].d);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.tBoy, uc, gl.RGBA, gl.FLOAT, ilk);
     this.pus = [0, 1].map(() => {
       const d = this.#doku(gl.R16F, en, boy, gl.LINEAR);
       return { d, t: this.#tampon([d]) };
