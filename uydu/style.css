@@ -71,7 +71,8 @@ h2,.baslik{font-size:20px;line-height:1.25;font-weight:600;font-stretch:108%;tex
 
 /* Gökyüzü: ortası tepe noktası, kenarı ufka yakın */
 #gok{display:block;width:100%;max-width:264px;margin:0 auto;overflow:visible}
-#gok .cizgi{fill:none;stroke:var(--line)}#gok .zemin{fill:#080d17;stroke:var(--line)}
+#gok .cizgi{fill:none;stroke:#b9c9e0;stroke-opacity:.2}#gok .zemin{fill:url(#gokRenk);stroke:var(--line)}#gokRenk stop{stop-color:var(--tepe,#070b14)}#gokRenk stop+stop{stop-color:var(--ufuk,#0c1424)}
+#gokGunes{fill:#fff3d6}#gokGunes circle:first-child{opacity:.22}
 #gok text{fill:var(--soft);font-size:13px;text-anchor:middle}
 #gok path[data-t]{fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;opacity:.75}
 #gok{cursor:pointer}

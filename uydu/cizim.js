@@ -38,11 +38,13 @@ c=vec4(mix(vec3(.5,.76,1.),vec3(1.,.6,.32),k2*.75)*exp(-h/.0085)*(.1+.8*d)+vec3(
 };
 const nokta = {
     v: `layout(location=0)in vec3 p;layout(location=1)in vec3 h;layout(location=2)in float tur;
-uniform mat4 u;uniform float dt,boy;uniform vec4 renk[5];uniform vec3 goz;out vec4 r;
+uniform mat4 u;uniform float dt,boy,acilis;uniform vec4 renk[5];uniform vec3 goz,gunes;out vec4 r;
 void main(){float l=dot(p,p);if(l<.5||renk[int(tur)].a==0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=0.;r=vec4(0.);return;}
 vec3 q=p+h*dt-p*(${MU.toExponential(8)}*.5*dt*dt/(l*sqrt(l)));gl_Position=u*vec4(q,1.);
-gl_PointSize=boy*clamp(3.2/distance(goz,q),.62,1.9);r=renk[int(tur)];}`,
-    f: `in vec4 r;out vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=1.-smoothstep(.65,1.,d);if(a<.02)discard;c=vec4(r.rgb,r.a*a);}`
+// Dünya'nın gölgesindekiler sönük, güneş alanlar parlak. Açılışta parçalar sırayla belirir.
+float s=dot(q,gunes),isik=s<0.?smoothstep(.97,1.03,length(q-gunes*s)):1.,sira=fract(float(gl_VertexID)*.618034),a=smoothstep(sira*.7,sira*.7+.3,acilis);
+gl_PointSize=boy*1.5*clamp(3.2/distance(goz,q),.6,2.1)*mix(.82,1.,isik)*(.75+.5*fract(float(gl_VertexID)*.7548777));r=renk[int(tur)];r=vec4(r.rgb*mix(.5,1.,isik),r.a*a*mix(.75,1.,isik));}`,
+    f: `in vec4 r;out vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;float o=1.-smoothstep(.42,.62,d),a=o+(1.-o)*.28*pow(max(1.-d,0.),1.5)*3.;if(a<.02)discard;c=vec4(r.rgb+vec3(.35)*o*(1.-smoothstep(0.,.4,d))*r.a,r.a*min(a,1.));}`
 };
 // Yörünge: her parça ekranda sabit kalınlıkta bir şerit. Uydunun hemen ardı parlak, geriye doğru söner.
 const cizgi = {
@@ -258,6 +260,7 @@ export class Sahne {
     turler(tur, sira = tur) {
         const gl = this.gl;
         this.n = tur.length; this.tur = tur; this.sira = sira;
+        this.noktaBas = performance.now();
         gl.bindVertexArray(this.vNokta);
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bTur);
         gl.bufferData(gl.ARRAY_BUFFER, sira, gl.STATIC_DRAW);
@@ -373,6 +376,8 @@ export class Sahne {
             gl.uniform1f(u.dt, (t - this.t) / 1e3);
             gl.uniform1f(u.boy, (this.sira === this.tur ? 3.6 : 5) * this.oran);
             gl.uniform4fv(u.renk, noktalar);
+            gl.uniform3fv(u.gunes, g);
+            gl.uniform1f(u.acilis, Math.min(1, (performance.now() - this.noktaBas) / 900));
             gl.uniform3fv(u.goz, this.goz);
             gl.drawArrays(gl.POINTS, 0, this.n);
         }

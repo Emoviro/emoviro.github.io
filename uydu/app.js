@@ -110,7 +110,7 @@ function kare(g) {
     onceki = g;
     const t = simdi();
     if (kat && g - sonIstek > (hiz === 1 ? 2000 : 50)) iste();
-    let akici = (hazir && kamera(dt)) || !!binek || hiz > 1 || parmak.size > 0 || sahne.beliren || sahne.karoBeliren;
+    let akici = (hazir && kamera(dt)) || !!binek || hiz > 1 || parmak.size > 0 || sahne.beliren || sahne.karoBeliren || g - sahne.noktaBas < 900;
     const y = kayma();
     requestAnimationFrame(kare);
     if (kay && Math.abs(kay[0] - y[0]) + Math.abs(kay[1] - y[1]) > 0.002) akici = true;
@@ -459,6 +459,14 @@ function ustYaz(t, yeni) {
     document.querySelectorAll("#gok path[data-t]").forEach((d, t) => {
         d.setAttribute("d", gokte.filter(([k]) => kat.tur[k] === 3 - t && !ilk.has(k)).map(([, x, y]) => `M${x.toFixed(1)} ${y.toFixed(1)}h0`).join(""));
     });
+    // Zemin, o anda oradaki gerçek gökyüzü gibi: gece, alacakaranlık ya da gündüz. Güneş ufkun üstündeyse yeri de görünür.
+    const gn = gunes(t).map((x) => x * 1.5e8), gy = g.yuk(...gn), z = $("#gok"), kar = (a, b, o) => a.map((x, i) => Math.round(x + (b[i] - x) * o));
+    const gun = Math.max(0, Math.min(1, (gy + 6) / 16)), alaca = Math.max(0, 1 - Math.abs(gy + 4) / 12);
+    z.style.setProperty("--tepe", `rgb(${kar([7, 11, 20], [22, 62, 112], gun)})`);
+    z.style.setProperty("--ufuk", `rgb(${kar(kar([12, 20, 36], [48, 98, 152], gun), [104, 66, 66], alaca * 0.7)})`);
+    const gr = (90 - gy) / (90 - UST_ACI) * 100, ga = g.yon(...gn) * RAD;
+    $("#gokGunes").toggleAttribute("hidden", gr > 100);
+    $("#gokGunes").setAttribute("transform", `translate(${gr * Math.sin(ga)} ${-gr * Math.cos(ga)})`);
     $("#gokNokta").replaceChildren(...gokte.filter(([k]) => ilk.has(k)).map(([k, x, y]) => {
         const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         c.setAttribute("cx", x); c.setAttribute("cy", y); c.setAttribute("r", 4);
