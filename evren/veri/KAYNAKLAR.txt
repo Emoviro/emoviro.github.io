@@ -48,3 +48,4 @@ Satürn'ün halkaları (saturn-halka; halka-yap.py): NASA/JPL/Space Science Inst
   https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia11/pia11142/PIA11142.jpg
   Bilinen halka kenarlarına oturtuldu; saydamlık parlaklıktan kestirildi.
 Küçük Macellan Bulutu'nun uzaklığı: Graczyk ve ark. 2020, ApJ 904, 13. Katalogdaki 2,15 Mpc yanlıştı.
+Galaksi ağının renkleri: yogunluk-yap.py, altıncı komşuya uzaklıktan. veri-yap.py'den sonra çalıştırılır.

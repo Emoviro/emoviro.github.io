@@ -42,7 +42,7 @@ export async function cizimKur(tuval) {
   // Nokta kümeleri: [yer, boyut, tür, düzgelenmiş mi, bayt kayması]; tamsayı alan için son değer true
   const BICIM = {
     yildiz: [8, [0, 2, gl.SHORT, true, 0], [1, 1, gl.UNSIGNED_SHORT, false, 4], [2, 2, gl.UNSIGNED_BYTE, false, 6]],
-    galaksi: [20, [0, 3, gl.FLOAT, false, 0], [1, 3, gl.BYTE, true, 12], [2, 1, gl.UNSIGNED_BYTE, false, 15], [3, 1, gl.UNSIGNED_SHORT, false, 16], [4, 1, gl.UNSIGNED_BYTE, false, 18]],
+    galaksi: [20, [0, 3, gl.FLOAT, false, 0], [1, 3, gl.BYTE, true, 12], [2, 1, gl.UNSIGNED_BYTE, false, 15], [3, 1, gl.UNSIGNED_SHORT, false, 16], [4, 2, gl.UNSIGNED_BYTE, false, 18]],
     ag: [8, [0, 4, gl.SHORT, false, 0, true]],
     kume: [12, [0, 3, gl.FLOAT, false, 0]],
     kol: [12, [0, 3, gl.FLOAT, false, 0]],
@@ -259,7 +259,7 @@ export async function cizimKur(tuval) {
       gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / MPC));
       gl.uniform1f(u("uD"), D / MPC);
       const n = kumeler.ag.reduce((t, q) => t + q.n, 0);
-      gl.uniform1f(u("uAgirlik"), agA * 0.032 * (1 - 0.86 * yumusak(lg, 25.3, 26.3)) * (1 - 0.955 * yumusak(lg, 26, 26.9)) * (1e6 / n) ** 0.7 * 2.4);
+      gl.uniform1f(u("uAgirlik"), agA * 0.032 * (1 - 0.86 * yumusak(lg, 25.3, 26.3)) * (1 - 0.76 * yumusak(lg, 26, 26.9)) * (1e6 / n) ** 0.7 * 2.4);
       topluCiz("ag");
     }
 
@@ -270,6 +270,7 @@ export async function cizimKur(tuval) {
       // Galaksilere yakından bakarken de komşular görünür kalsın
       gl.uniform1f(u("uD"), sinirla(k.d / MPC, 1.5, 900));
       gl.uniform1f(u("uBuyut"), buyut);
+      gl.uniform1f(u("uAg"), yumusak(zl, 24.2, 24.9));
       gl.uniform1f(u("uAgirlik"), (1 + buyut * 0.1) * galA * (1 - 0.93 * yumusak(lg, 24.2, 25.2)));
       const gizli = new Float32Array(64);
       gorunen.filter((q) => q.tip === undefined).flatMap((q) => q.ayni.map((y) => [...carp(y, 1 / MPC), q.gor])).slice(0, 16).forEach((q, i) => gizli.set(q, i * 4));

@@ -76,15 +76,24 @@ void main() {
 
 /* ---------- Yakın galaksiler: gerçek yer, boy, eğim ve tür ---------- */
 
+// Renk, çevredeki galaksi kalabalığı: boşlukta mavi, iplikte pembe, kümede sarı
+const KALABALIK = `
+vec3 kalabalik(float k) {
+  vec3 c = mix(vec3(.10, .22, .75), vec3(.42, .30, .95), smoothstep(.1, .4, k));
+  c = mix(c, vec3(1., .42, .55), smoothstep(.35, .62, k));
+  return mix(c, vec3(1., .80, .45), smoothstep(.58, .9, k)) * (.8 + 5. * k * k);
+}`;
+
 export const GALAKSI = [`${BAS}
 layout(location=0) in vec3 aYer;    // Mpc
 layout(location=1) in vec3 aDik;
 layout(location=2) in float aTip;
 layout(location=3) in float aCap;   // kpc x 200
-layout(location=4) in float aM;
+layout(location=4) in vec2 aEk;     // saltık parlaklık, kalabalık
 ${KAMERA}
+${KALABALIK}
 uniform vec3 uKonum;
-uniform float uD, uAgirlik, uBuyut;
+uniform float uD, uAgirlik, uBuyut, uAg;
 uniform vec4 uGizli[16];   // fotoğrafı çizilen galaksiler: yer, ne kadar gizleneceği
 flat out vec3 vDik;
 flat out float vTip, vBoy, vTohum;
@@ -93,7 +102,7 @@ void main() {
   vec3 v = aYer - uKonum;
   float d = max(length(v), 1e-5);
   float px = aCap / 200. * 1e-3 / d / uAci.y * uH * .5 * uBuyut;
-  float M = aM / 16. + 8., L = exp2((M - 20.) * 1.1);
+  float aM = aEk.x, M = aM / 16. + 8., L = exp2((M - 20.) * 1.1);
   gl_Position = izdusum(v);
   vBoy = max(px * 1.3, (2. + 1.2 * min(uD / d, 1.5)) * uOlcek);
   gl_PointSize = min(vBoy, 1400.);
@@ -104,6 +113,7 @@ void main() {
   vTip = M < 14. ? 1. : aTip;
   vTohum = fract(sin(dot(aYer.xy, vec2(12.99, 78.23))) * 43758.5);
   vec3 c = aTip == 1. ? vec3(1., .8, .58) : aTip == 2. ? vec3(.68, .8, 1.) : vec3(.86, .88, 1.);
+  c = mix(c, kalabalik(aEk.y / 255.) * 1.3, uAg);
   float nokta = clamp(pow(L, .4) * 1.5 * pow(uD / d, 1.5), 0., 3.);
   float yuzey = .75 * clamp(.5 + L * .5, .5, 1.3) * min(1., pow(uD / d, 1.) * 2.);
   yuzey *= clamp(pow(exp2((M - 18.) * 1.33) / pow(aCap / 200. / 12., 2.), .3), .03, 1.);
@@ -150,8 +160,9 @@ void main() {
 /* ---------- DESI galaksileri: evrenin ağı ---------- */
 
 export const AG = [`${BAS}
-layout(location=0) in ivec4 aYer;   // 0,25 Mpc; w: tür
+layout(location=0) in ivec4 aYer;   // 0,25 Mpc; w: tür + 4 x kalabalık
 ${KAMERA}
+${KALABALIK}
 uniform vec3 uKonum;
 uniform float uD, uAgirlik;
 out vec3 vRenk;
@@ -159,16 +170,22 @@ void main() {
   vec3 v = vec3(aYer.xyz) * .25 - uKonum;
   float d = max(length(v), 1.);
   gl_Position = izdusum(v);
+  float k = float(aYer.w >> 2) / 255.;
   float b = min(pow(uD / d, 2.2), 6.) * uAgirlik;
   gl_PointSize = clamp(1.1 + .7 * uD / d, 1.2, 2.6) * uOlcek * 1.25;
-  // Gerçek tür renkleri: parlak yakın galaksi, kırmızı dev, yıldız doğuran mavi, kuasar
-  vRenk = b * (aYer.w == 0 ? vec3(.9, .86, .8) : aYer.w == 1 ? vec3(1., .6, .34) : aYer.w == 2 ? vec3(.42, .68, 1.) : vec3(.78, .62, 1.));
+  vRenk = b * kalabalik(k);
+  // Altıda biri, kalabalık yerde ipliğin yaygın parıltısını taşır
+  if (gl_VertexID % 6 == 0 && k > .4) {
+    float s = min(6. / d / uAci.y * uH, 20. * uOlcek);
+    if (s > gl_PointSize) { gl_PointSize = s; vRenk *= .17 * smoothstep(.25, .8, d / uD); }
+  }
 }`, `${BAS}
 in vec3 vRenk;
 out vec4 o;
 void main() {
   vec2 p = gl_PointCoord * 2. - 1.;
-  o = vec4(vRenk * exp(-dot(p, p) * 2.4), 0.);
+  float r = dot(p, p);
+  o = vec4(vRenk * exp(-r * 2.8) * smoothstep(1., .7, r), 0.);
 }`];
 
 /* ---------- Arka plan: içeriden Samanyolu, en dışta Büyük Patlama'dan kalan ışık ---------- */
@@ -202,11 +219,11 @@ void main() {
     float b = dot(uKonum, d), h = b * b - dot(uKonum, uKonum) + YARICAP * YARICAP;
     if (h > 0.) {
       float s = sqrt(h), t1 = -b + s, t0 = -b - s;
-      if (t1 > 0.) c += kmb((uKonum + d * t1) / YARICAP) * .11 * uDis;
+      if (t1 > 0.) c += kmb((uKonum + d * t1) / YARICAP) * .05 * uDis;
       if (t0 > 0.) {
         // Ön yüz saydam; kenara doğru yoğunlaşır
         float kenar = 1. - s / YARICAP;
-        c += kmb((uKonum + d * t0) / YARICAP) * (.04 + .75 * pow(kenar, 2.5)) * uDis;
+        c += kmb((uKonum + d * t0) / YARICAP) * (.012 + .75 * pow(kenar, 2.2)) * uDis;
       }
     }
   }
