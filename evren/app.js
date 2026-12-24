@@ -329,7 +329,9 @@ function dongu(z) {
   }
   // Fotoğraf, cisme yaklaşırken ya da oraya giderken iner
   for (const c of cisimler) if (c.foto && (c === odak || (c.foto.tip === undefined && kam.L > 22 && kam.L < 24.6) || boy(topla(c.yer(t), k.yer, -1)) < c.foto.r * 60)) bir(c.foto.doku, () => resim(c.foto.doku, `doku/${c.foto.doku}.webp`));
-  cizim.ciz(k, { ...gunesSistemi(k, t), fotolar: cisimler.filter((c) => c.foto).map((c) => ({ yer: c.yer(t), ...c.foto })), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
+  // Ülker'in yanında arka yıldızlar kısılır, kümenin parlakları öne çıkar
+  const ulker = cisimler.find((c) => c.id === "M45"), ulkerUz = Math.log10(boy(topla(ulker.yer(t), k.yer, -1)));
+  cizim.ciz(k, { ...gunesSistemi(k, t), kisik: 2.4 * (1 - yumusak(ulkerUz, 17.6, 18.5)), kure: cisimler.find((c) => c.id === "NGC5139")?.yer(t), fotolar: cisimler.filter((c) => c.foto).map((c) => ({ yer: c.yer(t), ...c.foto })), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
   etiketYaz(k, t);
   durumYaz(k);
 }

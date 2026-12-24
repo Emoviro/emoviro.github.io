@@ -25,6 +25,8 @@ const FOTOLAR = {
   M87: { doku: "m87", yari: 1.41, oran: 1, yukari: 0, bicim: [0.3, 1, 0, 1] },
   NGC1275: { doku: "n1275", yari: 1.44, oran: 1, yukari: 0, bicim: [0.3, 1, 0, 1], ayar: 1.5 },
   NGC5128: { doku: "cena", yari: 6, oran: 1, yukari: 0, bicim: [0.3, 1, 0, 1] },
+  // Ölçek, yön ve merkez altı parlak yıldızın yerinden
+  M45: { doku: "m45", yari: 41, oran: 0.7207, yukari: -0.55, tip: 3, merkez: [-0.0489, -0.0553] },
   M42: { doku: "m42", yari: 15, oran: 1, yukari: 0, tip: 0, merkez: [-0.125, 0.175] },
   M1: { doku: "m1", yari: 3.2, oran: 1, yukari: 0, tip: 1, merkez: [0.12, 0] },
   NGC3372: { doku: "karina", yari: 12.5, oran: 0.484, yukari: 0, tip: 2 },
@@ -69,9 +71,9 @@ export function cisimleriKur(veri) {
     return { id: `hip${hip}`, ad: isim, tur: "Yıldız", boy: r * 6.957e8, renk, kabarti, gor: [8, onem > 7 ? 18.9 : 18.3], onem, yazi, grup: "Yıldızlar", yer: () => p };
   };
   // r: yarıçap, ışık yılı. Fotoğrafı olanda ölçü fotoğraftan gelir.
-  const b = (kod, isim, tur, yazi, r, gor = [18.6, 20.6]) => {
+  const b = (kod, isim, tur, yazi, r, gor = [18.6, 20.6], uzak = 2.1) => {
     const p = carp(ad.kume[kod], KPC), foto = fotoKur(kod, p), R = foto?.r ?? r * IY;
-    return { id: kod, ad: isim, tur, boy: 0, enYakin: Math.log10(R * (foto ? 1.15 : 1)), L: Math.log10(R * (foto ? 2.1 : 8)), gor, onem: 4, yazi, grup: "Samanyolu", yer: () => p, foto };
+    return { id: kod, ad: isim, tur, boy: 0, enYakin: Math.log10(R * (foto ? 1.15 : 1)), L: Math.log10(R * uzak), gor, onem: 4, yazi, grup: "Samanyolu", yer: () => p, foto };
   };
   const ga = (kod, isim, yazi, L, gor, onem = 5, ek = {}) => {
     const p = galaksiKonumu(galaksi, ad.galaksi[kod]), foto = fotoKur(kod, p, galaksi);
@@ -108,13 +110,13 @@ export function cisimleriKur(veri) {
     y(80763, "Antares", "Kızıl üstdev. Çapı Güneş'in yaklaşık 700 katı.", 6, 680, KIZIL, 1),
     y(30438, "Canopus", "Sirius'tan sonra gökyüzünün en parlak yıldızı.", 5, 72, BEYAZ, 0.3),
 
-    b("M45", "Ülker", "Açık küme", "Yaklaşık 100 milyon yaşında, binden fazla yıldız.", 12, [17.6, 19.4]),
+    b("M45", "Ülker", "Açık küme", "Yaklaşık 100 milyon yaşında, binden fazla yıldız. Mavi ışık, içinden geçtikleri toz bulutundan yansıyor.", 0, [17.2, 19.4]),
     b("M42", "Orion Bulutsusu", "Bulutsu", "Büyük yıldız doğum bölgelerinin en yakını. Görünen bölüm 12 ışık yılı genişliğinde.", 0, [17.4, 20]),
     b("M1", "Yengeç Bulutsusu", "Süpernova kalıntısı", "1054'te görülen süpernovadan kaldı. Saniyede yaklaşık 1500 km hızla genişliyor.", 0, [17.2, 20.6]),
     sabit("atarca", carp(ad.kume.M1, KPC), { ad: "Yengeç Atarcası", tur: "Nötron yıldızı", grup: "Samanyolu", L: 6.9, enYakin: 6.9, gor: [7, 16.6], onem: 6,
       sayfa: "notron", kara: "Yengeç Atarcası", yazi: "1054'te patlayan yıldızın çöken çekirdeği. Güneş'ten ağır, çapı yaklaşık 24 kilometre." }),
     b("NGC3372", "Karina Bulutsusu", "Bulutsu", "Eta Carinae yıldızını barındırır. Orion Bulutsusu'nun yaklaşık on katı genişlikte; görünen bölüm ortadaki 53 ışık yılı.", 0, [18, 20.6]),
-    b("NGC5139", "Omega Centauri", "Küresel küme", "Samanyolu'nun en büyük küresel kümesi, yaklaşık 10 milyon yıldız.", 200, [19.2, 21]),
+    b("NGC5139", "Omega Centauri", "Küresel küme", "Samanyolu'nun en büyük küresel kümesi, yaklaşık 10 milyon yıldız.", 200, [19.2, 21], 2.3),
     sabit("sgra", [8.178 * KPC, 0, -0.02 * KPC], { ad: "Sagittarius A*", tur: "Kara delik", grup: "Samanyolu", L: Math.log10(58 * G), enYakin: Math.log10(58 * G), gor: [11, 21.2], onem: 9,
       kara: "Sagittarius A*", yazi: "Samanyolu'nun merkezinde. Kütlesi Güneş'in 4,3 milyon katı. Diski gerçekte sönük, burada parlak çizildi." }),
 

@@ -1,6 +1,6 @@
 """Galaksi ve bulutsu fotoğraflarını haritanın dokularına çevirir: python3 -I evren/foto-yap.py <klasör>
 
-Klasörde lmc, smc, m31, m33, m51, m81, m104, m87, n1275, cena, m42, m1 ve karina adlı fotoğraflar beklenir
+Klasörde m45, lmc, smc, m31, m33, m51, m81, m104, m87, n1275, cena, m42, m1 ve karina adlı fotoğraflar beklenir
 (indirme adresleri veri/KAYNAKLAR.txt içinde).
 Işık golge.js içinde Güneş'ten bakış doğrultusunda galaksinin diskine ve topağına dağıtılır.
 """
@@ -111,7 +111,43 @@ def smc():
     yaz("smc", c * np.maximum(govde, kanat)[..., None] * 0.8, 82)
 
 
+def ulker():
+    """Yıldızlar silinir, haritada ayrıca çizilir. Plakada parlak yıldızların çevresinde oluşan yansıma halkaları
+    çepeçevre ortalamayla çıkarılır; bulutsunun yıldıza yakın parıltısı yumuşak olarak geri eklenir."""
+    en = 2048
+    t = np.maximum(oku("m45", en) - np.array([0.008, 0.009, 0.010], "f4"), 0)
+    h = t.shape[0]
+    t = yildizsiz(yildizsiz(t, 7, 0.35), 14, 0.5)
+    y, x = np.mgrid[0:h, 0:en].astype("f4")
+    for X, Y in [(1928, 1920), (556, 2090), (4048, 1910), (3282, 996), (2862, 2492), (3786, 644)]:
+        r = np.hypot(x - X * en / 4877, y - Y * en / 4877)
+        R, n = 158, np.minimum(r, 175).astype(int)
+        for k in range(3):
+            P = np.array([np.percentile(t[..., k][n == i], 35) for i in range(175)])
+            taban = P[162:174].mean()
+            fazla = np.maximum(P - taban, 0)
+            g = fazla[45:70].mean() * 1.5
+            t[..., k] += np.where(r < R, g * np.exp(-r / 48) * yum(r, R, 90) - np.interp(r, np.arange(175), fazla), 0)
+    # Kırınım çizgileri ve yıldızların kendisi komşu gökyüzüyle doldurulur
+    for X, Y, c, cizgi in [(1928, 1920, 24, 240), (556, 2090, 24, 150), (4048, 1910, 22, 200), (3282, 996, 24, 200), (2862, 2492, 20, 200), (3786, 644, 20, 90),
+                           (540, 1792, 20, 0), (4110, 1282, 18, 0), (3220, 328, 20, 0), (3106, 422, 16, 0), (3440, 1112, 16, 0), (2038, 1885, 14, 0), (2058, 1805, 14, 0)]:
+        dx, dy = x - X * en / 4877, y - Y * en / 4877
+        q = np.hypot(dx, dy)
+        for a, b, e in ((dx, dy, 1), (dy, dx, 0)):
+            w = yum(np.abs(a), 7, 4) * yum(np.abs(b), cizgi + 1, cizgi * 0.8) if cizgi else 0 * a
+            w = np.nan_to_num(w)[..., None]
+            t = t * (1 - w) + (np.roll(t, 10, e) + np.roll(t, -10, e)) / 2 * w
+        w = yum(q, c * 1.7, c)[..., None]
+        ort = t[(q > c * 1.3) & (q < c * 2)]
+        t = t * (1 - w) + np.percentile(ort, 50, axis=0) * (1 + 0.25 * yum(q, c, 0))[..., None] * w
+    t = np.maximum(t, 0)
+    t = nd.gaussian_filter(t, (1.2, 1.2, 0))
+    X, Y = np.abs(x / en * 2 - 1), np.abs(y / h * 2 - 1)
+    yaz("m45", t * (yum(X, 1, 0.65) * yum(Y, 1, 0.55))[..., None], 84)
+
+
 IS = {
+    "m45": ulker,
     "smc": smc,
     "lmc": lmc,
     "m31": lambda: foto("m31", 6000, 3072, 0.4155, 0.66, 0.56, 0.25, kenar=0.012, bos=True, sil=(-0.262, 0.167, 0.05), q=88),

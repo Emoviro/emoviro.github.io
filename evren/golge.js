@@ -21,6 +21,7 @@ layout(location=2) in vec2 aIsik;  // kadir, renk
 ${KAMERA}
 uniform vec3 uKonum;    // kamera, parsek
 uniform float uSinir, uAgirlik;
+uniform vec4 uUlker;    // Güneş'ten Ülker'in yönü; w: parlak üyelerini BULUTSU çiziyorsa 1
 out vec3 vRenk;
 out float vYari;
 void main() {
@@ -31,6 +32,7 @@ void main() {
   float d = max(length(v), 1e-6);
   float m = aIsik.x / 20. - 2. + 5. * log2(d / D) / 3.32192809;
   float L = exp2((uSinir - m) * 1.05);
+  if (uUlker.w > 0. && dot(normalize(u), uUlker.xyz) > .99965 && D > 90. && D < 190. && aIsik.x / 20. - 2. < 5.9) L *= 1. - uUlker.w;
   float r = sqrt(max(log2(1. + L * 1.5), 0.));
   vYari = clamp(.72 + r * .34, .72, 3.6) * uOlcek;
   vRenk = vec3(0.);
@@ -73,6 +75,27 @@ void main() {
   vec2 p = (gl_PointCoord - .5) * 4.;
   o = vec4(vRenk * exp(-dot(p, p) * 2.), 0.);
 }`];
+
+/* ---------- Omega Centauri ve Ülker'in parlakları. Omega Centauri'nin boyu ve yoğunluk dağılımı ölçülmüş, tek tek yıldızları temsilî ---------- */
+
+export const KURE = [`${BAS}
+layout(location=0) in vec3 aYer;    // parsek, kümenin merkezine göre
+layout(location=1) in vec4 aIsik;   // renk, parlaklık
+${KAMERA}
+uniform vec3 uKonum;
+uniform float uAgirlik, uBoy;   // uBoy: Ülker'in parlakları yaklaşınca büyür
+out vec3 vRenk;
+out float vYari;
+void main() {
+  vec3 v = aYer - uKonum;
+  float d = max(length(v), 1e-3);
+  float L = exp2(aIsik.w * 10. - 6.) * pow(140. / d, 1.6);
+  vYari = clamp(.62 + .36 * sqrt(max(log2(1. + L * 1.5), 0.)), .62, 3.4) * uOlcek * (1. + uBoy * pow(aIsik.w * 2.3, 2.));
+  gl_PointSize = vYari * 5.;
+  gl_Position = izdusum(v);
+  vRenk = aIsik.rgb * aIsik.rgb * min(L, 12.) * uAgirlik;
+  if (L * uAgirlik < .004) gl_Position = vec4(2., 2., 2., 1.);
+}`, YILDIZ[1]];
 
 /* ---------- Yakın galaksiler: gerçek yer, boy, eğim ve tür ---------- */
 
@@ -312,7 +335,7 @@ uniform vec2 uAci, uBoyut, uKayma;
 uniform vec3 uKonum;       // kamera, bulutsunun merkezine göre, yarıçap biriminde
 uniform sampler3D uGurultu;
 uniform float uAgirlik, uKare, uYildiz;   // uYildiz: bir ekran pikselinin buradaki boyu
-uniform int uAdim, uTip;   // 0 Orion, 1 Yengeç, 2 Karina
+uniform int uAdim, uTip;   // 0 Orion, 1 Yengeç, 2 Karina, 3 Ülker
 out vec4 o;
 uniform sampler2D uFoto;
 uniform mat3 uGok;         // fotoğrafın sağı, yukarısı ve Güneş'ten uzağa bakan yön
@@ -349,6 +372,11 @@ vec3 gaz(vec3 p, float yan) {   // yan: 0 fotoğrafın yönünden, 1 yandan bak�
     vec3 ic = yay * vec3(.35, .55, .75) * .8;
     return (max(r - ic, 0.) * lif + min(ic, r + .1) * can(z, max(zk * .55, .08))) * kenar;
   }
+  if (uTip == 3) {
+    // İnce toz tülü: ışığı yansıtır, yıldızların çevresinde birkaç katmana dağılır
+    float zt = .35 * a + .2 * b;
+    return (r * .75 * can(z - zt, .1 + .06 * yan) + yay * .25 * can(z - zt * .5, .3)) * kenar;
+  }
   // Işıyan gaz, arkadaki soğuk bulutun içbükey yüzünde
   float l5 = sqrt(parlaklik(uv, 6.)), l3 = sqrt(parlaklik(uv, 4.));
   float z0 = (uTip == 0 ? .3 - .55 * l5 : .1 - .35 * l5) - .28 * (l3 - l5) + .5 * a + .22 * b - .25 * dot(q.xy, q.xy);
@@ -366,7 +394,7 @@ void main() {
   float dt = (t1 - t0) / float(uAdim), piksel = 2. * uAci.y / uBoyut.y;
   // Bulutsuyu aydınlatan genç yıldızlar ya da ortadaki atarca
   vec3 yildiz = vec3(0.);
-  for (int j = 0; j < (uTip == 1 ? 1 : 9); j++) {
+  if (uTip != 3) for (int j = 0; j < (uTip == 1 ? 1 : 9); j++) {
     float n = float(j);
     vec3 y = uTip == 1 ? vec3(0.) : (fract(sin(vec3(n * 12.99 + 1., n * 78.23 + 2., n * 37.72 + 3.)) * 43758.5) - .5) * (j < 4 ? .05 : .5);
     vec3 k = y - uKonum;
@@ -376,7 +404,8 @@ void main() {
   vec3 renk = vec3(0.);
   float yan = smoothstep(.3, .8, sqrt(max(1. - pow(dot(normalize(uKonum), uGok[2]), 2.), 0.)));
   for (int i = 0; i < uAdim; i++) renk += gaz(uKonum + d * (t0 + (float(i) + gren) * dt), yan) * dt;
-  renk *= uTip == 1 ? 1.15 : 1.9;
+  renk *= uTip == 1 ? 1.15 : uTip == 3 ? 1.15 : 1.9;
+  if (uTip == 3) renk = mix(renk, vec3(dot(renk, vec3(.33))), .22);
   // Gaz arkadaki yıldızları kısmen örter
   float ort = min(.85, max(renk.r, max(renk.g, renk.b)) * 1.2);
   o = vec4((renk + yildiz) * uAgirlik, ort * uAgirlik);

@@ -1,6 +1,6 @@
 // Evren haritasının çizimi. Katmanlar uzaktan yakına doğru üst üste gelir;
 // her katmanın ne zaman göründüğünü kameranın uzaklığı belirler.
-import { YILDIZ, NOKTA, GALAKSI, AG, FON, SAMANYOLU, BULUTSU, FOTO, CISIM, CIZGI } from "./golge.js";
+import { YILDIZ, NOKTA, KURE, GALAKSI, AG, FON, SAMANYOLU, BULUTSU, FOTO, CISIM, CIZGI } from "./golge.js";
 import { GURULTU } from "../ortak/golge.js";
 import { glAc, programlar, doku, gurultuYap, hdrHatti, biriktirici, kayma } from "../ortak/gl.js";
 import { AB, PC, KPC, MPC, topla, carp, nokta, capraz, boy, birim, yumusak, sinirla, tutulumdan, gezegen } from "./konum.js";
@@ -11,7 +11,7 @@ const TUTULUM = [tutulumdan([1, 0, 0]), tutulumdan([0, 1, 0]), tutulumdan([0, 0,
 export async function cizimKur(tuval) {
   const gl = glAc(tuval);
   const P = await programlar(gl, {
-    gurultu: GURULTU, yildiz: YILDIZ, nokta: NOKTA, galaksi: GALAKSI, ag: AG, fon: FON, samanyolu: SAMANYOLU, bulutsu: BULUTSU, foto: FOTO, cisim: CISIM, cizgi: CIZGI,
+    gurultu: GURULTU, yildiz: YILDIZ, nokta: NOKTA, kure: KURE, galaksi: GALAKSI, ag: AG, fon: FON, samanyolu: SAMANYOLU, bulutsu: BULUTSU, foto: FOTO, cisim: CISIM, cizgi: CIZGI,
   });
   const bos = gl.createVertexArray();
   gl.bindVertexArray(bos);
@@ -47,6 +47,8 @@ export async function cizimKur(tuval) {
     ag: [8, [0, 4, gl.SHORT, false, 0, true]],
     kume: [12, [0, 3, gl.FLOAT, false, 0]],
     kol: [12, [0, 3, gl.FLOAT, false, 0]],
+    ulker: [16, [0, 3, gl.FLOAT, false, 0], [1, 4, gl.UNSIGNED_BYTE, true, 12]],
+    kure: [16, [0, 3, gl.FLOAT, false, 0], [1, 4, gl.UNSIGNED_BYTE, true, 12]],
     kusak: [12, [0, 3, gl.FLOAT, false, 0]],
     kuiper: [12, [0, 3, gl.FLOAT, false, 0]],
     disk: [12, [0, 3, gl.FLOAT, false, 0]],
@@ -116,7 +118,37 @@ export async function cizimKur(tuval) {
     }
     return v;
   }
-  const kumeler = { kusak: [], kuiper: [], yildiz: [], galaksi: [], ag: [], kume: [], kol: [], disk: [] };
+  // Küresel küme: çekirdeği sıkışık, 75 parsekte biten, hafif basık yıldız topu. Renkler yaşlı bir kümenin yıldız türlerinden.
+  function kureYildizlari(n) {
+    let t = 23;
+    const r = () => (t = (t * 48271) % 2147483647) / 2147483647, A = 4.6, S = 75, N = 1024, birikim = new Float64Array(N);
+    for (let i = 1; i < N; i++) { const R = S * (i / N) ** 2; birikim[i] = birikim[i - 1] + (R * R * (2 * S * i) / (N * N)) / (1 + (R / A) ** 2) ** 1.9 * (1 - R / S); }
+    const v = new ArrayBuffer(n * 16), f = new Float32Array(v), b = new Uint8Array(v);
+    for (let i = 0; i < n; i++) {
+      const a = r() * birikim[N - 1];
+      let s = 1, e = N - 1;
+      while (s < e) { const o = (s + e) >> 1; if (birikim[o] < a) s = o + 1; else e = o; }
+      const R = S * ((s - r()) / N) ** 2, z = 2 * r() - 1, q = Math.sqrt(1 - z * z), h = 2 * Math.PI * r(), c = r();
+      f.set([R * q * Math.cos(h), R * q * Math.sin(h), R * z * 0.83], i * 4);
+      // Parlaklık 2 tabanında: sönük anakol, altdevler, kırmızı devler, mavi yatay kol yıldızları
+      const [renk, p] = c < 0.83 ? [[255, 238, 214], -5.8 + 3 * r() ** 2] : c < 0.93 ? [[255, 222, 180], -2.4 + 1.6 * r()] : c < 0.965 ? [[255, 186 - 40 * r(), 112], -0.6 + 3.8 * r() ** 2.2] : [[172, 205, 255], -0.4 + 0.9 * r()];
+      b.set([...renk, ((p + 6) / 10) * 255], i * 16 + 12);
+    }
+    return v;
+  }
+  // Ülker'in parlak yıldızları: fotoğraftaki yeri, derinliği (temsilî), 2 tabanında parlaklığı
+  const ULKER = [[-0.2093, -0.0666, 0.02, -1.6], [-0.772, -0.1364, 0.1, -2.6], [0.6601, -0.0625, -0.08, -2.7], [0.3459, 0.3123, 0.05, -2.9], [0.1737, -0.3012, -0.04, -3.1],
+    [0.5526, 0.4567, 0.09, -3.2], [-0.7785, -0.0142, 0.16, -4], [0.6855, 0.195, -0.14, -4.3], [0.3205, 0.5862, 0.12, -4.4], [0.2738, 0.5477, 0.06, -5]];
+  function ulkerYildizlari(q) {
+    const v = new ArrayBuffer(ULKER.length * 16), f = new Float32Array(v), b = new Uint8Array(v);
+    ULKER.forEach(([x, y, z, p], i) => {
+      const o = (q.boy[0] * (q.bakis + z)) / q.bakis, e = (n) => q.gok.slice(n * 3, n * 3 + 3);
+      f.set(carp(topla(topla(carp(e(0), (x - q.boy[2]) * o), e(1), (y - q.boy[3]) * o), e(2), z), q.r / PC), i * 4);
+      b.set([198, 222, 255, ((p + 6) / 10) * 255], i * 16 + 12);
+    });
+    return v;
+  }
+  const kumeler = { kusak: [], kuiper: [], yildiz: [], galaksi: [], ag: [], kume: [], kure: [], ulker: [], kol: [], disk: [] };
   function noktaYukle(tur, veri) {
     const [adim, ...alan] = BICIM[tur], vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -146,6 +178,7 @@ export async function cizimKur(tuval) {
   let kare = 0;
 
   // k: { yer, sag, yukari, ileri, aci, d }  yer metre; d: odağa uzaklık
+  // s.kisik: yıldızların pozundan düşülecek kadir
   // s: { cisimler, cizgiler, fotolar, hareket, kat, poz, adim }
   function ciz(k, s) {
     kare = (kare + 1) % 4096;
@@ -256,7 +289,7 @@ export async function cizimKur(tuval) {
         if (gal) {
           gl.uniform3f(u("uDik"), ...q.dik);
           gl.uniform4f(u("uBicim"), ...q.bicim);
-          gl.uniform1f(u("uAyar"), q.ayar * (0.94 + buyut * 0.06));
+          gl.uniform1f(u("uAyar"), q.ayar * (0.94 + buyut * 0.06) * (0.12 + 0.88 * yumusak(lg, 19.6, 20.9)));
           gl.uniform1f(u("uPiksel"), (1.5 * aci[1]) / H);
         } else {
           bagla(0, gurultu, gl.TEXTURE_3D);
@@ -363,9 +396,31 @@ export async function cizimKur(tuval) {
       u = kur("yildiz");
       gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / PC));
       // Uzaklaştıkça pozlama artar; yoksa yıldızlar birkaç yüz ışık yılı ötede görünmez olur
-      gl.uniform1f(u("uSinir"), 4.6 + 4 * Math.log10(Math.max(1, D / (40 * PC))));
+      gl.uniform1f(u("uSinir"), 4.6 + 4 * Math.log10(Math.max(1, D / (40 * PC))) - (s.kisik ?? 0));
       gl.uniform1f(u("uAgirlik"), yA);
+      const ulker = gorunen.find((q) => q.tip === 3), w = ulker ? yumusak((ulker.r / ulker.uz / aci[1]) * bh, 6, 30) : 0;
+      gl.uniform4f(u("uUlker"), ...(ulker ? birim(ulker.yer) : [0, 0, 0]), w);
       topluCiz("yildiz");
+      if (w > 0) {
+        if (!kumeler.ulker.length) noktaYukle("ulker", ulkerYildizlari(ulker));
+        u = kur("kure");
+        gl.uniform3f(u("uKonum"), ...carp(ulker.v, -1 / PC));
+        gl.uniform1f(u("uAgirlik"), w);
+        gl.uniform1f(u("uBoy"), 2.6 * yumusak((ulker.r / ulker.uz / aci[1]) * H, 60, 500));
+        topluCiz("ulker");
+      }
+    }
+
+    if (s.kure) {
+      const v = topla(k.yer, s.kure, -1), a = 1 - yumusak(Math.log10(boy(v)), 19.5, 20.2);
+      if (a > 0) {
+        if (!kumeler.kure.length) noktaYukle("kure", kureYildizlari(90000));
+        u = kur("kure");
+        gl.uniform3f(u("uKonum"), ...carp(v, 1 / PC));
+        gl.uniform1f(u("uAgirlik"), a);
+        gl.uniform1f(u("uBoy"), 0);
+        topluCiz("kure");
+      }
     }
 
     if (gazlar) {
