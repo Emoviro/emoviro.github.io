@@ -110,7 +110,7 @@ function kare(g) {
     onceki = g;
     const t = simdi();
     if (kat && g - sonIstek > (hiz === 1 ? 2000 : 50)) iste();
-    let akici = kamera(dt) || !!binek || hiz > 1 || parmak.size > 0 || sahne.beliren || sahne.karoBeliren;
+    let akici = (hazir && kamera(dt)) || !!binek || hiz > 1 || parmak.size > 0 || sahne.beliren || sahne.karoBeliren;
     const y = kayma();
     requestAnimationFrame(kare);
     if (kay && Math.abs(kay[0] - y[0]) + Math.abs(kay[1] - y[1]) > 0.002) akici = true;
@@ -122,7 +122,7 @@ function kare(g) {
     if (akici || g - sonCizim > 45) {
         sonCizim = g;
         binekle(t);
-        sahne.ciz(t, noktaTur.includes(true) ? noktaRenk : null, { k: secili, renk: [0.94, 0.72, 0.29, 0.8] }, kay);
+        sahne.ciz(t, noktaTur.includes(true) ? noktaRenk : null, { k: secili, renk: [0.94, 0.72, 0.29, 1] }, kay);
         halkala(t);
     }
     if (secili >= 0 && sahne.anahtar[secili] && !binek && (vitrin.tutuluyor() || g - sonVitrin > 30)) {
@@ -190,12 +190,13 @@ function halkala(t) {
 // ---- Seçim ----
 const konum = new Float64Array(6);
 function yorungeCiz(t) {
-    const N = 256, p = new Float32Array((N + 1) * 3), tur = 1440 / (seciliYor.n * 1440 / (2 * Math.PI)) * 60e3;
+    const N = 256, p = new Float32Array((N + 1) * 4), tur = 1440 / (seciliYor.n * 1440 / (2 * Math.PI)) * 60e3;
     for (let i = 0; i <= N; i++) {
         if (!seciliYor.konum(t + (i / N - 0.5) * tur, konum)) return sahne.yorunge(null);
-        for (let j = 0; j < 3; j++) p[i * 3 + j] = konum[j] / YARICAP;
+        for (let j = 0; j < 3; j++) p[i * 4 + j] = konum[j] / YARICAP;
+        p[i * 4 + 3] = i / N - 0.5;
     }
-    sahne.yorunge(p);
+    sahne.yorunge(p, t, tur);
 }
 const tarih = (s) => {
     const m = /^(\d{4})(?:-(\d\d))?(?:-(\d\d))?(\?)?$/.exec(s || "");
@@ -761,10 +762,12 @@ function hazirla() {
     $("#durum").hidden = true;
     const k = sira.get(Number(location.hash.slice(1)));
     if (k !== undefined) sec(k, true);
+    else ucusta = true;
 }
 
 try {
     sahne = new Sahne(tuval);
+    Object.assign(sahne.kam, { en: 14, boy: -8, uzak: 7 }); // açılışta uzaktan yaklaşılır
     requestAnimationFrame(kare);
     fetch("veri/iller.json").then((y) => y.json()).then((l) => {
         iller = l;

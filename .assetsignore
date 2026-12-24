@@ -8,3 +8,4 @@ node_modules
 *.test.js
 sunucu.js
 veri-yap.js
+yildiz-yap.js

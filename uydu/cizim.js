@@ -15,18 +15,26 @@ k=vec2(a.x+.5,1.-a.y);float s=sin(gst),c=cos(gst);n=vec3(n.x*c-n.y*s,n.x*s+n.y*c
     f: `in vec3 n;in vec2 k;uniform sampler2D gunduz,gece;uniform vec3 gunes,goz;uniform float binek,belirgin;uniform vec4 kesit;out vec4 c;
 void main(){vec2 k=k*kesit.xy-kesit.zw;vec3 m=normalize(n);float g=dot(m,gunes);float d=smoothstep(-.12,.2,g);
 vec3 a=pow(texture(gunduz,k).rgb,vec3(.8))*1.12;vec3 b=texture(gece,k).rgb*vec3(1.15,1.,.8)+a*.055;
-vec3 y=mix(b,a*(.45+.55*clamp(g*1.4,0.,1.)),d);
-float w=pow(1.-max(dot(m,normalize(goz-m)),0.),3.);y+=vec3(.25,.5,.85)*w*(binek>0.?.05+.38*d:.12+.55*d);c=vec4(y,belirgin);}`
+vec3 y=mix(b,a*(.45+.55*clamp(g*1.4,0.,1.)),d),bak=normalize(goz-m);
+// Gün batımı çizgisinde ışık kızarır, denizde güneş parlar.
+y*=mix(vec3(1.),vec3(1.25,.88,.66),exp(-pow((g-.03)/.1,2.))*.75);
+float su=smoothstep(.02,.12,a.b-a.r)*smoothstep(-.02,.15,g),ya=max(dot(m,normalize(gunes+bak)),0.);
+y+=mix(vec3(1.,.62,.36),vec3(1.,.95,.85),smoothstep(.05,.5,g))*su*(pow(ya,40.)*.16+pow(ya,260.)*.42);
+float w=pow(1.-max(dot(m,bak),0.),3.);y+=vec3(.25,.5,.85)*w*(binek>0.?.05+.38*d:.12+.55*d);c=vec4(y,belirgin);}`
 };
 const hava = {
     v: kure.v,
     f: `in vec3 n;in vec2 k;uniform vec3 gunes,goz;uniform float r,binek;out vec4 c;
 void main(){vec3 m=normalize(n);
 // Uydunun içinden bakınca: ışının yere en çok yaklaştığı yükseklikteki hava
-if(binek>0.){vec3 y=normalize(m*r-goz);float b=min(dot(goz,y),0.);vec3 q=goz-y*b;float h=max(length(q)-1.,0.),d=smoothstep(-.12,.25,dot(normalize(q),gunes));
-c=vec4((vec3(.62,.8,1.)*exp(-h/.0022)+vec3(.12,.36,1.)*exp(-h/.0065))*(.03+.75*d),1.);return;}
-float w=max(dot(m,normalize(m-goz)),0.);float d=smoothstep(-.35,.4,dot(m,gunes));
-c=vec4(vec3(.3,.58,1.)*pow(w*2.1,2.4)*(.08+.62*d),1.);}`
+if(binek>0.){vec3 y=normalize(m*r-goz);float b=min(dot(goz,y),0.);vec3 q=goz-y*b;float h=max(length(q)-1.,0.),d=smoothstep(-.12,.25,dot(normalize(q),gunes)),o=max(dot(y,gunes),0.);
+// Güneş ufkun yakınındayken hava onun çevresinde kızarıp parlar.
+float t=smoothstep(-.2,-.02,dot(normalize(q),gunes))*(pow(o,14.)*.5+pow(o,120.));
+c=vec4((vec3(.62,.8,1.)*exp(-h/.0022)+vec3(.12,.36,1.)*exp(-h/.0065))*(.03+.75*d)*(1.-.75*min(t,1.))+(vec3(1.,.52,.2)*exp(-h/.0035)*1.1+vec3(.5,.5,.75)*exp(-h/.011)*.45)*t,1.);return;}
+// Dışarıdan: kenarda ince parlak hava, üstünde sönen mavi; gün batımı çizgisinde turuncu
+vec3 y=normalize(m*r-goz),q=goz-y*dot(goz,y);float h=max(length(q)-1.,0.),s=dot(normalize(q),gunes),o=pow(max(dot(y,gunes),0.),30.),d=smoothstep(-.25,.35,s)*(1.-.8*o),k2=exp(-pow((s+.02)/.16,2.));
+c=vec4(mix(vec3(.5,.76,1.),vec3(1.,.6,.32),k2*.75)*exp(-h/.0085)*(.1+.8*d)+vec3(.13,.4,1.)*exp(-h/.024)*(.1+.62*d)
++vec3(1.,.55,.26)*exp(-h/.011)*o*1.3,1.);}`
 };
 const nokta = {
     v: `layout(location=0)in vec3 p;layout(location=1)in vec3 h;layout(location=2)in float tur;
@@ -36,9 +44,29 @@ vec3 q=p+h*dt-p*(${MU.toExponential(8)}*.5*dt*dt/(l*sqrt(l)));gl_Position=u*vec4
 gl_PointSize=boy*clamp(3.2/distance(goz,q),.62,1.9);r=renk[int(tur)];}`,
     f: `in vec4 r;out vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;float a=1.-smoothstep(.65,1.,d);if(a<.02)discard;c=vec4(r.rgb,r.a*a);}`
 };
+// Yörünge: her parça ekranda sabit kalınlıkta bir şerit. Uydunun hemen ardı parlak, geriye doğru söner.
 const cizgi = {
-    v: `in vec3 p;uniform mat4 u;void main(){gl_Position=u*vec4(p,1.);}`,
-    f: `uniform vec4 renk;out vec4 c;void main(){c=renk;}`
+    v: `layout(location=0)in vec4 a;layout(location=1)in vec4 b;uniform mat4 u;uniform vec2 ekran;uniform float kalin,simdi;out float yan,iz;
+void main(){vec4 p=u*vec4(a.xyz,1.),q=u*vec4(b.xyz,1.);float s=float(gl_VertexID/2);yan=float(gl_VertexID%2)*2.-1.;
+if(p.w<.01||q.w<.01){gl_Position=vec4(2.,2.,2.,1.);return;}
+vec2 y=normalize((q.xy/q.w-p.xy/p.w)*ekran+1e-6);vec4 o=mix(p,q,s);o.xy+=vec2(-y.y,y.x)*yan*(kalin+1.)/ekran*o.w;gl_Position=o;
+float x=mix(a.w,b.w,.5);iz=fract(simdi-x);yan*=kalin+1.;}`,
+    f: `in float yan,iz;uniform float kalin;uniform vec4 renk;out vec4 c;
+void main(){c=vec4(renk.rgb,renk.a*(.2+.8*exp(-iz*5.))*clamp(kalin+1.-abs(yan),0.,1.));}`
+};
+// Gerçek yıldızlar, sonsuz uzakta. Parlaklık kadirden, renk B-V'den.
+const yildiz = {
+    v: `layout(location=0)in vec3 p;layout(location=1)in vec2 o;uniform mat4 u;uniform float oran;out vec4 r;
+void main(){float m=o.x*255.*.05-2.,bv=o.y*255.*.01-.4,g=pow(10.,-.16*(m-1.));vec4 q=u*vec4(p,0.);gl_Position=vec4(q.xy,q.w*.99999,q.w);
+gl_PointSize=oran*clamp(1.7+1.7*g,1.7,5.);vec3 k=bv<.4?mix(vec3(.68,.79,1.),vec3(1.),(bv+.4)/.8):mix(vec3(1.),vec3(1.,.72,.46),clamp((bv-.4)/1.2,0.,1.));r=vec4(k,clamp(.24+.72*g,0.,1.));}`,
+    f: `in vec4 r;out vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;c=vec4(r.rgb*r.a*exp(-d*d*2.6)*smoothstep(1.,.7,d),1.);}`
+};
+// Güneş: gerçek görünür boyunda bir disk ve parıltısı
+const gunesi = {
+    v: `uniform mat4 u;uniform vec3 gunes;uniform float boy,oran;out vec2 k;
+void main(){k=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;vec4 q=u*vec4(gunes,0.);if(q.w<=0.){gl_Position=vec4(2.,2.,2.,1.);return;}gl_Position=vec4(q.xy/q.w+k*boy*vec2(1./oran,1.),.9999,1.);}`,
+    f: `in vec2 k;out vec4 c;void main(){float d=length(k);if(d>1.)discard;float s=1.-d;
+c=vec4(vec3(1.,.97,.9)*smoothstep(.026,.02,d)+vec3(1.,.86,.66)*(exp(-d*22.)*.9+exp(-d*6.)*.32)*s*s,1.);}`
 };
 
 const MODEL = 420; // bir karede çizilen en çok model
@@ -58,7 +86,7 @@ export class Sahne {
         this.kam = { en: 32, boy: 32, uzak: 4.2 };
         this.n = 0;
         const BAS = "#version 300 es\nprecision highp float;\n", prog = (o) => program(gl, BAS + o.v, BAS + o.f);
-        this.kure = prog(kure); this.hava = prog(hava); this.nokta = prog(nokta); this.cizgi = prog(cizgi);
+        this.kure = prog(kure); this.hava = prog(hava); this.nokta = prog(nokta); this.cizgi = prog(cizgi); this.yildiz = prog(yildiz); this.gunesi = prog(gunesi);
         this.modeller = new Modeller(gl, false);
         this.yakin = []; this.gor = new Map(); this.onceki = 0;
 
@@ -91,14 +119,58 @@ export class Sahne {
         this.bTur = gl.createBuffer();
         this.vCizgi = gl.createVertexArray();
         gl.bindVertexArray(this.vCizgi);
-        this.bCizgi = dizi(null, 3);
+        this.bCizgi = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.bCizgi);
+        for (const i of [0, 1]) {
+            gl.enableVertexAttribArray(i);
+            gl.vertexAttribPointer(i, 4, gl.FLOAT, false, 16, i * 16);
+            gl.vertexAttribDivisor(i, 1);
+        }
         this.cizgiN = 0;
+        this.vYildiz = gl.createVertexArray();
+        this.yildizN = 0;
+        this.yildizla();
 
         this.karolar = new Map();
         this.netlik = 2; // piksel oranının üst sınırı; yavaş cihazda app.js düşürür
         this.gunduz = this.doku("gorsel/gunduz.webp", [22, 38, 58]);
         this.gece = this.doku("gorsel/gece.webp", [4, 7, 14]);
         gl.enable(gl.BLEND);
+    }
+
+    async yildizla() {
+        const y = await fetch("veri/yildiz.bin").catch(() => null);
+        if (!y?.ok) return;
+        const v = await y.arrayBuffer(), gl = this.gl;
+        gl.bindVertexArray(this.vYildiz);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, v, gl.STATIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(0, 3, gl.SHORT, true, 8, 0);
+        gl.vertexAttribPointer(1, 2, gl.UNSIGNED_BYTE, true, 8, 6);
+        this.yildizN = v.byteLength / 8;
+    }
+
+    // Yıldızlar ve Güneş her şeyin arkasındadır.
+    gokyuzu(g) {
+        const gl = this.gl;
+        gl.disable(gl.DEPTH_TEST);
+        gl.blendFunc(gl.ONE, gl.ONE);
+        if (this.yildizN) {
+            gl.useProgram(this.yildiz.p);
+            gl.bindVertexArray(this.vYildiz);
+            gl.uniformMatrix4fv(this.yildiz.u.u, false, this.m);
+            gl.uniform1f(this.yildiz.u.oran, this.oran);
+            gl.drawArrays(gl.POINTS, 0, this.yildizN);
+        }
+        const u = this.gunesi.u;
+        gl.useProgram(this.gunesi.p);
+        gl.bindVertexArray(this.vBos ||= gl.createVertexArray());
+        gl.uniformMatrix4fv(u.u, false, this.m);
+        gl.uniform3fv(u.gunes, g);
+        gl.uniform1f(u.boy, 0.00465 / 0.023 * this.odak);
+        gl.uniform1f(u.oran, this.tuval.width / this.tuval.height);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
 
     doku(adres, renk, bitince) {
@@ -198,9 +270,11 @@ export class Sahne {
         }
     }
 
-    yorunge(noktalar) {
+    // noktalar: [x, y, z, kaçıncı tur]; 0 uydunun t anındaki yeri. tur: bir turun süresi (ms)
+    yorunge(noktalar, t, tur) {
         const gl = this.gl;
-        this.cizgiN = noktalar ? noktalar.length / 3 : 0;
+        this.cizgiN = noktalar ? noktalar.length / 4 - 1 : 0;
+        this.cizgiT = t; this.cizgiTur = tur;
         if (!noktalar) return;
         gl.bindBuffer(gl.ARRAY_BUFFER, this.bCizgi);
         gl.bufferData(gl.ARRAY_BUFFER, noktalar, gl.DYNAMIC_DRAW);
@@ -254,6 +328,7 @@ export class Sahne {
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         const g = gunes(t), gst = yildizZamani(t);
 
+        this.gokyuzu(g);
         gl.enable(gl.CULL_FACE);
         gl.bindVertexArray(this.vKure);
         for (const [o, r, yuz] of [[this.hava, 1.12, gl.FRONT], [this.kure, 1, gl.BACK]]) {
@@ -284,7 +359,10 @@ export class Sahne {
             gl.bindVertexArray(this.vCizgi);
             gl.uniformMatrix4fv(this.cizgi.u.u, false, this.m);
             gl.uniform4fv(this.cizgi.u.renk, secili.renk);
-            gl.drawArrays(gl.LINE_STRIP, 0, this.cizgiN);
+            gl.uniform2f(this.cizgi.u.ekran, this.tuval.width, this.tuval.height);
+            gl.uniform1f(this.cizgi.u.kalin, 1.5 * this.oran);
+            gl.uniform1f(this.cizgi.u.simdi, (t - this.cizgiT) / this.cizgiTur);
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.cizgiN);
         }
         if (this.c && this.n && noktalar) {
             const u = this.nokta.u;
