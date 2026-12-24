@@ -39,7 +39,7 @@ export const SEKILLER = {
     teker: [[-1.38, 0.34, 0.34], [1.4, 0.34, 0.34]],
   },
   kamyon: {
-    ad: "Kamyon", yer: true, kutu: [-2.6, 0, 5.2, 2.55],
+    ad: "Kamyon", yer: true, kasa: true, kutu: [-2.6, 0, 5.2, 2.55],
     yol: "M-2.45.34L-2.45 1.02C-2.4 1.2-2.24 1.7-2.12 1.84C-2.06 1.9-2 1.92-1.92 1.92L-1.22 1.92L-1.22.62L-1.08.62L-1.08 2.5L2.5 2.5L2.5.5L2.3.34Z",
     cam: "M-2.28 1.13L-2.06 1.72L-1.5 1.72L-1.5 1.13Z",
     cizgi: "M-1.44 1.86L-1.44.5M-2.2 1.02L-1.44 1.02M-.6 2.44L-.6.56M0 2.44L0 .56M.6 2.44L.6.56M1.2 2.44L1.2.56M1.8 2.44L1.8.56M-1.06.7L2.48.7",
@@ -71,32 +71,92 @@ export function kapali(n) {
   return boy > 0.8 && ara < Math.max(0.25, boy * 0.12);
 }
 
-// Jant kolları birim yarıçapta; ekranda yolla birlikte döner.
+// Jant kolları birim yarıçapta, beş çift kol; ekranda yolla birlikte döner.
 export const JANT = Array.from({ length: 5 }, (_, i) => {
-  const a = (i * Math.PI * 2) / 5;
-  return `M0 0L${(Math.sin(a) * 0.62).toFixed(3)} ${(-Math.cos(a) * 0.62).toFixed(3)}`;
-}).join("");
+  const n = (r, a) => { const t = (i * Math.PI * 2) / 5 + a; return `${(Math.sin(t) * r).toFixed(3)} ${(-Math.cos(t) * r).toFixed(3)}`; };
+  return [-1, 1].map((y) => `M${n(0.1, y * 0.9)}L${n(0.65, y * 0.3)}L${n(0.65, y * 0.14)}L${n(0.16, 0)}Z`).join("");
+}).join("") + daire(0, 0, 0.13);
+export const JANT_RENK = "#c9d0d8";
 
 function teker(ctx, x, y, r) {
   const d = (k, renk) => { ctx.fillStyle = renk; ctx.fill(new Path2D(daire(x, y, r * k))); };
-  d(1.13, "#0a0c0f"); d(1, "#1b1e23"); d(0.7, "#0d0f12");
+  const halka = (k, kalin, renk) => { ctx.strokeStyle = renk; ctx.lineWidth = r * kalin; ctx.stroke(new Path2D(daire(x, y, r * k))); };
+  d(1.15, "#05070a");
+  const lastik = ctx.createRadialGradient(x, y, r * 0.66, x, y, r);
+  lastik.addColorStop(0, "#0c0e11"); lastik.addColorStop(0.35, "#262a30"); lastik.addColorStop(0.75, "#17191d"); lastik.addColorStop(1, "#08090b");
+  d(1, lastik);
+  d(0.7, "#0a0c0f");
+  // Fren diski ve kaliper dönmez, kolların arasından görünür.
+  d(0.46, "#4c545d"); halka(0.4, 0.025, "#6d7680"); halka(0.31, 0.025, "#2d3339"); d(0.2, "#1c2026");
+  ctx.strokeStyle = "#c8281e"; ctx.lineWidth = r * 0.17; ctx.lineCap = "butt";
+  ctx.beginPath(); ctx.arc(x, y, r * 0.42, -0.45, 0.45); ctx.stroke();
   const jant = ctx.createLinearGradient(x, y + r * 0.7, x, y - r * 0.7);
-  jant.addColorStop(0, "#eef1f4"); jant.addColorStop(1, "#6f7882");
-  ctx.strokeStyle = jant;
-  ctx.lineWidth = r * 0.09;
-  ctx.stroke(new Path2D(daire(x, y, r * 0.64)));
+  jant.addColorStop(0, "#f4f6f8"); jant.addColorStop(0.5, "#8c959f"); jant.addColorStop(1, "#4b535c");
+  halka(0.67, 0.07, jant);
 }
+
+const gecis = (ctx, y0, y1, ...renk) => {
+  const g = ctx.createLinearGradient(0, y0, 0, y1);
+  for (const [d, r] of renk) g.addColorStop(d, r);
+  return g;
+};
 
 function boyaRengi(ctx, s) {
   const [x, y, w, h] = s.renkKutu || s.kutu;
   if (s.kure) {
     const g = ctx.createRadialGradient(-0.25, 0.32, 0.03, 0, 0, 0.8);
-    g.addColorStop(0, "#fff"); g.addColorStop(0.35, "#c3cad2"); g.addColorStop(0.8, "#626c77"); g.addColorStop(1, "#39414a");
+    g.addColorStop(0, "#fff"); g.addColorStop(0.2, "#dfe4e9"); g.addColorStop(0.55, "#7f8994"); g.addColorStop(0.85, "#343c45"); g.addColorStop(1, "#59636e");
     return g;
   }
-  const g = ctx.createLinearGradient(x + w * 0.4, y + h, x + w * 0.44, y);
-  g.addColorStop(0, "#f7f9fb"); g.addColorStop(0.35, "#c6cdd5"); g.addColorStop(0.55, "#929ba6"); g.addColorStop(1, "#3f4852");
-  return g;
+  // Stüdyo ışığı: üst yüzler parlak, omuz çizgisinin altı koyu, kapılarda ufuk yansıması.
+  if (s.cam && !s.kasa) return gecis(ctx, y + h * 0.95, y + 0.17, [0, "#fdfeff"], [0.28, "#d3d9e0"], [0.4, "#f2f5f7"], [0.47, "#a4adb7"], [0.62, "#78828d"], [0.7, "#525b66"], [0.86, "#6d7782"], [1, "#1d2228"]);
+  return gecis(ctx, y + h, y, [0, "#f7f9fb"], [0.35, "#c0c8d0"], [0.6, "#86909b"], [0.85, "#4a535d"], [1, "#2b3138"]);
+}
+
+function ayrintiBoya(ctx, s) {
+  const [x, , w, h] = s.renkKutu || s.kutu, govde = new Path2D(s.yol);
+  ctx.save();
+  ctx.clip(govde);
+  // Gövdenin iki ucu ışıktan uzaklaşır.
+  if (!s.kure) {
+    const uc = ctx.createLinearGradient(x, 0, x + w, 0);
+    uc.addColorStop(0, "rgb(8 12 18 / .5)"); uc.addColorStop(0.16, "rgb(8 12 18 / 0)"); uc.addColorStop(0.8, "rgb(8 12 18 / 0)"); uc.addColorStop(1, "rgb(8 12 18 / .5)");
+    ctx.fillStyle = uc;
+    ctx.fillRect(x, s.kutu[1], w, h);
+  }
+  if (s.cam) {
+    const cam = new Path2D(s.cam);
+    ctx.fillStyle = gecis(ctx, h * 0.95, h * 0.6, [0, "#4d6076"], [0.35, "#1d2733"], [1, "#0b0f14"]);
+    ctx.fill(cam);
+    ctx.save();
+    ctx.clip(cam);
+    ctx.fillStyle = "rgb(190 215 240 / .13)";
+    for (const [a, b] of [[-0.35, 0.22], [0.0, 0.07], [0.62, 0.3]]) {
+      ctx.beginPath(); ctx.moveTo(a, 0); ctx.lineTo(a + b, 0); ctx.lineTo(a + b + h * 0.55, h); ctx.lineTo(a + h * 0.55, h); ctx.fill();
+    }
+    ctx.restore();
+    ctx.lineWidth = 0.022; ctx.strokeStyle = "#0a0d11"; ctx.stroke(cam);
+  }
+  if (s.cizgi) {
+    // Her ekin altında ince bir ışık çizgisi: sac kalınlığı.
+    const cizgi = new Path2D(s.cizgi);
+    ctx.lineWidth = 0.012;
+    ctx.save(); ctx.translate(0.012, -0.012); ctx.strokeStyle = "rgb(255 255 255 / .28)"; ctx.stroke(cizgi); ctx.restore();
+    ctx.strokeStyle = "rgb(10 14 19 / .75)"; ctx.stroke(cizgi);
+  }
+  // Kenar ışığı: arkadaki duvardan vuran ışık gövdenin üstünü çizer.
+  ctx.lineWidth = 0.045;
+  ctx.strokeStyle = gecis(ctx, s.kutu[1] + h, s.kutu[1], [0, "rgb(255 255 255 / .95)"], [0.5, "rgb(225 238 255 / .4)"], [1, "rgb(120 150 190 / .12)"]);
+  ctx.stroke(govde);
+  ctx.restore();
+  for (const [yol, r] of s.lamba || []) {
+    ctx.save();
+    ctx.shadowColor = r; ctx.shadowBlur = Math.abs(ctx.getTransform().a) * 0.16;
+    ctx.fillStyle = r;
+    ctx.fill(new Path2D(yol));
+    ctx.restore();
+  }
+  for (const t of s.teker || []) teker(ctx, ...t);
 }
 
 // Şekli, üstüne yapılan çizim ve silmelerle birlikte boyar. ctx metreye ayarlı olmalı.
@@ -106,19 +166,8 @@ export function boya(ctx, sekil, isler, ayrinti) {
   ctx.lineCap = ctx.lineJoin = "round";
   ctx.fillStyle = renk;
   if (sekil.yol) ctx.fill(new Path2D(sekil.yol));
-  if (ayrinti) {
-    if (sekil.cam) {
-      const g = ctx.createLinearGradient(0, (sekil.renkKutu || sekil.kutu)[3], 0, (sekil.renkKutu || sekil.kutu)[3] * 0.6);
-      g.addColorStop(0, "#5b6b7c"); g.addColorStop(1, "#141a21");
-      ctx.fillStyle = g;
-      ctx.fill(new Path2D(sekil.cam));
-    }
-    ctx.lineWidth = 0.014;
-    ctx.strokeStyle = "rgb(20 26 33 / .55)";
-    if (sekil.cizgi) ctx.stroke(new Path2D(sekil.cizgi));
-    for (const [yol, r] of sekil.lamba || []) { ctx.fillStyle = r; ctx.fill(new Path2D(yol)); }
-    for (const t of sekil.teker || []) teker(ctx, ...t);
-  }
+  if (ayrinti && sekil.yol) ayrintiBoya(ctx, sekil);
+  ctx.lineCap = "round";
   ctx.fillStyle = ctx.strokeStyle = renk;
   for (const is of isler) {
     ctx.globalCompositeOperation = is.sil ? "destination-out" : "source-over";

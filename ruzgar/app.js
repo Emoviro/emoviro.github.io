@@ -1,5 +1,5 @@
 import { Akis, HIZ_UST, CP } from "./akis.js";
-import { SEKILLER, FIRCA, JANT, boya, kapali } from "./sekil.js";
+import { SEKILLER, FIRCA, JANT, JANT_RENK, boya, kapali } from "./sekil.js";
 import { c as cev, en as ing, yerel, sayfayiCevir } from "./dil.js";
 
 sayfayiCevir();
@@ -14,6 +14,7 @@ const sayi = (n) => Math.round(n).toLocaleString(yerel).replace("-", "−");
 let akis, ad = "araba", isler = [], cizilen = null, kip = 0, silgi = false, dur = false;
 let hiz = 120, aci = 0;
 let en, boy, dpr, pxm, hm;      // ekran (px), piksel/metre, hücre/metre
+let dprUst = 2;                 // yavaş ekran kartında 1'e iner
 let butce = innerWidth < 900 ? 110000 : 200000;
 let yer;                        // yol yüzeyinin altında görünen kalınlık (m); düğmeler buraya sığar
 let alt;                        // görünen alanın altında kalan kısım (m)
@@ -26,7 +27,7 @@ const sekil = () => SEKILLER[ad];
 // --- Yerleşim ---
 function yerlestir() {
   en = tunel.clientWidth; boy = tunel.clientHeight;
-  dpr = Math.min(devicePixelRatio || 1, 2);
+  dpr = Math.min(devicePixelRatio || 1, dprUst);
   for (const c of [hava, cisim]) { c.width = Math.round(en * dpr); c.height = Math.round(boy * dpr); }
   pxm = Math.min(en / (sekil().genis || 7.8), boy / 5.6);
   const W = en / pxm + 2 * GIZLI, H = Math.max(TAVAN, boy / pxm + 0.2);
@@ -73,10 +74,29 @@ function cisimCiz() {
   const zemin = Math.round(cisim.height - yer * k);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.clearRect(0, zemin, cisim.width, cisim.height);
-  c.globalAlpha = 0.13;
   c.setTransform(1, 0, 0, -1, 0, 2 * zemin);
   c.drawImage(cisim, 0, 0, cisim.width, zemin, 0, 0, cisim.width, zemin);
-  c.globalAlpha = 1;
+  // Yansıma derine indikçe söner; altındaki yol görünür kalır.
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.globalCompositeOperation = "destination-in";
+  const son = c.createLinearGradient(0, zemin, 0, zemin + 0.75 * k);
+  son.addColorStop(0, "rgb(0 0 0 / .34)"); son.addColorStop(0.5, "rgb(0 0 0 / .09)"); son.addColorStop(1, "rgb(0 0 0 / 0)");
+  c.fillStyle = son;
+  c.save(); c.beginPath(); c.rect(0, zemin, cisim.width, cisim.height - zemin); c.clip();
+  c.fillRect(0, zemin, cisim.width, cisim.height - zemin);
+  c.restore();
+  // Aracın yola düşen gölgesi.
+  c.globalCompositeOperation = "destination-over";
+  for (const [s, x0] of [[sekil(), 0], ...(onde ? [[onde.sekil, onde.x]] : [])]) {
+    if (!s.teker) continue;
+    const [sx, , sw] = s.renkKutu || s.kutu;
+    c.setTransform(k * sw * 0.56, 0, 0, k * 0.13, (ox + x0 + sx + sw / 2) * k, zemin);
+    const g = c.createRadialGradient(0, 0, 0.3, 0, 0, 1);
+    g.addColorStop(0, "rgb(0 0 0 / .8)"); g.addColorStop(1, "rgb(0 0 0 / 0)");
+    c.fillStyle = g;
+    c.fillRect(-1, 0, 2, 1);
+  }
+  c.globalCompositeOperation = "source-over";
 }
 
 const kesit = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
@@ -233,7 +253,7 @@ function oklar(v) {
     g.firstElementChild.setAttribute("d", `M${x} ${y}L${X} ${Y}M${X - (a + b) * u} ${Y - (b - a) * u}L${X} ${Y}L${X - (a - b) * u} ${Y - (b + a) * u}`);
   };
   if (!v) { $("#okS").style.display = $("#okK").style.display = "none"; return; }
-  const sx = uz(v.x), ky = Math.max(-Math.min(boy - y - 30, 1.4 * pxm), Math.min(y - 70, 1.4 * pxm, uz(v.y)));
+  const sx = uz(v.x), ky = Math.max(-(sekil().yer ? 0.66 : Math.min((boy - y) / pxm - 1, 1.4)) * pxm, Math.min(y - 70, 1.4 * pxm, uz(v.y)));
   ok($("#okS"), sx, 0);
   ok($("#okK"), 0, -ky);
 }
@@ -314,15 +334,28 @@ function sekilSec(yeni) {
   if (Math.abs(pxm - Math.min(en / (sekil().genis || 7.8), boy / 5.6)) > 0.01) yerlestir();
   sekliKoy();
 }
+function kucukResim(c, s) {
+  const [x, y, w, h] = s.kutu, { width: W, height: H } = c.canvas, o = Math.min(W / w, H / h) * 0.96;
+  c.setTransform(o, 0, 0, -o, W / 2 - (x + w / 2) * o, H / 2 + (y + h / 2) * o);
+  if (!s.yol) {
+    c.lineWidth = 0.13; c.lineCap = "round"; c.strokeStyle = "#e9edf2";
+    c.stroke(new Path2D("M-.8-.3C-.5.7.1.6.2.1S.6-.5.8.4"));
+    return;
+  }
+  const tek = (s) => {
+    boya(c, s, [], true);
+    c.fillStyle = JANT_RENK;
+    for (const [tx, ty, r] of s.teker || []) { c.save(); c.translate(tx, ty); c.scale(r, r); c.fill(new Path2D(JANT)); c.restore(); }
+  };
+  tek(s);
+  if (s.onde) { c.translate(s.onde.x, 0); tek(s.onde.sekil); }
+}
 for (const [k, s] of Object.entries(SEKILLER)) {
   const b = document.createElement("button");
   if (s.onde) b.className = "genis";
   b.type = "button"; b.dataset.ad = k;
-  const [x, y, w, h] = s.kutu;
-  const ic = s.yol
-    ? `${s.onde ? `<g transform="translate(${s.onde.x} 0)"><path d="${s.onde.sekil.yol}"/></g>` : ""}<path d="${s.yol}"/>${(s.teker || []).map(([a, c, r]) => `<circle cx="${a}" cy="${c}" r="${r}"/>`).join("")}`
-    : `<path d="M-.8-.3C-.5.7.1.6.2.1S.6-.5.8.4" fill="none" stroke="currentColor" stroke-width=".13" stroke-linecap="round"/>`;
-  b.innerHTML = `<svg viewBox="${x} ${-y - h} ${w} ${h}" aria-hidden="true"><g transform="scale(1 -1)">${ic}</g></svg><span>${cev(s.ad)}</span><small></small>`;
+  b.innerHTML = `<canvas width="222" height="108" aria-hidden="true"></canvas><span>${cev(s.ad)}</span><small></small>`;
+  kucukResim(b.firstChild.getContext("2d"), s);
   b.addEventListener("click", () => sekilSec(k));
   $("#sekiller").append(b);
 }
@@ -410,7 +443,7 @@ function don(t) {
     sure += dt;
     if (++kare === 45) { ayarla(sure / kare); sure = kare = 0; }
   }
-  akis.ciz(hava.width, hava.height, [GIZLI * hm, alt * hm, (en / pxm) * hm, (boy / pxm) * hm], kip, 1.3 * dpr, hm);
+  akis.ciz(hava.width, hava.height, [GIZLI * hm, alt * hm, (en / pxm) * hm, (boy / pxm) * hm], kip, 1.3 * dpr, hm, [(ox + GIZLI) * hm, (oy + alt + (sekil().yer ? 1.1 : 0)) * hm]);
   for (const j of $("#jant").children) j.firstElementChild.setAttribute("transform", `rotate(${(((-akis.kay / hm / j.dataset.r) * 180) / Math.PI) % 360})`);
   yaz(t);
 }
@@ -419,6 +452,7 @@ function ayarla(ms) {
   if (ms > 24) {
     if (adimHizi > 400) adimHizi *= 0.75;
     else if (butce > 40000) { butce *= 0.6; yerlestir(); }
+    else if (dprUst > 1) { dprUst = 1; yerlestir(); }
   } else if (ms < 18.5) adimHizi = Math.min(adimHizi * 1.1, 1300);
 }
 

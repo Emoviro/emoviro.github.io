@@ -167,27 +167,86 @@ void main(){
   o = vec4(c*a, a);
 }`;
 
+// Yüzeyden kopan duman: şekle değen havayı boyar, akışla taşınır, arkadaki girdapları doldurur.
+const PUS = `${BAS}
+uniform sampler2D uD; uniform float uDt, uSon, uKalin; out vec4 o;
+float al(vec2 p){
+  // Catmull-Rom: tekrar tekrar taşınan dumanı doğrusal örnekleme kadar bulanıklaştırmaz.
+  vec2 s = floor(p - .5) + .5, f = p - s, n = 1. / vec2(uN);
+  vec2 a = f*(-.5 + f*(1. - .5*f)), b = 1. + f*f*(-2.5 + 1.5*f), c = f*(.5 + f*(2. - 1.5*f)), d = f*f*(-.5 + .5*f);
+  vec2 bc = b + c, q = (s + c/bc)*n, y = (s - 1.)*n, z = (s + 2.)*n;
+  float t = texture(uD, q).r*bc.x*bc.y + texture(uD, vec2(q.x, y.y)).r*bc.x*a.y + texture(uD, vec2(q.x, z.y)).r*bc.x*d.y
+    + texture(uD, vec2(y.x, q.y)).r*a.x*bc.y + texture(uD, vec2(z.x, q.y)).r*d.x*bc.y;
+  return t / (bc.x*bc.y + bc.x*(a.y + d.y) + bc.y*(a.x + d.x));
+}
+void main(){
+  ivec2 c = ivec2(gl_FragCoord.xy); uvec4 e = texelFetch(uE, c, 0);
+  if (e.r != 0u || c.x < 2) { o = vec4(0); return; }
+  vec2 p = gl_FragCoord.xy;
+  float kaynak = 0.;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * .7854;
+    uint t = texelFetch(uE, clamp(ivec2(p + uKalin*vec2(cos(a), sin(a))), ivec2(0), uN - 1), 0).r;
+    if (t == 1u || t == 3u) kaynak = 1.;
+  }
+  p -= uDt * hucre(p - .5*uDt*hucre(p).zw).zw;
+  o = vec4(max(clamp(al(p), 0., 1.) * uSon, kaynak));
+}`;
+
+// Son geçiş: parlak dumanın çevresine yaydığı ışık ve ıslak zemindeki yansıması.
+const SON = `#version 300 es
+precision highp float;
+uniform sampler2D uS; uniform vec2 uEkran; uniform float uYol, uIsima, uMetre; out vec4 o;
+vec3 yumusak(vec2 u, float l){
+  vec2 d = exp2(l) * .5 / uEkran;
+  return .25 * (textureLod(uS, u + d, l).rgb + textureLod(uS, u - d, l).rgb
+    + textureLod(uS, u + vec2(d.x, -d.y), l).rgb + textureLod(uS, u + vec2(-d.x, d.y), l).rgb);
+}
+void main(){
+  vec2 u = gl_FragCoord.xy / uEkran;
+  vec3 c = textureLod(uS, u, 0.).rgb;
+  float der = (uYol - gl_FragCoord.y) / uMetre;
+  if (der > 0.) c += yumusak(vec2(u.x, (2.*uYol - gl_FragCoord.y) / uEkran.y), 1. + 3.*min(der*1.6, 1.)) * .34 * exp(-der*2.6) * smoothstep(0., .03, der);
+  else if (uIsima > 0.) c += uIsima * (yumusak(u, 2.)*.5 + yumusak(u, 3.5)*.6 + yumusak(u, 5.)*.7);
+  // Koyu geçişlerde bant oluşmasın diye yarım basamaklık kum.
+  float kum = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5;
+  o = vec4(c + kum / 255., 1);
+}`;
+
 const ZEMIN = `${BAS}
+uniform sampler2D uD; uniform vec2 uIsik;
 uniform vec4 uBak; uniform vec2 uEkran; uniform int uKip; uniform float uYol, uKay, uMetre; out vec4 o;
 ${RENK}
 void main(){
   vec2 p = uBak.xy + gl_FragCoord.xy / uEkran * uBak.zw;
-  vec3 z = vec3(.022,.027,.037);
+  // Deney odasının arka duvarı: şeklin arkasından vuran ışık ve panel ekleri.
+  vec2 q = (p - uIsik) / uMetre;
+  float isik = exp(-dot(q*vec2(.3,.5), q*vec2(.3,.5)));
+  vec3 z = mix(vec3(.012,.015,.022), vec3(.062,.082,.112), isik);
+  float ek = abs(fract(q.x / 2.4 + .5) - .5) * 2.4 * uMetre * uEkran.x / uBak.z;
+  z *= 1. - .45 * smoothstep(1.6, .6, ek);
+  z += .012 * isik * smoothstep(1., 0., abs(ek - 2.2));
   if (p.y < uYol) {
     float der = (uYol - p.y) / uMetre;
-    z = mix(vec3(.105,.12,.145), vec3(.03,.036,.047), smoothstep(0., .5, der));
+    z = mix(vec3(.075,.088,.108), vec3(.02,.025,.034), smoothstep(0., .55, der)) * (.55 + .6*exp(-q.x*q.x*.09));
     if (der < .025) z = vec3(.42,.46,.52);
     else if (der > .07 && der < .095 && fract((p.x - uKay) / uMetre / 1.6) < .5) z = vec3(.3,.33,.38);
     o = vec4(z, 1); return;
   }
   vec4 h = hucre(p);
   float U = max(uU, 1e-4);
-  if (uKip == 1) z = renk(length(h.zw) / U / ${HIZ_UST});
+  if (uKip == 0) {
+    float d = texture(uD, p / vec2(uN)).r;
+    z = mix(z, renk(length(h.zw) / U / ${HIZ_UST}) * .62, d * .45);
+  } else if (uKip == 1) z = renk(length(h.zw) / U / ${HIZ_UST});
   else if (uKip == 2) {
     float cp = h.y / 1.5 / (U*U);
     float g = min(cp > 0. ? cp / ${CP[1].toFixed(1)} : cp / ${CP[0].toFixed(1)}, 1.);
     z = mix(z, cp > 0. ? vec3(.86,.18,.1) : vec3(.1,.36,.86), min(g*2., 1.));
     z = mix(z, cp > 0. ? vec3(1.,.72,.3) : vec3(.42,.84,1.), max(g*2. - 1., 0.));
+    // Eş basınç eğrileri.
+    float s = cp / .25, m = fwidth(s);
+    z += .16 * smoothstep(.4, .15, abs(cp) < .12 ? 1. : m) * smoothstep(1.4, .4, abs(fract(s) - .5 > 0. ? 1. - fract(s) : fract(s)) / max(m, 1e-4));
   } else if (uKip == 3) {
     float w = (hucre(p+vec2(1,0)).w - hucre(p-vec2(1,0)).w - hucre(p+vec2(0,1)).z + hucre(p-vec2(0,1)).z) * .5 * uMetre / U;
     float g = 1. - exp(-abs(w) / 5.);
@@ -206,6 +265,7 @@ export class Akis {
     this.p = {
       adim: this.#program(TAM, ADIM), kuvvet: this.#program(TAM, KUVVET), tane: this.#program(TAM, TANE),
       cizgi: this.#program(CIZGI_V, CIZGI_F), zemin: this.#program(TAM, ZEMIN),
+      pus: this.#program(TAM, PUS), son: this.#program(TAM, SON),
     };
     this.kDoku = this.#doku(gl.RGBA32F, LISTE_EN, LISTE_BOY);
     this.kTampon = this.#tampon([this.kDoku]);
@@ -227,6 +287,10 @@ export class Akis {
     });
     this.tane = [0, 1].map(() => {
       const d = this.#doku(gl.RGBA32F, this.tBoy, uc + YUZEY_UC);
+      return { d, t: this.#tampon([d]) };
+    });
+    this.pus = [0, 1].map(() => {
+      const d = this.#doku(gl.R16F, en, boy, gl.LINEAR);
       return { d, t: this.#tampon([d]) };
     });
     this.engelKoy(new Uint8Array(en * boy), 0);
@@ -320,12 +384,28 @@ export class Akis {
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.tane[1].t);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     this.tane.reverse();
+    const q = this.#kullan("pus", this.hal[this.sira]);
+    this.#bagla(q.uD, 4, this.pus[0].d);
+    gl.uniform1f(q.uDt, n);
+    gl.uniform1f(q.uSon, Math.exp((-n * this.U) / (0.6 * this.en)));
+    gl.uniform1f(q.uKalin, 1 + this.serit / 24);
+    gl.viewport(0, 0, this.en, this.boy);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.pus[1].t);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    this.pus.reverse();
   }
 
   // bak: görünen alan (hücre): sol, alt, en, boy. metre: bir metredeki hücre sayısı.
-  ciz(ekranEn, ekranBoy, bak, kip, kalin, metre) {
+  // isik: arkadaki ışığın yeri (hücre).
+  ciz(ekranEn, ekranBoy, bak, kip, kalin, metre, isik) {
     const gl = this.gl;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (this.sahne?.en !== ekranEn || this.sahne.boy !== ekranBoy) {
+      if (this.sahne) { gl.deleteTexture(this.sahne.d); gl.deleteFramebuffer(this.sahne.t); }
+      const d = this.#doku(gl.RGBA8, ekranEn, ekranBoy, gl.LINEAR, 7);
+      this.sahne = { en: ekranEn, boy: ekranBoy, d, t: this.#tampon([d]) };
+    }
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.sahne.t);
     gl.viewport(0, 0, ekranEn, ekranBoy);
     let p = this.#kullan("zemin", this.hal[this.sira]);
     gl.uniform4f(p.uBak, ...bak);
@@ -334,6 +414,8 @@ export class Akis {
     gl.uniform1f(p.uYol, this.yol);
     gl.uniform1f(p.uKay, this.kay % (metre * 1.6));
     gl.uniform1f(p.uMetre, metre);
+    gl.uniform2f(p.uIsik, ...isik);
+    this.#bagla(p.uD, 4, this.pus[0].d);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     p = this.p.cizgi;
@@ -347,11 +429,26 @@ export class Akis {
     gl.uniform1i(p.uKip, kip);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    for (const [k, a] of kip ? [[1, kip === 3 ? 0.13 : 0.4]] : [[5, 0.12], [1, 0.95]]) {
+    // Küçük ekranda çizgiler sıklaşır; hale daraltılmazsa birbirine karışır.
+    const hale = 1 + 4 * Math.min(1, (metre * ekranBoy) / bak[3] / kalin / 100) ** 2;
+    for (const [k, a] of kip ? [[1, [0, 0.35, 0.14, 0.13][kip]]] : [[hale, 0.12], [1, 0.95]]) {
       gl.uniform1f(p.uKalin, kalin * k);
       gl.uniform1f(p.uAlfa, a);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, (this.tBoy - 1) * (this.uc + YUZEY_UC));
     }
+
+    gl.disable(gl.BLEND);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    p = this.p.son;
+    gl.useProgram(p.id);
+    this.#bagla(p.uS, 4, this.sahne.d);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    const oran = ekranBoy / bak[3];
+    gl.uniform2f(p.uEkran, ekranEn, ekranBoy);
+    gl.uniform1f(p.uYol, (this.yol - bak[1]) * oran);
+    gl.uniform1f(p.uMetre, metre * oran);
+    gl.uniform1f(p.uIsima, [0.4, 0, 0.1, 0.35][kip]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
 
   // Şekle binen kuvveti okur. Ekran kartı bekletilmez: sonuç birkaç kare sonra gelir.
@@ -424,11 +521,15 @@ export class Akis {
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
   }
-  #doku(ic, w, h) {
+  #doku(ic, w, h, suz, kat = 1) {
     const gl = this.gl, d = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, d);
-    gl.texStorage2D(gl.TEXTURE_2D, 1, ic, w, h);
+    gl.texStorage2D(gl.TEXTURE_2D, Math.min(kat, Math.floor(Math.log2(Math.max(w, h))) + 1), ic, w, h);
     this.#yakin();
+    if (suz) {
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, suz);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, kat > 1 ? gl.LINEAR_MIPMAP_LINEAR : suz);
+    }
     return d;
   }
   #tampon(dokular) {
@@ -443,7 +544,7 @@ export class Akis {
   }
   #sil() {
     const gl = this.gl;
-    for (const h of [...(this.hal || []), ...(this.tane || [])]) { [h.d].flat().forEach((d) => gl.deleteTexture(d)); gl.deleteFramebuffer(h.t); }
+    for (const h of [...(this.hal || []), ...(this.tane || []), ...(this.pus || [])]) { [h.d].flat().forEach((d) => gl.deleteTexture(d)); gl.deleteFramebuffer(h.t); }
     if (this.bekle) gl.deleteSync(this.bekle.s);
     this.bekle = null;
   }
