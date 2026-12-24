@@ -246,12 +246,20 @@ footer a,#bilgiAc{color:inherit}
   .bitir,.bitir:has(#temizle[hidden]){position:sticky;bottom:0;z-index:2;display:flex;gap:8px;padding:12px 0;background:var(--bg)}
   .bitir button{flex:1;min-height:46px}
   #uygula{display:block;background:var(--dolu);border-color:var(--dolu);color:#fff;font-weight:600}
-  main{display:block}
+  /* Kart açılıp kapanınca sayfa kendiliğinden kaymaz. */
+  html{overflow-anchor:none}
+  main{display:block;overflow-anchor:none}
   .harita{height:min(48svh,100vw);position:sticky;top:0;z-index:2}
-  .harita.ucBoyut{height:74svh}
+  .harita{--boy:min(39svh,100vw)}
+  .harita.ucBoyut{--boy:50svh;height:var(--boy);display:flex;flex-direction:column}
   .harita.sarsintili{height:68svh}
   .sarsintili .artci{display:none}
-  #derinNot{left:10px;top:10px;right:64px;max-width:none;font-size:13px}
+  /* Üç boyutlu görünümde kesit boş kalır: yalnızca dönüş düğmesi üstündedir, bilgiler kartın altına iner. */
+  #derinNot{display:contents;font-size:13px}
+  #derinNot button{position:absolute;left:10px;top:10px;min-height:44px;padding:0 14px 0 29px;border-radius:8px;background:var(--bg)}
+  #derinNot button::before{left:16px}
+  #derinNot p{order:2;margin:0;padding:10px 16px;columns:2;column-gap:16px;background:var(--bg);border-bottom:1px solid var(--line);font-size:13px;color:var(--soft)}
+  .ucBoyut #kart{border-bottom:0!important}
   .zaman{padding:10px 16px 6px;flex-wrap:wrap;gap:6px 14px}
   .sure{order:2;flex:0 0 100%}.sure button{padding:0;min-height:40px}
   .serit{order:3;flex:0 0 100%}
@@ -266,7 +274,7 @@ footer a,#bilgiAc{color:inherit}
   .harita:not(.ucBoyut) :is(#arti,#eksi){display:none}
   #konumum{border-top:0!important}
   .kart{left:10px;right:10px;bottom:10px;width:auto;padding:10px 14px}
-  .harita:is(.ucBoyut,.sarsintili) #kart.dizide dl{display:none}
+  .sarsintili #kart.dizide dl{display:none}
   /* Tek kaynak varsa ölçüm tek satıra sığar, kart haritayı daha az kapatır */
   #kart dl:has(>:only-child){grid-template-columns:1fr}
   #kart dl>:only-child,#kart dl>:only-child dd{display:flex;align-items:baseline;gap:5px}
@@ -276,13 +284,13 @@ footer a,#bilgiAc{color:inherit}
   #kart dl{margin-top:8px}#kart dd b{font-size:23px}#kart h2{font-size:17px}
   .kart .kapat{top:2px;right:2px;width:44px;min-height:44px}
   /* Deprem kartı haritanın üstünü örtmez, altına oturur; harita biraz kısalır. */
-  .harita:not(.ucBoyut,.sarsintili):has(#kart:not([hidden])){height:auto;padding-top:min(39svh,100vw)}
-  .harita:not(.ucBoyut,.sarsintili):has(#kart:not([hidden])) #tuval{height:min(39svh,100vw)}
-  .harita:not(.ucBoyut,.sarsintili) #kart{position:relative;inset:auto;width:auto;border-radius:0;padding:10px 16px 8px;box-shadow:none;border-bottom:1px solid var(--line)}
-  .harita:not(.ucBoyut,.sarsintili) #kart .kapat{right:6px}
-  .harita:not(.ucBoyut,.sarsintili) #paylas.kapat{right:50px}
-  .harita:not(.ucBoyut,.sarsintili) #kart dd{white-space:nowrap}
-  .harita:not(.ucBoyut,.sarsintili) #kart dd b{display:inline;margin-right:6px}
+  .harita:not(.sarsintili):has(#kart:not([hidden])){height:auto;padding-top:var(--boy)}
+  .harita:not(.sarsintili):has(#kart:not([hidden])) :is(#tuval,#derin,#derinAlt){height:var(--boy)}
+  .harita:not(.sarsintili) #kart{position:relative;inset:auto;width:auto;border-radius:0;padding:10px 16px 8px;box-shadow:none;border-bottom:1px solid var(--line)}
+  .harita:not(.sarsintili) #kart .kapat{right:6px}
+  .harita:not(.sarsintili) #paylas.kapat{right:50px}
+  .harita:not(.sarsintili) #kart dd{white-space:nowrap}
+  .harita:not(.sarsintili) #kart dd b{display:inline;margin-right:6px}
   .tekrar{display:none}
   #anlati h3{margin-top:4px;font-size:17px}#anlati p{min-height:42px}
   .adimlar{margin-top:6px}

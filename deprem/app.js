@@ -677,7 +677,7 @@ function oncekineDon() {
 let derinGecmis = [];
 // Sol yanda kartlar durur; dar pencerede blok küçülmesin diye bir kısmı kartın altına girer.
 const derinPay = () => (dar()
-    ? { sol: 58, sag: 24, ust: 112, alt: 200 }
+    ? { sol: 58, sag: 24, ust: 44, alt: 16 }
     : { sol: Math.min(385, document.querySelector(".harita").clientWidth * 0.55), sag: 70, ust: 40, alt: 40 });
 function derinAc(d, adres = true) {
     dur();
