@@ -1,5 +1,5 @@
 import { Akis, HIZ_UST, CP } from "./akis.js";
-import { SEKILLER, FIRCA, JANT, JANT_RENK, boya, kapali } from "./sekil.js";
+import { SEKILLER, FIRCA, JANT, JANT_RENK, JANT_CELIK, CELIK_RENK, boya, kapali } from "./sekil.js";
 import { c as cev, en as ing, yerel, sayfayiCevir } from "./dil.js";
 
 sayfayiCevir();
@@ -66,10 +66,10 @@ function cisimCiz() {
   const onde = sekil().onde;
   if (onde) { c.translate(onde.x, 0); boya(c, onde.sekil, [], true); }
   // Dönen jantlar ayrı çizilir; silinmiş tekerleğe jant konmaz.
-  $("#jant").innerHTML = [...(sekil().teker || []), ...(onde ? onde.sekil.teker.map(([x, y, r]) => [x + onde.x, y, r]) : [])].map(([x, y, r]) => {
+  $("#jant").innerHTML = [...(sekil().teker || []), ...(onde ? onde.sekil.teker.map(([x, ...t]) => [x + onde.x, ...t]) : [])].map(([x, y, r, celik]) => {
     const X = (ox + x) * pxm, Y = boy - (oy + y) * pxm;
     if (!c.getImageData(Math.round(X * dpr), Math.round(Y * dpr), 1, 1).data[3]) return "";
-    return `<g transform="translate(${X} ${Y}) scale(${r * pxm})" data-r="${r}"><path d="${JANT}"/></g>`;
+    return `<g transform="translate(${X} ${Y}) scale(${r * pxm})" data-r="${r}"><path d="${celik ? JANT_CELIK : JANT}" style="fill:${celik ? CELIK_RENK : JANT_RENK}"/></g>`;
   }).join("");
   if (!sekil().yer) return;
   // Parlak zemindeki yansıma.
@@ -358,8 +358,12 @@ function kucukResim(c, s) {
   }
   const tek = (s) => {
     boya(c, s, [], true);
-    c.fillStyle = JANT_RENK;
-    for (const [tx, ty, r] of s.teker || []) { c.save(); c.translate(tx, ty); c.scale(r, r); c.fill(new Path2D(JANT)); c.restore(); }
+    for (const [tx, ty, r, celik] of s.teker || []) {
+      c.save(); c.translate(tx, ty); c.scale(r, r);
+      c.fillStyle = celik ? CELIK_RENK : JANT_RENK;
+      c.fill(new Path2D(celik ? JANT_CELIK : JANT));
+      c.restore();
+    }
   };
   tek(s);
   if (s.onde) { c.translate(s.onde.x, 0); tek(s.onde.sekil); }

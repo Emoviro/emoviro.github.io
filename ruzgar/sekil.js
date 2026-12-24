@@ -37,7 +37,7 @@ export const SEKILLER = {
     teker: [[-1.36, 0.33, 0.33], [1.32, 0.33, 0.33]],
   },
   spor: {
-    ad: "Spor araba", yer: true, kutu: [-2.3, 0, 4.6, 1.2],
+    ad: "Spor araba", yer: true, koyu: true, kutu: [-2.3, 0, 4.6, 1.2],
     yol: "M-2.2.2C-2.28.3-2.26.4-2.1.46C-1.6.62-1.2.7-.92.74C-.55.98-.2 1.11.12 1.12C.6 1.13 1.1.98 1.7.86L2.16.84C2.22.7 2.2.45 2.1.3L1.85.13L-1.95.13Z",
     cam: "M-.64.84C-.36 1-.1 1.06.1 1.065L.2 1.065L.2.82ZM.3 1.06C.6 1.05.85.97 1.1.9L1.05.82L.3.82Z",
     cizgi: "M-.7.8C-.8.6-.76.4-.62.18M.82.8C.8.6.7.4.62.18M-2 .42C-1 .56 0 .5.6.4M.9.62C1.2.7 1.8.7 2.18.66",
@@ -53,14 +53,14 @@ export const SEKILLER = {
     ad: "Kamyon", yer: true, kasa: true, emis: -6, kutu: [-2.6, 0, 5.2, 2.55],
     yol: "M-2.45.34L-2.45 1.02C-2.4 1.2-2.24 1.7-2.12 1.84C-2.06 1.9-2 1.92-1.92 1.92L-1.22 1.92L-1.22.62L-1.08.62L-1.08 2.5L2.5 2.5L2.5.5L2.3.34Z",
     cam: "M-2.28 1.13L-2.06 1.72L-1.5 1.72L-1.5 1.13Z",
-    cizgi: "M-1.44 1.86L-1.44.5M-2.2 1.02L-1.44 1.02M-.6 2.44L-.6.56M0 2.44L0 .56M.6 2.44L.6.56M1.2 2.44L1.2.56M1.8 2.44L1.8.56M-1.06.7L2.48.7",
+    cizgi: "M-1.44 1.86L-1.44.5M-2.2 1.02L-1.44 1.02M-2.24 1.08L-2.02 1.76L-1.46 1.76M-1.4 1.7L-1.26 1.7M-1.4 1.62L-1.26 1.62M-1.4 1.54L-1.26 1.54", doku: kasaSaci,
     lamba: [["M-2.45.62L-2.28.62L-2.28.78L-2.45.78Z", "#eaf6ff"], ["M2.42.6L2.5.6L2.5.8L2.42.8Z", "#e5342b"]],
     parca: [
       ["M-2.45.34L-1.22.34L-1.22.46L-2.45.46Z", KOYU], ["M-2.45.84L-2.33.84L-2.31.98L-2.45.98Z", KOYU], ["M-1.08.34L2.3.34L2.5.5L2.5.56L-1.08.56Z", KOYU],
       ["M-2.17 1.12L-2.07 1.12L-2 1.46L-2.1 1.46Z", KOYU, true], ["M-1.72 1.06L-1.54 1.06L-1.54 1.09L-1.72 1.09Z", KOYU],
       ...[-0.9, -0.3, 0.3, 0.9, 1.5, 2.1].map((x) => [`M${x} .62h.09v.045h-.09Z`, "#ff9d2e"]),
     ],
-    teker: [[-1.72, 0.4, 0.4], [1.2, 0.4, 0.4]],
+    teker: [[-1.72, 0.4, 0.4, true], [1.2, 0.4, 0.4, true]],
   },
   // Kuvveti ölçülen araba, kamyon yalnızca önünde gider.
   arkasi: { ad: "Kamyon arkası", yer: true, emis: -6, kutu: [-8.4, 0, 10.6, 2.55], genis: 13.5, merkez: 9.2 },
@@ -144,6 +144,22 @@ function sandik(ctx) {
   for (const x of [-0.66, 0.66]) for (const y of [-0.66, -0.55, 0.55, 0.66]) ctx.fill(new Path2D(daire(x, y, 0.016)));
 }
 
+function kasaSaci(ctx) {
+  // Oluklu sac: her olukta bir ışıklı, bir gölgeli yüz.
+  const x0 = -1.02, x1 = 2.44, n = 26, w = (x1 - x0) / n;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * w, g = ctx.createLinearGradient(x, 0, x + w, 0);
+    g.addColorStop(0, "rgb(12 18 26 / .42)"); g.addColorStop(0.2, "rgb(12 18 26 / .05)"); g.addColorStop(0.5, "rgb(255 255 255 / .2)"); g.addColorStop(0.72, "rgb(255 255 255 / .05)"); g.addColorStop(1, "rgb(12 18 26 / .3)");
+    ctx.fillStyle = g; ctx.fillRect(x, 0.74, w, 1.66);
+  }
+  // Çerçeve: üst ve alt ray, köşe dikmeleri.
+  const ray = (x, y, w, h) => {
+    ctx.fillStyle = gecis(ctx, y + h, y, [0, "#f4f6f8"], [0.5, "#b4bdc6"], [1, "#6a747f"]); ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgb(10 14 19 / .6)"; ctx.lineWidth = 0.01; ctx.strokeRect(x, y, w, h);
+  };
+  ray(-1.08, 2.4, 3.58, 0.1); ray(-1.08, 0.66, 3.58, 0.08); ray(-1.08, 0.66, 0.07, 1.84); ray(2.42, 0.66, 0.08, 1.84);
+}
+
 function kanatSaci(ctx) {
   // Hücum kenarı, kanatçık ve sac ekleri; ekler boyunca perçin.
   ctx.fillStyle = "rgb(255 255 255 / .35)"; ctx.fillRect(-1.3, -0.5, 0.22, 1);
@@ -188,13 +204,27 @@ export const JANT = Array.from({ length: 5 }, (_, i) => {
 }).join("") + daire(0, 0, 0.13);
 export const JANT_RENK = "#c9d0d8";
 
-function teker(ctx, x, y, r) {
+// Kamyonun çelik jantı: dönen kısım koyu delikler ve bijonlardır.
+export const JANT_CELIK = Array.from({ length: 8 }, (_, i) => {
+  const t = (i * Math.PI) / 4;
+  return daire(Math.sin(t) * 0.45, Math.cos(t) * 0.45, 0.085) + daire(Math.sin(t + 0.39) * 0.235, Math.cos(t + 0.39) * 0.235, 0.028);
+}).join("");
+export const CELIK_RENK = "#14181d";
+
+function teker(ctx, x, y, r, celik) {
   const d = (k, renk) => { ctx.fillStyle = renk; ctx.fill(new Path2D(daire(x, y, r * k))); };
   const halka = (k, kalin, renk) => { ctx.strokeStyle = renk; ctx.lineWidth = r * kalin; ctx.stroke(new Path2D(daire(x, y, r * k))); };
   const lastik = ctx.createRadialGradient(x, y, r * 0.66, x, y, r);
   lastik.addColorStop(0, "#0c0e11"); lastik.addColorStop(0.35, "#262a30"); lastik.addColorStop(0.75, "#17191d"); lastik.addColorStop(1, "#08090b");
   d(1, lastik);
   d(0.7, "#0a0c0f");
+  if (celik) {
+    const tas = ctx.createLinearGradient(x, y + r * 0.6, x, y - r * 0.6);
+    tas.addColorStop(0, "#dfe4e9"); tas.addColorStop(0.5, "#98a2ac"); tas.addColorStop(1, "#59626c");
+    d(0.6, tas); halka(0.6, 0.07, "#c5ccd3"); halka(0.54, 0.02, "rgb(10 14 19 / .5)");
+    d(0.3, "#7d8790"); halka(0.3, 0.025, "rgb(10 14 19 / .55)"); d(0.14, "#c9d0d7"); halka(0.14, 0.02, "#3b434b");
+    return;
+  }
   // Fren diski ve kaliper dönmez, kolların arasından görünür.
   d(0.46, "#4c545d"); halka(0.4, 0.025, "#6d7680"); halka(0.31, 0.025, "#2d3339"); d(0.2, "#1c2026");
   ctx.strokeStyle = "#c8281e"; ctx.lineWidth = r * 0.17; ctx.lineCap = "butt";
@@ -218,6 +248,7 @@ function boyaRengi(ctx, s) {
     return g;
   }
   // Stüdyo ışığı: üst yüzler parlak, omuz çizgisinin altı koyu, kapılarda ufuk yansıması.
+  if (s.koyu) return gecis(ctx, y + h * 0.95, y + 0.13, [0, "#c3ccd6"], [0.26, "#5f6b79"], [0.38, "#93a0ae"], [0.46, "#3d4753"], [0.62, "#232a33"], [0.72, "#151a20"], [0.86, "#333c47"], [1, "#0b0e12"]);
   if (s.cam && !s.kasa) return gecis(ctx, y + h * 0.95, y + 0.17, [0, "#fdfeff"], [0.28, "#d3d9e0"], [0.4, "#f2f5f7"], [0.47, "#a4adb7"], [0.62, "#78828d"], [0.7, "#525b66"], [0.86, "#6d7782"], [1, "#1d2228"]);
   return gecis(ctx, y + h, y, [0, "#f7f9fb"], [0.35, "#c0c8d0"], [0.6, "#86909b"], [0.85, "#4a535d"], [1, "#2b3138"]);
 }
@@ -228,7 +259,7 @@ function ayrintiBoya(ctx, s) {
   ctx.clip(govde);
   s.doku?.(ctx);
   // Gövdenin iki ucu ışıktan uzaklaşır.
-  if (!s.doku) {
+  if (!s.doku || s.kasa) {
     const kisa = s.kasa ? 0.05 : 0.17, uc = ctx.createLinearGradient(x, 0, x + w, 0);
     uc.addColorStop(0, "rgb(8 12 18 / .5)"); uc.addColorStop(kisa, "rgb(8 12 18 / 0)"); uc.addColorStop(1 - kisa, "rgb(8 12 18 / 0)"); uc.addColorStop(1, "rgb(8 12 18 / .5)");
     ctx.fillStyle = uc;
