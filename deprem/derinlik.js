@@ -533,7 +533,7 @@ export class Derinlik {
             if (u[1] - son < 16) return;
             son = u[1];
             // Sağda yer yoksa yazı bloğun içine döner
-            const ic = u[0] + g + 10 > K.w - (this.pay.sagKutu || 0);
+            const ic = u[0] + g + 24 > K.w - (this.pay.sagKutu || 0);
             c.textAlign = ic ? "right" : "left";
             this.yaz(ad, u[0] + (ic ? -8 : 8), u[1], renk, ink);
         });

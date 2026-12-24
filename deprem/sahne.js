@@ -54,6 +54,7 @@ uniform vec3 uGor;      // sis, gece, blokta mı
 uniform vec4 uSis;      // renk, sisin tam kapladığı uzaklık (km)
 uniform sampler2D uYuk, uCizgi, uGoruntu;
 uniform float uTexel;   // dokudaki bir örneğin boyu (km)
+uniform float uAcik;    // bloğun yarı eni (km)
 uniform float uIc;      // iç katmanın kenarı silinmez: büyük değer
 out vec4 oR;
 void main() {
@@ -81,6 +82,8 @@ void main() {
     r = mix(r, vec3(1.), cizgi.r * (blokta ? .75 : .5));
     r = mix(r, vec3(.02), cizgi.b * .92);
     if (blokta) r += dalga(vec3(vP, 0.)) * vec3(1., .82, .5) * .85;
+    // Kesitin çevresi gölgede kalır, göz bloğa gider.
+    if (!blokta) r *= mix(1., .5 + .5 * smoothstep(0., 1.6 * uAcik, uzak - uAcik), uGor.x);
     r *= mix(vec3(1.), vec3(.56, .62, .7), uGor.y);
     r = mix(r, uSis.rgb, blokta ? 0. : smoothstep(.4, 1., length(vP) / uSis.w) * uGor.x);
     // Verinin bittiği kenar arka plana karışır
@@ -148,7 +151,7 @@ void main() {
     float d = km + ince;
     vec3 r;
     if (uDer.y > .5 || d < tortul) r = yuzeyKaya(jeo.rgb, jeo.a * 8., vec2(boy, vD / uKaya.y * 40.));
-    else if (d < taban.y) r = vec3(.57, .48, .44) * (.74 + .5 * tane(q, 3.4));
+    else if (d < taban.y) r = vec3(.60, .49, .43) * (.84 + .3 * tane(q, 3.4));
     else if (d < taban.z) r = vec3(.43, .41, .44) * (.76 + .46 * fbm(vec2(q.x * .5 + q.y * .3, q.y * 3.)));
     else if (d < taban.w) r = vec3(.26, .27, .32) * (.78 + .44 * fbm(q * 2.2));
     else r = vec3(.36, .43, .22) * (.76 + .46 * fbm(q * 1.4));
@@ -158,9 +161,17 @@ void main() {
         r *= .55 + .45 * smoothstep(e, 2.2 * e, min(min(u.x, u.y), min(u.z, u.w)));
     }
     float catlak = abs(fbm(q * vec2(.5, .32) + 30.) - .5);
-    r *= .72 + .28 * smoothstep(0., .014, catlak);
+    r *= .84 + .16 * smoothstep(0., .014, catlak);
     r = mix(vec3(.24, .17, .11), r, smoothstep(.0, .012, vD / uKaya.y + zemin));
-    r *= mix(1.12, .9, clamp(vD / D, 0., 1.)) * uKaya.w;
+    // Derine ve köşelere indikçe ışık azalır, odağın çevresi aydınlanır.
+    vec2 ke = uKaya.y * .5 - abs(vP.xy);
+    float kose = zemin > .5 ? min(ke.x, ke.y) : min(max(ke.x, ke.y), D - vD);
+    r *= mix(1.18, .62, smoothstep(0., 1., vD / D)) * uKaya.w;
+    if (uDer.y < .5) r *= .6 + .4 * smoothstep(0., .16 * uKaya.y, kose);
+    if (uKaya.w > .75 && uDer.y < .5) {
+        float uz = distance(vec3(vP.xy, vP.z - uZ.w), uOdak.xyz) / uKaya.y;
+        r *= 1. + vec3(1.5, .95, .5) * exp(-uz * uz * 16.);
+    }
     if (uKaya.z > 0. && zemin < .5) {
         float c = abs(fract(vD / uKaya.z - .5) - .5) * uKaya.z / fwidth(vD);
         r = mix(r, vec3(.95, .93, .86), .4 * (1. - smoothstep(.4, 1.4, c)) * step(uKaya.z * .5, vD));
@@ -380,6 +391,7 @@ export class Sahne {
             gl.uniform4fv(u.uAlan, a.alan);
             gl.uniform4fv(u.uDoku, a.doku);
             gl.uniform1f(u.uTexel, a.texel);
+            gl.uniform1f(u.uAcik, g.yari);
             gl.uniform1f(u.uIc, ad === "cevre" ? 1e4 : 0);
             gl.uniform3f(u.uYer, g.kat, g.h0, z);
             gl.uniform4f(u.uKonum, g.konum[0], g.konum[1], g.konum[2], bos);

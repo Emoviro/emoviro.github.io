@@ -1180,7 +1180,7 @@ function seritCiz() {
     sc.fillRect(PAY, orta - 0.5, w - 2 * PAY, 1);
     for (const [p, d] of sutun) {
         sc.fillStyle = d.t <= s ? tonlar[renkli() ? yasi(d.t, s) : sinifi(d.mag)] : v("--iz");
-        const b = Math.max(2, Math.min(1, (d.mag / 7.5) ** 1.5) * (orta - 1));
+        const b = Math.max(2, Math.min(1, (d.mag / 7.5) ** 1.2) * (orta - 1));
         sc.fillRect(p - 0.75, orta - b, 1.5, 2 * b);
     }
     // Kayıt iğnesi
