@@ -1,5 +1,7 @@
 // Üç boyutlu görünümün WebGL2 sahnesi: ışıklı arazi, kesilmiş kaya blok ve küre depremler.
 // Birim km'dir; x doğuya, y güneye, z yukarı. Kamera derinlik.js'ten gelir ve oradaki at() ile aynı izdüşümü kullanır.
+import { golgele } from "./arazi.js";
+
 const ORTAK = `#version 300 es
 precision highp float;
 precision highp sampler2D;
@@ -62,7 +64,8 @@ void main() {
     float uzak = max(abs(vP.x), abs(vP.y));
     if (uzak < uKonum.w) discard;
     vec2 uv = vP * uDoku.xy + uDoku.zw;
-    float h = texture(uYuk, uv).r;
+    vec2 yi = texture(uYuk, uv).rg; // yükseklik, gölge
+    float h = yi.r;
     vec2 t = 1. / vec2(textureSize(uYuk, 0));
     vec2 g = vec2(texture(uYuk, uv + vec2(t.x, 0)).r - texture(uYuk, uv - vec2(t.x, 0)).r,
                   texture(uYuk, uv + vec2(0, t.y)).r - texture(uYuk, uv - vec2(0, t.y)).r) / (2. * uTexel);
@@ -77,7 +80,7 @@ void main() {
     vec3 isik = normalize(vec3(.5, .5, .85));
     bool su = h <= 0.;
     if (su) nor = normalize(vec3((vec2(gur(yer * 2.3), gur(yer * 2.3 + 40.)) - .5) * .1, 1.));
-    r *= .5 + .68 * max(0., dot(nor, isik));
+    r *= (.5 + .74 * max(0., dot(nor, isik))) * mix(vec3(.86, .93, 1.08), vec3(1.05, 1.02, .97), yi.g) * yi.g;
     if (su) r += .1 * pow(max(0., dot(nor, normalize(isik + vec3(0, .55, .7)))), 40.);
     r = mix(r, vec3(1.), cizgi.r * (blokta ? .75 : .5));
     r = mix(r, vec3(.02), cizgi.b * .92);
@@ -190,6 +193,8 @@ out float vY;
 void main() {
     float pay = aRenk.a > .5 ? 4.5 : 1.15;
     vec4 c = izdusum(aYer.xyz);
+    // Derinliği kürenin önünden alınır, yoksa tabana yakın kürelerin alt yarısı kesilir.
+    c.z = (1.002 - .1 / max(.05, c.w - 2. * aYer.w / uKam.w)) * c.w;
     vK = aP * pay;
     vR = aRenk;
     vY = aYer.w / c.w;
@@ -210,7 +215,9 @@ void main() {
     r += mix(vR.rgb, vec3(1.), .4) * .5 * pow(1. - n.z, 2.);
     vec4 o = vec4(r, 1.) * k;
     if (vR.a > .5) {
-        o.rgb += vR.rgb * k * .35;
+        // Açık renkli küre patlamasın, biçimi seçilsin
+        float parlak = 1. - .8 * smoothstep(.7, 1., min(vR.r, min(vR.g, vR.b)));
+        o.rgb = o.rgb * mix(.82, 1., parlak) + vR.rgb * k * .35 * parlak;
         float hale = exp(-max(0., u - 1.) * 1.5) * smoothstep(4.5, 2.5, u) * .5;
         o += vec4(mix(vR.rgb, vec3(1., .85, .6), .35), .55) * hale * (1. - k);
     } else if (k < .5) discard;
@@ -324,7 +331,7 @@ export class Sahne {
     alanYukle(ad, a, goruntu, cizgi, odak, birim, alan) {
         this.dokuYukle(ad, (gl) => {
             gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, a.w, a.h, 0, gl.RED, gl.FLOAT, a.v);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, a.w, a.h, 0, gl.RG, gl.FLOAT, golgele(a, a.adim / birim));
         }, this.gl.LINEAR);
         this.resimYukle(`${ad}Goruntu`, goruntu);
         this.cizgiYukle(ad, cizgi);

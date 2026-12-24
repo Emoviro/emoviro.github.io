@@ -98,3 +98,38 @@ export function siklastir(a, k) {
     };
     return { ...a, v: yonde(yonde(yumusat(a), a.w, a.h), a.h, a.w * k), w: a.w * k, h: a.h * k, adim: a.adim / k };
 }
+
+// Güneydoğudan gelen alçak güneşin dağ gölgeleri ve vadi loşluğu. adimKm: bir örneğin boyu.
+// Döner: her örnek için yükseklik ve ışık (0-1), art arda.
+export function golgele({ v, w, h }, adimKm) {
+    const BUYUTME = 2.2; // dağlar çizimde büyütülür, gölgeleri de ona göre uzar
+    const inis = (adimKm * Math.SQRT2 * 0.5) / BUYUTME;
+    // Gölgenin üst sınırı güneşin geldiği köşegen boyunca taşınır; tek geçiş yeter.
+    const sinir = new Float32Array(w * h);
+    for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) {
+        const k = j * w + i;
+        sinir[k] = Math.max(0, v[k], i < w - 1 && j < h - 1 ? sinir[k + w + 1] - inis : 0);
+    }
+    // Çevresinin ortalamasından alçakta kalan yer loştur (toplam tablosuyla ortalama).
+    const r = Math.max(2, Math.round(2.5 / adimKm));
+    const t = new Float64Array((w + 1) * (h + 1));
+    for (let j = 0; j < h; j++) for (let i = 0, s = 0; i < w; i++) {
+        s += Math.max(0, v[j * w + i]);
+        t[(j + 1) * (w + 1) + i + 1] = t[j * (w + 1) + i + 1] + s;
+    }
+    const cikti = new Float32Array(w * h * 2);
+    for (let j = 0; j < h; j++) {
+        const [a, b] = [Math.max(0, j - r) * (w + 1), Math.min(h, j + r + 1) * (w + 1)];
+        for (let i = 0; i < w; i++) {
+            const [c, d] = [Math.max(0, i - r), Math.min(w, i + r + 1)];
+            const k = j * w + i;
+            const yer = Math.max(0, v[k]);
+            const ort = (t[b + d] - t[b + c] - t[a + d] + t[a + c]) / ((d - c) * ((b - a) / (w + 1)));
+            const golge = Math.min(1, (sinir[k] - yer) / 0.12);
+            const los = Math.min(1, Math.max(0, (ort - yer) / 0.45));
+            cikti[2 * k] = v[k];
+            cikti[2 * k + 1] = (1 - 0.42 * golge) * (1 - 0.3 * los);
+        }
+    }
+    return cikti;
+}
