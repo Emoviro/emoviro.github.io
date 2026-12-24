@@ -166,7 +166,9 @@ in float vYan, vHiz, vAlfa; uniform float uKalin, uAlfa; uniform int uKip; out v
 ${RENK}
 void main(){
   vec3 c = uKip == 0 ? renk(vHiz / ${HIZ_UST}) : vec3(1);
-  float a = vAlfa * uAlfa * clamp(uKalin*0.5 + 0.5 - abs(vYan), 0., 1.);
+  // Şeklin dokunmadığı hava geri planda kalır, hızlanan ve yavaşlayan hava parlar.
+  float sakin = uKip == 0 ? mix(.34, 1., smoothstep(.04, .42, abs(vHiz - 1.))) : 1.;
+  float a = sakin * vAlfa * uAlfa * clamp(uKalin*0.5 + 0.5 - abs(vYan), 0., 1.);
   o = vec4(c*a, a);
 }`;
 
@@ -225,10 +227,15 @@ void main(){
   // Deney odasının arka duvarı: şeklin arkasından vuran ışık ve panel ekleri.
   vec2 q = (p - uIsik) / uMetre;
   float isik = exp(-dot(q*vec2(.3,.5), q*vec2(.3,.5)));
-  vec3 z = mix(vec3(.012,.015,.022), vec3(.062,.082,.112), isik);
-  float ek = abs(fract(q.x / 2.4 + .5) - .5) * 2.4 * uMetre * uEkran.x / uBak.z;
-  z *= 1. - .45 * smoothstep(1.6, .6, ek);
-  z += .012 * isik * smoothstep(1., 0., abs(ek - 2.2));
+  vec3 z = mix(vec3(.014,.018,.026), vec3(.105,.135,.175), isik);
+  // Paneller: her biri biraz farklı parlar, ek yerleri koyu, üst kenarları ışık alır, köşelerinde cıvata var.
+  vec2 pn = vec2(2.4, 1.6), hc = q / pn + vec2(.5, .15), no = floor(hc), ic = (fract(hc) - .5) * pn, kn = pn*.5 - abs(ic);
+  float px = uBak.z / uEkran.x / uMetre, ek = min(kn.x, kn.y);
+  z *= .86 + .28 * fract(sin(dot(no, vec2(12.99, 78.23))) * 43758.5);
+  z *= 1. + .16 * ic.y;
+  z *= mix(.35, 1., smoothstep(.008, .008 + 1.5*px, ek));
+  z += .05 * isik * smoothstep(1.5*px, 0., abs(pn.y*.5 - ic.y - .02));
+  z *= mix(.5, 1., smoothstep(.018, .018 + 1.5*px, length(kn - .11)));
   if (p.y < uYol) {
     float der = (uYol - p.y) / uMetre;
     z = mix(vec3(.075,.088,.108), vec3(.02,.025,.034), smoothstep(0., .55, der)) * (.55 + .6*exp(-q.x*q.x*.09));
@@ -250,6 +257,7 @@ void main(){
     z *= clamp(.88 + .55 * (dot(n, normalize(vec3(-.5, .7, 1.))) - .76), .55, 1.15);
   }
   else if (uKip == 2) {
+    z = vec3(.022,.027,.037);
     float cp = h.y / 1.5 / (U*U);
     float g = min(cp > 0. ? cp / ${CP[1].toFixed(1)} : cp / uEmis, 1.);
     z = mix(z, cp > 0. ? vec3(.86,.18,.1) : vec3(.1,.36,.86), min(g*2., 1.));
