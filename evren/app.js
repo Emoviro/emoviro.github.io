@@ -291,6 +291,10 @@ function gerekeniYukle(L) {
   bir("samanyolu", () => resim("samanyolu", "../kara-delik/gok/samanyolu.webp"));
   bir("yildiz2", async () => { veri.yildiz2 = await oku("yildiz2.bin"); cizim.noktaYukle("yildiz", veri.yildiz2); listeKur(); });
   if (L > 17 || oynuyor) bir("kume", async () => cizim.noktaYukle("kume", await oku("kume.bin")));
+  if (L > 17 || oynuyor) {
+    bir("galaksi", () => resim("galaksi", "doku/galaksi.webp"));
+    bir("galaksiToz", () => resim("galaksiToz", "doku/galaksi-toz.webp"));
+  }
   if (L > 21 || oynuyor) bir("arkaPlan", () => resim("arkaPlan", "veri/arka-plan.webp"));
   if (L > 21 || oynuyor) for (let i = 1; i <= (dar ? 2 : 4); i++) bir(`desi${i}`, async () => cizim.noktaYukle("ag", await oku(`desi${i}.bin`)));
 }
@@ -319,12 +323,12 @@ function dongu(z) {
   for (const id in GOVDE) {
     const c = cisimler.find((q) => q.id === id), uz = boy(topla(c.yer(t), k.yer, -1)) / c.boy, git = c === odak && kam.L < 14;
     if (!git && uz > 400) continue;
-    const ek = id === "dunya" ? ["gece", "bulut"] : [];
+    const ek = id === "dunya" ? ["gece", "bulut"] : id === "saturn" ? ["saturn-halka"] : [];
     for (const ad of [id, ...ek]) bir(ad, () => resim(ad, `doku/${ad}.webp`));
     if (GOVDE[id].egim && (uz < 25 || (git && ucan))) bir(`${id}-k`, () => resim(`${id}-k`, `doku/${id}-k.webp`));
   }
   // Fotoğraf, cisme yaklaşırken ya da oraya giderken iner
-  for (const c of cisimler) if (c.foto && (c === odak || boy(topla(c.yer(t), k.yer, -1)) < c.foto.r * 60)) bir(c.foto.doku, () => resim(c.foto.doku, `doku/${c.foto.doku}.webp`));
+  for (const c of cisimler) if (c.foto && (c === odak || (c.foto.tip === undefined && kam.L > 22 && kam.L < 24.6) || boy(topla(c.yer(t), k.yer, -1)) < c.foto.r * 60)) bir(c.foto.doku, () => resim(c.foto.doku, `doku/${c.foto.doku}.webp`));
   cizim.ciz(k, { ...gunesSistemi(k, t), fotolar: cisimler.filter((c) => c.foto).map((c) => ({ yer: c.yer(t), ...c.foto })), hareket: sinirla(px * 0.8, 0, 1), kat, poz: 1.05, adim: hiz.dusuk ? 40 : 64 });
   etiketYaz(k, t);
   durumYaz(k);

@@ -58,12 +58,14 @@ export const NOKTA = [`${BAS}
 layout(location=0) in vec3 aYer;
 ${KAMERA}
 uniform vec3 uKonum, uRenk;
-uniform float uBoy;
+uniform float uBoy, uCesit;
 out vec3 vRenk;
 void main() {
   gl_Position = izdusum(aYer - uKonum);
-  gl_PointSize = uBoy * uOlcek * 4.;
-  vRenk = uRenk;
+  // Çoğu sönük, azı parlak
+  float q = fract(sin(float(gl_VertexID) * 12.9898) * 43758.547), p = mix(1., .25 + 2.6 * pow(q, 9.), uCesit);
+  gl_PointSize = uBoy * uOlcek * 4. * mix(1., .85 + .7 * pow(q, 9.), uCesit);
+  vRenk = uRenk * p;
 }`, `${BAS}
 in vec3 vRenk;
 out vec4 o;
@@ -82,7 +84,7 @@ layout(location=3) in float aCap;   // kpc x 200
 layout(location=4) in float aM;
 ${KAMERA}
 uniform vec3 uKonum;
-uniform float uD, uAgirlik;
+uniform float uD, uAgirlik, uBuyut;
 uniform vec4 uGizli[16];   // fotoğrafı çizilen galaksiler: yer, ne kadar gizleneceği
 flat out vec3 vDik;
 flat out float vTip, vBoy, vTohum;
@@ -90,19 +92,21 @@ flat out vec3 vRenk;
 void main() {
   vec3 v = aYer - uKonum;
   float d = max(length(v), 1e-5);
-  float px = aCap / 200. * 1e-3 / d / uAci.y * uH * .5;
-  float L = exp2((aM / 16. + 8. - 20.) * 1.1);
+  float px = aCap / 200. * 1e-3 / d / uAci.y * uH * .5 * uBuyut;
+  float M = aM / 16. + 8., L = exp2((M - 20.) * 1.1);
   gl_Position = izdusum(v);
   vBoy = max(px * 1.3, (2. + 1.2 * min(uD / d, 1.5)) * uOlcek);
   gl_PointSize = min(vBoy, 1400.);
   // Diskin dikmesi kamera eksenlerinde, bakış yönüne göre
   vec3 e = normalize(v), y = normalize(cross(uKam[0], e)), x = cross(e, y);
   vDik = vec3(dot(aDik, x), dot(aDik, y), dot(aDik, e));
-  vTip = aTip;
+  // Cüceler: kolsuz; ışığı geniş alana yayılan soluk görünür
+  vTip = M < 14. ? 1. : aTip;
   vTohum = fract(sin(dot(aYer.xy, vec2(12.99, 78.23))) * 43758.5);
   vec3 c = aTip == 1. ? vec3(1., .8, .58) : aTip == 2. ? vec3(.68, .8, 1.) : vec3(.86, .88, 1.);
   float nokta = clamp(pow(L, .4) * 1.5 * pow(uD / d, 1.5), 0., 3.);
   float yuzey = .75 * clamp(.5 + L * .5, .5, 1.3) * min(1., pow(uD / d, 1.) * 2.);
+  yuzey *= clamp(pow(exp2((M - 18.) * 1.33) / pow(aCap / 200. / 12., 2.), .3), .03, 1.);
   // Kamera galaksinin içine girince resmi ekranı kaplamasın
   vRenk = c * mix(nokta, yuzey, smoothstep(3., 9., px)) * uAgirlik * mix(1., .06, smoothstep(.6, 3., px / uH));
   for (int i = 0; i < 16; i++) if (length(uGizli[i].xyz - aYer) < 1e-4) vRenk *= 1. - uGizli[i].w;
@@ -209,61 +213,47 @@ void main() {
   o = vec4(c, 0.);
 }`;
 
-/* ---------- Samanyolu dışarıdan: kollar ölçülen yerlerde, ayrıntı temsilî ---------- */
+/* ---------- Samanyolu dışarıdan: NASA'nın üstten haritasına kalınlık verilir ---------- */
 
 export const SAMANYOLU = `${BAS}
 uniform mat3 uKam;
 uniform vec2 uAci, uBoyut, uKayma;
 uniform vec3 uKonum;       // kamera, kpc, galaksi merkezine göre
 uniform sampler3D uGurultu;
+uniform sampler2D uHarita, uToz;
 uniform float uAgirlik, uKare;
 uniform int uAdim;
 out vec4 o;
 const float PI = 3.14159265;
-// Sarmal kolların evresi (derece), Reid ve ark. 2019 uyumlarından ortak 12,5° açıya indirgendi:
-// Kalkan-Erboğa, Yay-Karina, Kahraman, Cetvel-Dış
-const vec4 EVRE = vec4(74., 129., 244., 305.) * PI / 180.;
-const vec4 GUC = vec4(1.15, .7, 1.1, .6);
-
-void yogunluk(vec3 p, out vec3 isik, out vec3 toz) {
+// Üstten harita: ışık ve toz. Düzleme dik toplam haritaya eşittir; kalınlık burada verilir.
+void yogunluk(vec3 p, float lod, out vec3 isik, out vec3 toz) {
   float R = length(p.xy), z = abs(p.z);
-  float beta = atan(p.y, -p.x);
-  vec4 n = textureLod(uGurultu, vec3(p.xy * .055, p.z * .12 + .3), 0.);
-  vec4 m = textureLod(uGurultu, vec3(p.xy * .19 + 3.1, p.z * .4), 0.);
-  vec4 q3 = textureLod(uGurultu, vec3(p.xy * .62 + 7.7, p.z * .9), 0.);   // ince lifler
-  float a = n.r - .47, b = m.g - .47, c = q3.g - .47;
-  // Dört kola olan en yakın dik uzaklık
-  vec4 f = vec4(beta + log(max(R, .5)) / .2217) - EVRE + a * 1.1;
-  vec4 u = (fract(f / (2. * PI) + .5) - .5) * 2. * PI * R * .2164;
-  float gen = .3 + R * .028;
-  vec4 k = exp(-u * u / (2. * gen * gen)) * GUC;
-  vec4 it = u + .34;   // toz şeridi kolun iç kenarında
-  vec4 t = exp(-it * it / (.09 + R * .006)) * GUC;
-  float kol = k.x + k.y + k.z + k.w, ser = t.x + t.y + t.z + t.w;
-  // Güneş'in de içinde olduğu kısa Avcı kolu
-  float yu = (beta + log(max(R, .5)) / .2 - 9. * PI / 180. - log(8.26) / .2) * R * .2 + a;
-  kol += .55 * exp(-yu * yu / .12) * exp(-pow(beta * 1.6, 2.));
-  float icte = smoothstep(2.6, 4.4, R), dista = smoothstep(16.5, 10., R);
-  float disk = exp(-R / 3.2) * dista;
-  float ince = exp(-z / .11), kalin = exp(-z / .32);
-  float bulut = clamp(1. + 3.8 * b + 1.6 * a + 3.4 * c, .06, 4.);
-  isik = vec3(1., .84, .66) * disk * kalin * .5;
-  isik += vec3(.6, .78, 1.) * disk * ince * kol * icte * bulut * 2.1;
-  float dogum = smoothstep(.6, .74, m.b + c * .35) * kol * icte * ince * disk;
-  isik += vec3(1., .22, .36) * dogum * 5.;
+  vec2 uv = vec2(.5 - p.y / 40., .5 - p.x / 40.);
+  vec3 g = pow(textureLod(uHarita, uv, lod).rgb, vec3(2.2)), y = pow(textureLod(uHarita, uv, max(lod, 5.)).rgb, vec3(2.2));
+  float t = textureLod(uToz, uv, max(lod - 1., 0.)).r;
+  float n = textureLod(uGurultu, vec3(p.xy * .62 + 7.7, p.z * 1.6), 0.).g - .47;
+  float m = textureLod(uGurultu, vec3(p.xy * .21 + 3.1, p.z * .7), 0.).r - .47;
   // Çubuk ve şişkin orta: uzun ekseni Güneş yönünden 28° dönük
   float cb = cos(28. * PI / 180.), sb = sin(28. * PI / 180.);
-  vec3 q = vec3(-p.x * cb + p.y * sb, -p.x * sb - p.y * cb, p.z);
-  float cubuk = exp(-length(vec3(q.x / 2.1, q.y / .72, q.z / .5)) * 1.7);
-  isik += vec3(1., .72, .42) * cubuk * 2.6 + vec3(1., .85, .6) * exp(-dot(p, p) * 9.) * 7.;
-  float tz = exp(-z / .075) * dista * clamp(1. + 5. * b + 2. * a + 5. * c, 0., 4.);
-  toz = vec3(.55, .82, 1.25) * tz * (ser * 1.15 * icte + .12 + .5 * smoothstep(1.2, 2.6, R) * smoothstep(5., 3., R)) * exp(-R / 7.5) * 2.1;
+  vec2 q = vec2(-p.x * cb + p.y * sb, -p.x * sb - p.y * cb);
+  float orta = exp(-dot(q / vec2(2.6, 1.5), q / vec2(2.6, 1.5)));
+  float hk = mix(.26, .5, orta), hi = mix(.09, .22, orta);
+  // Yaygın yaşlı yıldızlar kalın, kollar ince katmanda
+  vec3 kalin = min(y, g) * mix(.45, .9, orta), ince = max(g - kalin, 0.);
+  // Çekirdek: haritada düz sarı kalan ortaya ışığın merkeze doğru artışı
+  float cu = length(vec3(q.x / 1.9, q.y / .85, p.z / .6));
+  kalin *= 1. - .6 * orta;
+  ince *= 1. - .5 * orta;
+  kalin = mix(kalin, dot(kalin, vec3(.33)) * vec3(1.2, 1., .74), orta * .75);
+  isik = vec3(1., .82, .6) * (exp(-cu * 2.4) * 1.2 + exp(-dot(p, p) * 7.) * 3.) + kalin * exp(-z / hk) / (2. * hk) + ince * exp(-z / hi) / (2. * hi);
+  float tz = exp(-z / .07) / .14 * smoothstep(19., 13., R);
+  toz = vec3(.5, .8, 1.25) * tz * (t * 1.1 + .22 * smoothstep(13., 4., R) * (1. - orta)) * clamp(1. + 3.2 * n + 2.2 * m, .1, 3.);
 }
 void main() {
   vec2 e = (gl_FragCoord.xy / uBoyut * 2. - 1. - uKayma) * uAci;
   vec3 d = normalize(uKam * vec3(e, 1.));
   // Galaksiyi saran basık silindir
-  const float RD = 17., HD = 2.2;
+  const float RD = 20., HD = 2.2;
   float A = dot(d.xy, d.xy), B = dot(uKonum.xy, d.xy), C = dot(uKonum.xy, uKonum.xy) - RD * RD, h = B * B - A * C;
   o = vec4(0.);
   if (h <= 0.) return;
@@ -272,6 +262,7 @@ void main() {
   float t0 = max(max((-B - s) / A, min(z0, z1)), 0.), t1 = min((-B + s) / A, max(z0, z1));
   if (t1 <= t0) return;
   float gren = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))) + uKare * .61803399);
+  float piksel = 2. * uAci.y / uBoyut.y;
   vec3 renk = vec3(0.), gec = vec3(1.);
   // Düzleme yakın yerde sık adım: parametre düzlemi delme noktasında yoğunlaşır
   float tm = clamp(-uKonum.z / dz, t0, t1), g = .25 / max(abs(d.z), .05);
@@ -280,14 +271,15 @@ void main() {
     float x = a0 + (float(i) + gren) * da;
     float t = tm + g * sinh(x), dt = g * cosh(x) * da;
     vec3 is, tz;
-    yogunluk(uKonum + d * t, is, tz);
+    yogunluk(uKonum + d * t, clamp(log2(piksel * t * 64.), 0., 9.), is, tz);
     vec3 k = exp(-tz * dt);
     renk += gec * is * dt;
     gec *= k;
   }
-  renk *= 1.05;
-  renk /= 1. + max(renk.r, renk.b) * .3;   // galaksinin içinden bakınca orta patlamasın
-  o = vec4(renk * uAgirlik, (1. - dot(gec, vec3(.333))) * uAgirlik);
+  renk *= 2.4;
+  renk /= 1. + max(renk.r, renk.b) * .85;   // yandan ve içeriden bakınca orta patlamasın
+  // Yıldızların sık olduğu yerde arkadaki galaksiler görünmez
+  o = vec4(renk * uAgirlik, (1. - dot(gec, vec3(.333)) * exp(-4. * max(renk.r, renk.b))) * uAgirlik);
 }`;
 
 /* ---------- Bulutsular: yer ve boy gerçek, biçim temsilî ---------- */
@@ -542,15 +534,12 @@ vec3 gunesTaci(vec3 p, float h) {
   c += vec3(2., .5, .1) * exp(-y / .006) * .8;
   return c;
 }
-// Satürn'ün halkaları: C, B, Cassini boşluğu, A (yarıçap 60268 km)
-vec2 halka(float r) {
-  float w = fwidth(r) + .003, s = 0.;
-  s += .2 * smoothstep(1.236 - w, 1.236 + w, r) * smoothstep(1.526 + w, 1.526 - w, r);
-  s += .84 * smoothstep(1.526 - w, 1.526 + w, r) * smoothstep(1.951 + w, 1.951 - w, r);
-  s += .1 * smoothstep(1.951 - w, 1.951 + w, r) * smoothstep(2.027 + w, 2.027 - w, r);
-  s += .62 * smoothstep(2.027 - w, 2.027 + w, r) * smoothstep(2.27 + w, 2.27 - w, r);
-  float ince = .9 + .1 * sin(r * 160.) * sin(r * 61.);
-  return vec2(s, ince);
+// Satürn'ün halkaları: Cassini taramasından renk ve saydamlık (yarıçap 60268 km)
+vec4 halka(float r, float lod) {
+  float x = (r - 1.2) / 1.14;
+  if (x < 0. || x > 1.) return vec4(0.);
+  vec4 c = textureLod(uGece, vec2(x, .5), lod);
+  return vec4(pow(c.rgb, vec3(2.2)), c.a);
 }
 void main() {
   vec3 e = normalize(vec3(vE, 1.));
@@ -605,7 +594,7 @@ void main() {
       if (uTip == 3) {
         // Halkanın gezegene düşen gölgesi
         float k = -dot(n, uGovde[2]) / dot(uIsik, uGovde[2]);
-        if (k > 0.) y *= 1. - .75 * halka(length(n + uIsik * k)).x;
+        if (k > 0.) y *= 1. - .75 * halka(length(n + uIsik * k), 3.).a;
       }
       c = y;
     }
@@ -629,14 +618,18 @@ void main() {
   if (uTip == 3) {
     float k = dot(uYer, uGovde[2]) / dot(e, uGovde[2]);
     vec3 p = e * k - uYer;
-    vec2 a = halka(length(p));
-    if (k > 0. && a.x > 0.) {
+    float yr = length(p);
+    vec4 a = halka(yr, log2(max(fwidth(yr) * 4096. / 1.14, 1.)));
+    if (k > 0. && a.a > 0.) {
       float golge = 1.;
       float q = dot(p, uIsik);
       if (q < 0.) golge = smoothstep(.97, 1.03, length(p - uIsik * q));
-      // Güneş'in öbür yüzünden bakınca halka daha sönük
-      float yuz = dot(uIsik, uGovde[2]) * dot(-e, uGovde[2]) > 0. ? 1. : .35;
-      vec4 hr = vec4(vec3(.86, .75, .58) * a.y * (.04 + .75 * golge * yuz) * a.x, a.x);
+      // Güneş'in öbür yüzünden bakınca ışık halkadan süzülür: seyrek bölgeler parlar, B karanlık kalır
+      bool ayni = dot(uIsik, uGovde[2]) * dot(-e, uGovde[2]) > 0.;
+      float yuz = ayni ? 1. : 1.1 * (1. - a.a) * (.3 + a.a);
+      // Tam karşıdan aydınlanınca buz taneleri kendi gölgesini örter ve parlar
+      yuz *= 1. + .35 * pow(max(dot(e, -uIsik), 0.), 24.);
+      vec4 hr = vec4(a.rgb * vec3(1.04, 1., .92) * (.03 + 1.05 * golge * yuz) * a.a, a.a);
       bool onde = k < t || ort < .5;
       renk = onde ? hr + renk * (1. - hr.a) : renk + hr * (1. - renk.a);
     }

@@ -115,6 +115,8 @@ def galaksiler():
     zu = np.where((z > 0) & (z < 8), uzaklik(np.clip(z, 0, 8)), 0)
     # Yakında ölçülmüş uzaklık, uzakta kırmızıya kayma daha güvenilir
     mpc = np.where((d > 0) & ((zu < 60) | (zu == 0)), d / 1000, zu)
+    # Küçük Macellan Bulutu katalogda 2,15 Mpc; ölçülen uzaklığı 62,4 kpc (Graczyk ve ark. 2020)
+    mpc = np.where((np.abs(mpc - 2.153) < 0.01) & (np.degrees(a) > 4), 0.0624, mpc)
     # Kırmızıya kayması ölçülmemiş (99) adsız galaksilerin hepsine katalogda 36 Mpc dolayı
     # yazılmış; gerçek uzaklık olmadığı için bunlar atılır
     adli = np.array([bool(r[11] or r[12] or r[13]) for r in g])

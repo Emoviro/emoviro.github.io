@@ -41,4 +41,10 @@ arka-plan.webp             WMAP 9 yıllık ILC haritası, NASA / WMAP Science Te
   neptun: rengi açıldı; gözle Uranüs'e yakın soluk mavi görünür (Irwin ve ark. 2024, MNRAS 527, 11521).
 İçeriden Samanyolu: ../../kara-delik/gok/LISANS.txt
 
-Sarmal kolların yeri: Reid ve ark. 2019, ApJ 885, 131.
+Dışarıdan Samanyolu (galaksi, galaksi-toz; galaksi-yap.py): NASA/JPL-Caltech/R. Hurt (SSC/Caltech), PIA10748, ölçümlere dayanan çizim.
+  https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia10/pia10748/PIA10748.jpg
+  Değişiklik: kırpıldı, kolların arasındaki pus yaşlı yıldızların rengine çevrildi. Kalınlık ve toz haritadan türetildi.
+Satürn'ün halkaları (saturn-halka; halka-yap.py): NASA/JPL/Space Science Institute, PIA11142.
+  https://assets.science.nasa.gov/content/dam/science/psd/photojournal/pia/pia11/pia11142/PIA11142.jpg
+  Bilinen halka kenarlarına oturtuldu; saydamlık parlaklıktan kestirildi.
+Küçük Macellan Bulutu'nun uzaklığı: Graczyk ve ark. 2020, ApJ 904, 13. Katalogdaki 2,15 Mpc yanlıştı.
