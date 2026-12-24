@@ -23,13 +23,15 @@ const olcumler = {};            // her şeklin değiştirilmemiş hâli: kuvvet 
 let sakin = 0, yumusak = null, ort = null;
 
 const sekil = () => SEKILLER[ad];
+// Ekrana sığan genişlik (m): telefonda araç küçük kalmasın diye daha yakından bakılır.
+const olcekle = () => Math.min(en / (sekil().genis || (en < 640 ? 6.3 : 7.8)), boy / 5.6);
 
 // --- Yerleşim ---
 function yerlestir() {
   en = tunel.clientWidth; boy = tunel.clientHeight;
   dpr = Math.min(devicePixelRatio || 1, dprUst);
   for (const c of [hava, cisim]) { c.width = Math.round(en * dpr); c.height = Math.round(boy * dpr); }
-  pxm = Math.min(en / (sekil().genis || 7.8), boy / 5.6);
+  pxm = olcekle();
   const W = en / pxm + 2 * GIZLI, H = Math.max(TAVAN, boy / pxm + 0.2);
   yer = Math.max(0.62, 72 / pxm);
   hm = Math.sqrt(butce / (W * H));
@@ -206,6 +208,10 @@ function grafikCiz() {
       j ? g.lineTo(x, y) : g.moveTo(x, y);
     });
     g.stroke();
+    if (!son.length) continue;
+    g.lineTo(w - 4, h / 2);
+    g.lineTo(w - 4 - ((akis.kay - son[0][0]) / (akis.en * 1.5)) * (w - 8), h / 2);
+    g.globalAlpha = 0.16; g.fillStyle = renk; g.fill(); g.globalAlpha = 1;
   }
 }
 
@@ -233,9 +239,11 @@ function yaz(t) {
     else d = ing ? `About ${y}% ${f > 0 ? "more" : "less"} than before` : `İlk hâlinden yaklaşık %${y} ${f > 0 ? "fazla" : "az"}`;
   }
   if (d !== sonDurum) $("#durum").textContent = sonDurum = d;
+  const enCok = Math.max(...Object.values(olcumler), 0.01);
   for (const b of $("#sekiller").children) {
     const o = olcumler[b.dataset.ad];
-    b.lastElementChild.textContent = o === undefined ? "" : `${sayi(birimKuvvet(o))} N`;
+    b.children[2].textContent = o === undefined ? "" : `${sayi(birimKuvvet(o))} N`;
+    b.lastElementChild.style.setProperty("--pay", `${(100 * Math.max(0, o || 0)) / enCok}%`);
   }
   oklar(bosMu || erken ? null : yumusak);
   yuzeyCiz(kip === 2 && !bosMu && !erken);
@@ -249,8 +257,12 @@ function oklar(v) {
     const l = Math.hypot(dx, dy);
     g.style.display = l < 16 ? "none" : "";
     if (l < 16) return;
-    const [a, b] = [dx / l, dy / l], u = 11, X = x + dx, Y = y + dy;
-    g.firstElementChild.setAttribute("d", `M${x} ${y}L${X} ${Y}M${X - (a + b) * u} ${Y - (b - a) * u}L${X} ${Y}L${X - (a - b) * u} ${Y - (b + a) * u}`);
+    // Kuyruktan uca kalınlaşan ok; ince ucu saydam başlar.
+    const bas = Math.min(26, l * 0.55), b = Math.min(5, l * 0.1), g1 = l - bas;
+    g.firstElementChild.setAttribute("d", `M0 ${-b * 0.35}L${g1 + bas * 0.16} ${-b}L${g1} ${-bas * 0.52}L${l} 0L${g1} ${bas * 0.52}L${g1 + bas * 0.16} ${b}L0 ${b * 0.35}Z`);
+    g.setAttribute("transform", `translate(${x} ${y}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI})`);
+    const r = $(`#${g.id}Renk`);
+    r.setAttribute("x2", l);
   };
   if (!v) { $("#okS").style.display = $("#okK").style.display = "none"; return; }
   const sx = uz(v.x), ky = Math.max(-(sekil().yer ? 0.66 : Math.min((boy - y) / pxm - 1, 1.4)) * pxm, Math.min(y - 70, 1.4 * pxm, uz(v.y)));
@@ -331,7 +343,7 @@ function sekilSec(yeni) {
   if (ad === "bos") { silgi = false; sec($("#kalem"), 0); }
   ipucu(ad === "bos" ? cev("Bir şekil çiz") : "");
   ayarYaz(); yumusak = null; gecmis = [];
-  if (Math.abs(pxm - Math.min(en / (sekil().genis || 7.8), boy / 5.6)) > 0.01) yerlestir();
+  if (Math.abs(pxm - olcekle()) > 0.01) yerlestir();
   sekliKoy();
 }
 function kucukResim(c, s) {
@@ -354,7 +366,7 @@ for (const [k, s] of Object.entries(SEKILLER)) {
   const b = document.createElement("button");
   if (s.onde) b.className = "genis";
   b.type = "button"; b.dataset.ad = k;
-  b.innerHTML = `<canvas width="222" height="108" aria-hidden="true"></canvas><span>${cev(s.ad)}</span><small></small>`;
+  b.innerHTML = `<canvas width="222" height="108" aria-hidden="true"></canvas><span>${cev(s.ad)}</span><small></small><i></i>`;
   kucukResim(b.firstChild.getContext("2d"), s);
   b.addEventListener("click", () => sekilSec(k));
   $("#sekiller").append(b);
