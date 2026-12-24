@@ -39,9 +39,25 @@ async function izgarasi(s, bolgeBul) {
     return { bati, guney, dogu, kuzey, nx: bas.getUint16(16, true), ny: bas.getUint16(18, true), v: new Uint8Array(b, 20) };
 }
 
+// Izgaranın karesi birkaç km'dir; komşularıyla hafifçe ortalanır ki alanların kenarı basamak basamak olmasın.
+function yumusat(v, nx, ny) {
+    const c = new Float32Array(v.length);
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+        let [t, a] = [0, 0];
+        for (let y = Math.max(0, j - 1); y <= Math.min(ny - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(nx - 1, i + 1); x++) {
+            const o = (x === i ? 2 : 1) * (y === j ? 2 : 1);
+            t += o * v[y * nx + x];
+            a += o;
+        }
+        c[j * nx + i] = t / a;
+    }
+    return c;
+}
+
 // Döner: { tuval, x, y, en, boy }. Satırlar haritanın Mercator düzlemine göre dizilir. Yeni depremde s'nin il şiddetlerini de doldurur.
 export async function sarsintiAl(s, py, bolgeBul) {
-    const { bati, guney, dogu, kuzey, nx, ny, v } = await izgarasi(s, bolgeBul);
+    const { bati, guney, dogu, kuzey, nx, ny, v: ham } = await izgarasi(s, bolgeBul);
+    const v = yumusat(ham, nx, ny);
     const en = Math.min(900, nx * 4);
     const [ust, alt] = [py(kuzey), py(guney)];
     const boy = Math.round((en * (alt - ust)) / (dogu - bati));
@@ -60,10 +76,14 @@ export async function sarsintiAl(s, py, bolgeBul) {
             const m = ((v[o] * (1 - fx) + v[o + 1] * fx) * (1 - fy) + (v[o + nx] * (1 - fx) + v[o + nx + 1] * fx) * fy) / 20;
             const kat = Math.min(10, Math.round(m));
             if (kat < 4) continue;
-            im.data.set(RENKLER[kat], (j * en + i) * 4);
+            // İki şiddetin sınırında renk ince bir şeritte geçer, çizgi tırtıklı görünmez.
+            const g = Math.min(1, (m - kat + 0.5) / 0.09);
+            const [r1, r0] = [RENKLER[kat], RENKLER[Math.max(4, kat - 1)]];
+            for (let n = 0; n < 3; n++) im.data[(j * en + i) * 4 + n] = r0[n] + (r1[n] - r0[n]) * g;
+            const saydam = (SAYDAM[kat - 1] || 0) * (1 - g) + SAYDAM[kat] * g;
             // Izgara deprem sahasının ortasında kesilebilir; kenarı yumuşak biter.
             const kenar = Math.min(i, en - 1 - i, j, boy - 1 - j) / (en * 0.07);
-            im.data[(j * en + i) * 4 + 3] = SAYDAM[kat] * Math.min(1, kenar);
+            im.data[(j * en + i) * 4 + 3] = saydam * Math.min(1, kenar);
         }
     }
     c.putImageData(im, 0, 0);

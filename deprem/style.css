@@ -82,7 +82,7 @@ main{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) auto/minmax(0,
 #tuval{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 /* Harita uydu görüntüsüdür: üstündeki yazı ve çizgiler iki temada da açık renktir. */
 #tuval{--yazi:#fff;--yazi2:#e4edee;--golge:#08131a;--deniz:#164560;--perde:rgb(255 255 255/.06);--il:rgb(255 255 255/.42);--sinir:rgb(255 255 255/.9);
-  --vurguCizgi:#8ff4f0;--ink:#fff;--sonuk:#c3d0d5;--halka:#fff}
+  --dis:rgb(7 16 22/.3);--vurguCizgi:#8ff4f0;--ink:#fff;--sonuk:#c3d0d5;--halka:#fff}
 :root[data-theme=dark] #tuval{--perde:rgb(7 16 22/.42);--halka:#0a1215;--sonuk:#a9bcc3}
 #derin,#derinAlt{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:grab}
 #derinAlt{pointer-events:none}
@@ -274,6 +274,7 @@ footer a,#bilgiAc{color:inherit}
   .adimlar{margin-top:6px}
   .adimlar button,.yonerge button,#liste .hikayeler button,#liste .yilUst button,#liste #noktaSec{min-height:44px}
   #geri,#sira,#ilAra,.islem button:not(#derinAc),#bilgiAc,#kalabalik,.ic .kutu{min-height:44px}
+  #sira{margin-bottom:0}
   .islem{margin-bottom:-8px}
   footer{padding:10px 16px 24px}
   footer a{display:inline-block;padding:10px 0;margin:-10px 0}

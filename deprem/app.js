@@ -1430,6 +1430,7 @@ const dizinHazir = sarsintiDizini().then((l) => { sarsintilar = l; yeniSarsintiB
 json("fay.json").then((f) => {
     harita.fayYukle(f);
 });
+json("sinir.json").then((s) => { harita.sinirKur(s.il, s.ulke); harita.ciz(); }, console.warn);
 document.fonts?.ready.then(() => harita.ciz());
 goster();
 

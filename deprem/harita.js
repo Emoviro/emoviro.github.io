@@ -66,22 +66,11 @@ export class Harita {
         this.c = tuval.getContext("2d");
         this.olay = olay;
         veri.il.forEach((u, no) => { u.no = no; });
-        this.ulke = yol(veri.ulke.flatMap((u) => u.h));
-        this.il = yol(veri.il.flatMap((u) => u.h));
-        this.gol = yol(veri.gol);
         const sira = (a) => { const i = ONCE.indexOf(a.ad); return i < 0 ? 99 : i; };
         this.iller = veri.il.filter((u) => u.n).sort((a, b) => sira(a) - sira(b));
-        for (const u of this.iller) {
-            u.yol = yol(u.h);
-            const xs = u.h.flatMap((h) => h.filter((_, i) => i % 2 === 0));
-            const ys = u.h.flatMap((h) => h.filter((_, i) => i % 2));
-            u.kutu = [px(Math.min(...xs)), py(Math.max(...ys)), px(Math.max(...xs)), py(Math.min(...ys))];
-        }
         for (const u of this.iller) [u.nx, u.ny] = [px(u.n[0]), py(u.n[1])];
-        // Aynı şekiller düzlem koordinatlarıyla; üç boyutlu görünüm bunları eğerek çizer.
-        const duz = (h) => h.map((v, i) => (i % 2 ? py(v) : px(v)));
-        this.duzlem = { ulke: veri.ulke.flatMap((u) => u.h).map(duz), il: veri.il.flatMap((u) => u.h).map(duz), gol: veri.gol.map(duz) };
-        [this.ilSinir, this.ulkeSinir] = karaSinirlari(this.duzlem);
+        this.goller = veri.gol;
+        this.sinirKur(veri.il.map((u) => u.h), veri.ulke.flatMap((u) => u.h));
         this.ulkeler = veri.ulke.filter((u) => u.ad && u.n);
         this.noktalar = [];
         this.an = 0;
@@ -96,12 +85,35 @@ export class Harita {
         this.isaretci();
     }
 
+    // iller: her ilin halkaları, ulkeler: komşu ülkelerin halkaları. Açılışta kaba, sonra ince sınırlarla (sinir.json) kurulur.
+    sinirKur(iller, ulkeler) {
+        this.ulke = yol(ulkeler);
+        this.il = yol(iller.flat());
+        this.gol = yol(this.goller);
+        for (const u of this.iller) {
+            const h = iller[u.no];
+            u.yol = yol(h);
+            const k = [Infinity, Infinity, -Infinity, -Infinity];
+            for (const l of h) for (let i = 0; i < l.length; i += 2) {
+                k[0] = Math.min(k[0], l[i]);
+                k[1] = Math.min(k[1], l[i + 1]);
+                k[2] = Math.max(k[2], l[i]);
+                k[3] = Math.max(k[3], l[i + 1]);
+            }
+            u.kutu = [px(k[0]), py(k[3]), px(k[2]), py(k[1])];
+        }
+        // Aynı şekiller düzlem koordinatlarıyla; üç boyutlu görünüm bunları eğerek çizer.
+        const duz = (h) => h.map((v, i) => (i % 2 ? py(v) : px(v)));
+        this.duzlem = { ulke: ulkeler.map(duz), il: iller.flat().map(duz), gol: this.goller.map(duz) };
+        [this.ilSinir, this.ulkeSinir] = karaSinirlari({ ulke: this.duzlem.ulke, il: this.duzlem.il });
+    }
+
     renkOku() {
         // Harita uydu görüntüsü olduğu için kendi renkleri vardır; duz: sayfanın renkleri, görüntüsüz çizim için
         const s = getComputedStyle(this.tuval);
         const kok = getComputedStyle(document.documentElement);
         this.duz = {};
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi", "yer1", "yer2", "sis", "golge", "perde"]) {
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi", "yer1", "yer2", "sis", "golge", "perde", "dis"]) {
             this.renk[a] = s.getPropertyValue("--" + a).trim();
             this.duz[a] = kok.getPropertyValue("--" + a).trim();
         }
@@ -173,6 +185,9 @@ export class Harita {
         this.tuval.width = Math.round(this.w * this.dpr);
         this.tuval.height = Math.round(this.h * this.dpr);
         const eski = this.enAz;
+        // Harita düğmelerinin altına yazı gelmez.
+        this.engel = [...this.tuval.parentElement.querySelectorAll(".yakin")].map((e) => e.getBoundingClientRect())
+            .filter((e) => e.width).map((e) => [e.left - r.left - 4, e.top - r.top - 4, e.right - r.left + 4, e.bottom - r.top + 4]);
         this.enAz = Math.min(this.w / (GORUS.x1 - GORUS.x0), this.h / (GORUS.y1 - GORUS.y0));
         if (ilk || this.k <= eski * 1.001) this.sifirla();
         else this.sinirla();
@@ -386,6 +401,11 @@ export class Harita {
         if (!goruntu) {
             for (const [yol, r] of [[this.ulke, renk.komsu], [this.il, renk.kara], [this.gol, renk.deniz]]) { c.fillStyle = r; c.fill(yol); }
         }
+        // Komşu ülkeler bir ton koyudur, Türkiye öne çıkar.
+        else {
+            c.fillStyle = renk.dis;
+            c.fill(this.ulke);
+        }
         const secim = this.iller.find((u) => u.no === this.seciliIl);
         if (secim) {
             const dis = new Path2D();
@@ -484,7 +504,7 @@ export class Harita {
 
     yazilar() {
         const { c, renk, dpr } = this;
-        const dolu = [];
+        const dolu = [...this.engel];
         let ara = 0;
         this.yazilan = 0;
         // Yazı sığmazsa komşu konumlar denenir; hiçbirine sığmayan yakınlaşınca görünür.
@@ -550,6 +570,7 @@ export class Harita {
         const izgaraEn = (this.w >> 1) + 2;
         const izgara = kalabalik ? new Uint8Array(izgaraEn * ((this.h >> 1) + 2)) : null;
         const kova = [[], [], [], []];
+        const sik = !this.renkli && n > 4000;
         const kucuk = Math.max(1.6, 2.6 * buyut);
         c.fillStyle = tonlar[0];
         c.globalAlpha = 0.65;
@@ -574,20 +595,31 @@ export class Harita {
         for (let kat = 0; kat < 4; kat++) {
             for (const [d, a, b, r] of kova[kat]) {
                 const anaMi = d === this.ana;
+                const ton = tonlar[anaMi ? (this.renkli ? 3 - yasi(d.t, an) : 3) : kat];
+                // Büyük daire saydam, kenarı kendi renginde: üst üste binenler ve altındaki harita seçilir.
+                if (n < 4000 || r > 4) {
+                    c.beginPath();
+                    c.arc(a, b, r + 1.1, 0, 7);
+                    // Küçük noktalarda silik, yoksa sık kümeler kararır.
+                    c.globalAlpha = r < 5 ? 0.35 : 0.65;
+                    c.lineWidth = 1.2;
+                    c.strokeStyle = renk.golge;
+                    c.stroke();
+                }
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
-                c.globalAlpha = anaMi ? 0.35 : 0.88;
-                c.fillStyle = tonlar[anaMi ? (this.renkli ? 3 - yasi(d.t, an) : 3) : kat];
+                c.globalAlpha = anaMi ? 0.22 : Math.max(0.4, Math.min(0.92, 1.15 - r * (sik ? 0.13 : 0.055)));
+                c.fillStyle = ton;
                 c.fill();
                 c.globalAlpha = 1;
-                c.lineWidth = 1;
-                c.strokeStyle = renk.halka;
+                c.lineWidth = 1.2;
+                c.strokeStyle = ton;
                 c.stroke();
                 // Büyük dairelerin ortasındaki nokta merkez üssüdür.
                 if (r > 9) {
                     c.beginPath();
                     c.arc(a, b, 1.8, 0, 7);
-                    c.fillStyle = kat === 3 && !this.renkli ? renk.kart : renk.halka;
+                    c.fillStyle = renk.golge;
                     c.fill();
                 }
                 if (d === this.secili) secili = [a, b, r];
