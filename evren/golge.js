@@ -509,13 +509,14 @@ vec3 gunesYuzu(vec3 g, float mu, vec3 t) {
   float d = textureLod(uGurultu, g * 19. - uZaman * .006, 0.).g - .47;
   float ag = pow(clamp(1. - abs(b + c * .5) * 6., 0., 1.), 2.);
   float en = abs(g.z), bant = smoothstep(.1, .24, en) * smoothstep(.62, .42, en);
-  float e1 = textureLod(uGurultu, g * 1.15 + 3.3, 0.).b - .47, e2 = textureLod(uGurultu, g * 6.5 + 1.7, 0.).r - .47;
+  float e1 = textureLod(uGurultu, g * 1.15 + 3.3, 0.).b - .47, e2 = textureLod(uGurultu, g * 4.6 + 1.7, 2.).r - .47;
   float bolge = bant * smoothstep(.07, .2, e1 + b * .3);         // etkin bölge
-  float cukur = bolge * smoothstep(.09, .21, e2 + d * .12);
+  float cukur = smoothstep(.25, .8, bolge) * smoothstep(.1, .185, e2 + d * .035);
   float leke = smoothstep(.42, .7, cukur), yari = smoothstep(.14, .34, cukur);
-  float isi = .4 + .9 * b + 1.1 * c + 1. * d + .32 * ag + .3 * (dot(t, vec3(.33)) - .4);
-  isi = isi * (.42 + .58 * pow(mu, .7)) + bolge * (.35 + 1.5 * ag + 1.2 * max(c, 0.));
-  isi = mix(mix(max(isi, .04), .3 + .8 * d, yari * .8), .0, leke);
+  float f = textureLod(uGurultu, g * 47. + d * .2 + uZaman * .01, 0.).b - .47;
+  float isi = .47 + .55 * b + .45 * c + .75 * d + .7 * f + .3 * ag + .2 * (dot(t, vec3(.33)) - .4);
+  isi = isi * (.36 + .64 * pow(mu, .6)) + bolge * (.2 + .95 * ag + .9 * max(c + d * .6, 0.));
+  isi = mix(mix(max(isi, .04), .26 + .9 * f, yari * .85), .0, leke);
   float lif = pow(clamp(1. - abs(a + .05 + c * .12) * 14., 0., 1.), 2.) * smoothstep(.0, .06, b);
   isi *= 1. - .6 * lif;
   vec3 r = mix(vec3(.16, .012, .001), vec3(1.15, .25, .022), smoothstep(.0, .5, isi));

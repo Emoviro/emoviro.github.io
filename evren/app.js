@@ -180,9 +180,9 @@ function gunesSistemi(k, t) {
   }
   const cz = cizgiler.map(({ id, n }) => {
     const c = cisimler.find((q) => q.id === id), uz = boy(topla(c.yer(t), k.yer, -1));
-    const a = id === "ay" ? 0.22 * yumusak(uz, 6e7, 2e8) * (1 - yumusak(uz, 4e9, 1.2e10)) : 0.3 * sist * yumusak(Math.log10(k.d), 9.6, 10.6);
+    const a = id === "ay" ? 0.22 * yumusak(uz, 6e7, 2e8) * (1 - yumusak(uz, 4e9, 1.2e10)) : 0.62 * sist * yumusak(Math.log10(k.d), 9.6, 10.6);
     // Çizgi, gezegenin üstünden başlar; geriye doğru soluklaşır
-    return { noktalar: n, merkez: id === "ay" ? cisimler.find((q) => q.id === "dunya").yer(t) : [0, 0, 0], a, renk: carp(GOVDE[id].renk, 0.9) };
+    return { noktalar: n, merkez: id === "ay" ? cisimler.find((q) => q.id === "dunya").yer(t) : [0, 0, 0], a, renk: GOVDE[id].renk.map((x) => x ** 1.7) };
   }).filter((c) => c.a > 0.004);
   return { cisimler: [...liste, ...yakin], cizgiler: cz };
 }

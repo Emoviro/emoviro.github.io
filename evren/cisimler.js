@@ -46,7 +46,7 @@ function fotoKur(kod, p, galaksi) {
 
 export const EVRELER = [
   { ad: "Dünya", L: 7.42, odak: "dunya" },
-  { ad: "Güneş Sistemi", L: 12.95, odak: "gunes" },
+  { ad: "Güneş Sistemi", L: 13.07, odak: "gunes" },
   { ad: "Yakın yıldızlar", L: 17.35, odak: "gunes" },
   { ad: "Samanyolu", L: 21.15, odak: "samanyolu" },
   { ad: "Yakın galaksiler", L: 23.55, odak: "gunes" },

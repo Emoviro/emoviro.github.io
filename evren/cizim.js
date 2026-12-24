@@ -3,9 +3,10 @@
 import { YILDIZ, NOKTA, GALAKSI, AG, FON, SAMANYOLU, BULUTSU, FOTO, CISIM, CIZGI } from "./golge.js";
 import { GURULTU } from "../ortak/golge.js";
 import { glAc, programlar, doku, gurultuYap, hdrHatti, biriktirici, kayma } from "../ortak/gl.js";
-import { PC, KPC, MPC, topla, carp, nokta, capraz, boy, birim, yumusak, sinirla } from "./konum.js";
+import { AB, PC, KPC, MPC, topla, carp, nokta, capraz, boy, birim, yumusak, sinirla, tutulumdan, gezegen } from "./konum.js";
 
 const GM = [8.178 * KPC, 0, -0.02 * KPC]; // galaksi merkezi
+const TUTULUM = [tutulumdan([1, 0, 0]), tutulumdan([0, 1, 0]), tutulumdan([0, 0, 1])];
 
 export async function cizimKur(tuval) {
   const gl = glAc(tuval);
@@ -46,6 +47,8 @@ export async function cizimKur(tuval) {
     ag: [8, [0, 4, gl.SHORT, false, 0, true]],
     kume: [12, [0, 3, gl.FLOAT, false, 0]],
     kol: [12, [0, 3, gl.FLOAT, false, 0]],
+    kusak: [12, [0, 3, gl.FLOAT, false, 0]],
+    kuiper: [12, [0, 3, gl.FLOAT, false, 0]],
     disk: [12, [0, 3, gl.FLOAT, false, 0]],
   };
   // Samanyolu'nun kollarına ve diskine serpilen temsilî yıldızlar (kpc, merkeze göre).
@@ -83,7 +86,37 @@ export async function cizimKur(tuval) {
     }
     return v;
   }
-  const kumeler = { yildiz: [], galaksi: [], ag: [], kume: [], kol: [], disk: [] };
+  // Asteroit kuşağı, Jüpiter'in önünde ve arkasındaki Truvalılar, Kuiper Kuşağı: tek tek cisimler temsilî,
+  // uzaklık, basıklık ve eğim dağılımı gerçektekine göre (AB, Güneş merkezli)
+  function kusak(n, uzak) {
+    let t = 11;
+    const r = () => (t = (t * 48271) % 2147483647) / 2147483647, ray = (s) => s * Math.sqrt(-2 * Math.log(r()));
+    const j = gezegen("jupiter", Date.now()), jb = Math.atan2(nokta(j, TUTULUM[1]), nokta(j, TUTULUM[0]));
+    const v = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      let a, e, eg, M = 2 * Math.PI * r();
+      const truva = !uzak && r() < 0.09;
+      if (truva) { a = 5.2 + 0.08 * (r() - 0.5); e = Math.min(ray(0.05), 0.2); eg = ray(0.17); }
+      else if (uzak) {
+        const s = r();
+        if (s < 0.62) { a = 42 + 5.6 * r(); e = Math.min(ray(0.05), 0.2); eg = ray(r() < 0.6 ? 0.04 : 0.16); }
+        else if (s < 0.84) { a = 39.4 + 0.4 * (r() - 0.5); e = 0.1 + 0.2 * r(); eg = ray(0.17); }
+        else { a = 48 + 26 * r() ** 2; e = Math.min(1 - 36 / a, 0.6) * (0.5 + 0.5 * r()); eg = ray(0.2); }
+      } else {
+        // Kirkwood boşlukları: Jüpiter'le uyumlu dönen yörüngeler boştur
+        do a = 2.1 + 1.25 * Math.sqrt(r()); while ([2.5, 2.82, 2.96, 3.28].some((g) => Math.abs(a - g) < 0.022));
+        e = Math.min(ray(0.1), 0.32); eg = ray(0.11);
+      }
+      let E = M;
+      for (let k = 0; k < 5; k++) E = M + e * Math.sin(E);
+      const w = truva ? jb + (r() < 0.6 ? 1 : -1) * (Math.PI / 3) + 0.2 * (r() + r() - 1) * 1.6 : 2 * Math.PI * r(), dug = 2 * Math.PI * r();
+      const R = a * (1 - e * Math.cos(E)), b = truva ? w : w + 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2));
+      const z = R * Math.sin(eg) * Math.sin(b - dug), y = Math.sqrt(R * R - z * z);
+      v.set(topla(topla(carp(TUTULUM[0], y * Math.cos(b)), TUTULUM[1], y * Math.sin(b)), TUTULUM[2], z), i * 3);
+    }
+    return v;
+  }
+  const kumeler = { kusak: [], kuiper: [], yildiz: [], galaksi: [], ag: [], kume: [], kol: [], disk: [] };
   function noktaYukle(tur, veri) {
     const [adim, ...alan] = BICIM[tur], vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -99,6 +132,8 @@ export async function cizimKur(tuval) {
   }
 
   noktaYukle("disk", kolYildizlari(40000));
+  noktaYukle("kusak", kusak(16000, false));
+  noktaYukle("kuiper", kusak(14000, true));
 
   const cizgiVao = gl.createVertexArray(), cizgiB = gl.createBuffer();
   gl.bindVertexArray(cizgiVao);
@@ -339,6 +374,20 @@ export async function cizimKur(tuval) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
+    // Kuşaklar yalnız Güneş Sistemi'ne uzaktan bakarken
+    const kuA = yumusak(zl, 11.5, 12.2) * (1 - yumusak(lg, 13.7, 14.5));
+    if (kuA > 0) {
+      u = kur("nokta");
+      gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / AB));
+      gl.uniform1f(u("uCesit"), 1);
+      gl.uniform1f(u("uBoy"), 0.5);
+      gl.uniform3f(u("uRenk"), ...carp([0.21, 0.17, 0.12], kuA * (2.4 - 1.4 * yumusak(zl, 12.2, 12.9))));
+      topluCiz("kusak");
+      gl.uniform3f(u("uRenk"), 0.2 * kuA, 0.28 * kuA, 0.42 * kuA);
+      topluCiz("kuiper");
+      gl.uniform1f(u("uCesit"), 0);
+    }
+
     // Yörünge çizgileri
     if (s.cizgiler.length) {
       u = kur("cizgi");
@@ -352,7 +401,11 @@ export async function cizimKur(tuval) {
         });
         gl.bufferData(gl.ARRAY_BUFFER, v, gl.STREAM_DRAW);
         gl.uniform3f(u("uRenk"), ...c.renk);
-        gl.drawArrays(gl.LINE_STRIP, 0, n);
+        // Sık pikselli ekranda çizgi incecik kalmasın diye bir piksel yana ikinci kez çizilir
+        for (let i = 0; i < (olcek > 1.4 ? 2 : 1); i++) {
+          gl.uniform2f(u("uKayma"), jit[0] + (i * 1.4) / W, jit[1] + (i * 1.4) / H);
+          gl.drawArrays(gl.LINE_STRIP, 0, n);
+        }
       }
       gl.bindVertexArray(bos);
     }
