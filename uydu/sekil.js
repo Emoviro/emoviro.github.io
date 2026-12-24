@@ -301,6 +301,59 @@ const OZEL = {
     }
 };
 
+// Her yüzü çerçeve içinde güneş hücresi kaplı kutu
+const hucreKutu = (o, [a, b, c]) => {
+    o.kutu([0, 0, 0], [a, b, c], GUMUS);
+    const kare = min(a, b, c), t = kare * 0.012;
+    for (const [e, u, v] of [[0, 1, 2], [1, 0, 2], [2, 0, 1]]) {
+        const B = [a, b, c], n = max(2, min(6, Math.round(B[u] / kare * 2))), m = max(2, min(6, Math.round(B[v] / kare * 2)));
+        for (const s of [-1, 1]) for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
+            const p = [0, 0, 0], q = [0, 0, 0];
+            p[e] = s * B[e] / 2; q[e] = t * 2;
+            p[u] = ((i + 0.5) / n - 0.5) * B[u] * 0.9; q[u] = B[u] * 0.9 / n * 0.9;
+            p[v] = ((j + 0.5) / m - 0.5) * B[v] * 0.9; q[v] = B[v] * 0.9 / m * 0.9;
+            o.kutu(p, q, (i + j) % 2 ? HUCRE : HUCRE2);
+        }
+    }
+};
+// Folyo kaplı gövde: iki yanda beyaz ısı atıcı, Dünya yüzünde algılayıcı ve anten, kenarlarda çerçeve
+const folyoKutu = (o, D, L) => {
+    o.kutu([0, 0, 0], [D, D, L], ALTIN);
+    for (const s of [-1, 1]) {
+        o.kutu([s * D * 0.5, 0, L * 0.06], [D * 0.03, D * 0.72, L * 0.66], BEYAZ);
+        for (const y of [-1, 1]) o.kutu([s * D * 0.5, y * D * 0.5, 0], [D * 0.05, D * 0.05, L * 1.01], GRI);
+    }
+    o.kutu([0, 0, -L / 2], [D * 0.86, D * 0.86, D * 0.04], KOYU);
+    o.silindir([D * 0.16, -D * 0.12, -L / 2 - D * 0.24], D * 0.24, D * 0.17, D * 0.15, GUMUS);
+    o.silindir([D * 0.16, -D * 0.12, -L / 2 - D * 0.245], D * 0.01, D * 0.13, D * 0.13, SIYAH);
+    o.silindir([-D * 0.24, D * 0.22, -L / 2 - D * 0.1], D * 0.1, D * 0.1, D * 0.05, BEYAZ);
+    o.cubuk([-D * 0.3, -D * 0.3, L / 2], [-D * 0.3, -D * 0.3, L / 2 + D * 0.28], D * 0.025);
+};
+// Roket motoru: çan biçimli lüle, ağzı aşağıda
+const motor = (o, [x, y, z], boy, r) => {
+    o.silindir([x, y, z - boy * 0.18], boy * 0.18, r * 0.3, r * 0.42, GRI, 18);
+    const P = [[0.18, 0.3], [0.32, 0.5], [0.52, 0.72], [0.76, 0.89], [1, 1]];
+    for (let i = 1; i < P.length; i++) o.silindir([x, y, z - boy * P[i][0]], boy * (P[i][0] - P[i - 1][0]), r * P[i][1], r * P[i - 1][1], i % 2 ? KOYU : GRI2, 24);
+    o.silindir([x, y, z - boy * 1.005], boy * 0.02, r * 0.93, r * 0.93, SIYAH, 24);
+};
+const GRI2 = [0.3, 0.31, 0.33];
+// Üst kademe: kubbeli tanklar, ek yerlerinde halkalar, yanda kablo kanalı, önde uydunun oturduğu halka
+const kademe = (o, L, R, motorlar) => {
+    const Z = L / 2, n = max(1, min(5, Math.round(L / (R * 1.6))));
+    o.silindir([0, 0, -Z], L, R, R, BEYAZ, 32);
+    o.kure([0, 0, -Z], R * 0.97, GUMUS, [1, 1, 0.42], 24);
+    o.kure([0, 0, Z], R * 0.97, GUMUS, [1, 1, 0.32], 24);
+    for (let i = 0; i <= n; i++) o.silindir([0, 0, -Z + (L - R * 0.05) * i / n], R * 0.05, R * 1.012, R * 1.012, i && i < n ? GRI : KOYU, 32);
+    o.silindir([0, 0, -Z + L * 0.06], min(L * 0.12, R * 0.5), R * 1.006, R * 1.006, KOYU, 32);
+    o.kutu([R * 1.02, 0, 0], [R * 0.09, R * 0.16, L * 0.84], GRI);
+    o.silindir([0, 0, Z + R * 0.1], R * 0.34, R * 0.62, R * 0.42, GRI, 24);
+    const m = max(1, min(4, motorlar)), r = R * (m > 1 ? 0.3 : 0.44);
+    for (let i = 0; i < m; i++) {
+        const a = i / m * TAU, u = m > 1 ? R * 0.48 : 0;
+        motor(o, [u * cos(a), u * sin(a), -Z - R * 0.3], R * (m > 1 ? 0.7 : 0.95), r);
+    }
+};
+
 // ---- Biçim tarifinden ----
 const EK = /(\d+)?\s*(?:cruci\s*)?(pan|dish|ant|boom|plate|sail|nozzle|skirt|dome|cone|sphere|cyl|wing|truss|cable)/;
 
@@ -310,10 +363,15 @@ function tariften(o, tarif, L, D, S, roket) {
     const kose = /hex/.test(gov) ? 6 : /oct/.test(gov) ? 8 : /hept/.test(gov) ? 7 : 24;
     const renk = roket ? BEYAZ : kucuk || !panelVar ? HUCRE2 : /cyl/.test(gov) ? GUMUS : ALTIN;
     const R = D / 2, Z = L / 2;
+    if (roket && /cyl/.test(gov) && !/step/.test(gov)) {
+        const m = /(\d+)?\s*noz/i.exec(tarif);
+        return kademe(o, L, R, Number(m?.[1]) || 1);
+    }
     if (/half hex|trap|trunc p/.test(gov)) o.kutu([0, 0, 0], [D, D, L], renk, 0.6);
     else if (/box|cube/.test(gov)) {
-        o.kutu([0, 0, 0], [D, D, L], renk);
-        if (!kucuk) o.kutu([0, 0, -Z - L * 0.02], [D * 0.7, D * 0.7, L * 0.04], KOYU);
+        if (roket) o.kutu([0, 0, 0], [D, D, L], renk);
+        else if (kucuk || !panelVar) hucreKutu(o, [D, D, L]);
+        else folyoKutu(o, D, L);
     } else if (/poly/.test(gov)) o.cokYuzlu(max(L, D) / 2);
     else if (/sph|^ell/.test(gov)) o.kure([0, 0, 0], R, roket ? BEYAZ : GUMUS, [1, 1, L / D]);
     else if (/torus|ann/.test(gov)) halka(o, R, max(L, D * 0.08) / 2);
@@ -326,7 +384,15 @@ function tariften(o, tarif, L, D, S, roket) {
         for (const z of [-Z, 0, Z]) o.cubuk([x * R, y * R, z], [-y * R, x * R, z], D * 0.06);
     }
     else if (/plate|^pan/.test(gov)) o.panel([0, 0, 0], 1, L, D);
+    else if (renk === HUCRE2) hucreli(o, -Z, L, R, kose, max(1, min(4, Math.round(L / D * 2))));
     else o.silindir([0, 0, -Z], L, R, R, renk, kose);
+
+    if (roket && /cone|frust/.test(gov) && !/noz|skirt/i.test(tarif)) {
+        const r = /double|dcone/.test(gov) ? R * 0.42 : R;
+        o.silindir([0, 0, -Z - D * 0.02], D * 0.04, r * 1.02, r * 1.02, KOYU, 32);
+        motor(o, [0, 0, -Z], R * 0.6, R * 0.3);
+        o.silindir([0, 0, Z], D * 0.05, R * 0.3, R * 0.3, GRI, 24);
+    }
 
     let dis = 0;
     for (const e of ekler) {
@@ -336,7 +402,8 @@ function tariften(o, tarif, L, D, S, roket) {
         if (tek === "pan" || tek === "wing") {
             // Genişlik gövdeyle aynıysa panel gövdeye yapışıktır; küçük bir çıkıntı bırakılır.
             const boy = n === 1 ? max(S - D, D) : max((S - D) / 2, D * 0.8), en = min(max(D, min(L, D * 2)) * 0.9, max(boy * 0.6, D * 0.5));
-            if (n <= 2) for (const s of n === 1 ? [1] : [-1, 1]) {
+            if (n === 2 && !kucuk) kanatlar(o, R, boy, en);
+            else if (n <= 2) for (const s of n === 1 ? [1] : [-1, 1]) {
                 o.cubuk([0, s * R, 0], [0, s * (R + boy * 0.08), 0], max(D * 0.05, 0.01));
                 o.panel([0, s * (R + boy * 0.54), 0], 1, boy * 0.92, en);
             } else {
@@ -366,7 +433,7 @@ function tariften(o, tarif, L, D, S, roket) {
         else if (tek === "truss") o.cubuk([0, 0, Z], [0, 0, Z + L * 0.6], D * 0.15);
     }
     if (roket && /cyl/.test(gov)) {
-        if (!/noz|cone|skirt/.test(tarif.toLowerCase())) o.silindir([0, 0, -Z - D * 0.4], D * 0.4, R * 0.45, R * 0.2, KOYU, 20);
+        if (!/noz|cone|skirt/.test(tarif.toLowerCase())) motor(o, [0, 0, -Z], R * 0.95, R * 0.44);
         o.silindir([0, 0, -Z * 0.55], L * 0.06, R * 1.01, R * 1.01, KOYU);
         o.silindir([0, 0, Z * 0.86], L * 0.05, R * 1.01, R * 1.01, GRI);
     }

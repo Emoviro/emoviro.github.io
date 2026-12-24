@@ -497,7 +497,7 @@ export class Sahne {
         for (const [k, p, yon, r] of cizilecek) {
             // Seçili uydu en sonda ve komşularının önünde.
             if (k === secili) gl.clear(gl.DEPTH_BUFFER_BIT);
-            this.modeller.ciz(this.anahtar[k], p, yon, r, golgede(p.map((x) => x * YARICAP), g) ? (k === secili ? 1 : 0.4) : 1, k === secili || undefined);
+            this.modeller.ciz(this.anahtar[k], p, yon, r, golgede(p.map((x) => x * YARICAP), g) ? (k === secili ? 1 : 0.5) : 1, k === secili || undefined);
         }
     }
 

@@ -52,7 +52,53 @@
     transform: scale(0.97);
 }
 
+/* Üzerine gelince uydu bir tur atar. İki kopyası var: biri Dünya'nın arkasında, biri (.on) önünde çizilir;
+   öndeki, yörüngenin arka yarısında gizlenir. */
+@supports (offset-path: path("M0 0H1")) {
+    .apps .uydu {
+        transform: none;
+        offset-path: path("M42.5 -6.4A47 15 0 1 1 42.4 -6.5");
+        offset-rotate: 0deg;
+    }
+
+    .apps a:is(:hover, :focus-visible) .uydu {
+        animation: tur 2.6s linear;
+    }
+
+    .apps a:is(:hover, :focus-visible) .uydu.on {
+        animation: tur 2.6s linear, on 2.6s step-end;
+    }
+}
+
+@keyframes tur {
+    0% {
+        offset-distance: 0%;
+    }
+
+    100% {
+        offset-distance: 100%;
+    }
+}
+
+@keyframes on {
+    0% {
+        opacity: 1;
+    }
+
+    54% {
+        opacity: 0;
+    }
+
+    100% {
+        opacity: 1;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
+    .apps .uydu {
+        animation: none !important;
+    }
+
     .apps svg {
         transition: none;
     }

@@ -86,7 +86,8 @@ select:hover{background-color:#223049}option{background:var(--govde)}
 /* Uydu kartı: ekranın sağ kenarına yaslı tam boy levha */
 #kart{right:0;top:0;bottom:0;width:372px;overflow-y:auto;border-left:1px solid var(--line);padding:0 max(20px,env(safe-area-inset-right)) 24px 20px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 #kart>*{margin-top:16px}#kart>.kapat{margin:0}
-#kVitrin{position:relative;margin:0 -20px!important;background:var(--bg);border-bottom:1px solid var(--line)}
+/* Modelin altında Dünya'nın kenarı: modele alttan vuran mavi ışığın kaynağı */
+#kVitrin{position:relative;margin:0 -20px!important;background:radial-gradient(circle 760px at 50% calc(100% + 716px),#0a1b36 0 98.4%,#5b96e2 99.5%,#2657a8 100.3%,rgb(38 87 168/.24) 102.5%,transparent 110%),var(--bg);border-bottom:1px solid var(--line)}
 #kVitrin[hidden]+#kBas{padding-top:20px}
 #kModel{display:block;width:100%;height:264px;cursor:grab;touch-action:pan-y}#kModel:active{cursor:grabbing}
 #kEsya{position:absolute;pointer-events:none;fill:var(--ink)}
@@ -94,7 +95,7 @@ select:hover{background-color:#223049}option{background:var(--govde)}
 #kVitrin:not([hidden])+#kBas{padding-right:0}
 #kart h2{font-size:26px;line-height:1.15;outline:0;overflow-wrap:anywhere}
 #kTur{display:flex;align-items:center;gap:8px;color:var(--soft)}
-#kSekil{position:absolute;right:12px;color:var(--soft);font-size:14px}
+#kSekil{position:absolute;right:12px;color:var(--ink);text-shadow:0 0 4px var(--bg);font-size:14px}
 .dugmeler{display:grid;grid-template-columns:5fr 6fr;gap:8px}
 .dugmeler button,#bCik{min-height:44px;padding:0 8px;font-weight:600;line-height:1.2}
 #kGoz{background:var(--folyo);color:#1d1403}#kGoz:hover{background:#ffcb62}

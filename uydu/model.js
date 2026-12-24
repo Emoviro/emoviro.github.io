@@ -59,6 +59,10 @@ vec3 f0=mix(vec3(.04),t,me),fr=f0+(1.-f0)*pow(1.-vh,5.)*(1.-.75*folyo),fa=f0+(ma
 float gol=ao*ao*.35+ao*.65;
 vec3 s=(t*(1.-me)*(1.-fr)/3.1416+min(D*G,12.)*fr)*nl*go*isik*4.4;
 s+=t*(1.-me)*cevre(m,1.)*1.15*gol+cevre(reflect(-bak,m),ka)*fa*mix(1.5,1.9,folyo)*mix(gol,1.,.15);
+#ifndef INCE
+// Haritada: karanlıkta da seçilsinler diye kenarlarda Dünya'nın mavi ışığı
+s+=vec3(.3,.45,.7)*pow(1.-nv,2.5)*.35+t*.12;
+#endif
 s*=1.05;s=s*(2.51*s+.03)/(s*(2.43*s+.59)+.14);
 c=vec4(pow(clamp(s,0.,1.),vec3(1./2.2)),1.);}`;
 // Gölge haritası: yalnızca derinlik
