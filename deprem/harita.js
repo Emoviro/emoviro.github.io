@@ -113,7 +113,7 @@ export class Harita {
         const s = getComputedStyle(this.tuval);
         const kok = getComputedStyle(document.documentElement);
         this.duz = {};
-        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi", "yer1", "yer2", "sis", "golge", "perde", "dis"]) {
+        for (const a of ["deniz", "kara", "komsu", "sinir", "kiyi", "yazi", "yazi2", "yeni", "orta", "eski", "sonuk", "halka", "ink", "fay", "kart", "b0", "b1", "b2", "b3", "il", "vurgu", "vurguCizgi", "yer1", "yer2", "sis", "golge", "perde", "dis", "kenar"]) {
             this.renk[a] = s.getPropertyValue("--" + a).trim();
             this.duz[a] = kok.getPropertyValue("--" + a).trim();
         }
@@ -593,8 +593,11 @@ export class Harita {
         }
         c.globalAlpha = 1;
         for (let kat = 0; kat < 4; kat++) {
-            for (const [d, a, b, r] of kova[kat]) {
+            for (const [d, a, b, tam] of kova[kat]) {
                 const anaMi = d === this.ana;
+                // Yeni beliren deprem büyük başlar, yerine oturur.
+                const cikis = this.halkalar.size && this.halkalar.has(d) ? Math.max(0, 1 - (simdi - this.halkalar.get(d)) / 450) : 0;
+                const r = tam * (1 + 0.9 * cikis * cikis);
                 const ton = tonlar[anaMi ? (this.renkli ? 3 - yasi(d.t, an) : 3) : kat];
                 // Büyük daire saydam, kenarı kendi renginde: üst üste binenler ve altındaki harita seçilir.
                 if (n < 4000 || r > 4) {
@@ -613,7 +616,8 @@ export class Harita {
                 c.fill();
                 c.globalAlpha = 1;
                 c.lineWidth = 1.2;
-                c.strokeStyle = ton;
+                // Açık temanın koyu mor daireleri birbirine karışmasın diye açık kenarlıdır; koyu temada kenar yoktur.
+                c.strokeStyle = (!this.renkli && kat > 1 && renk.kenar) || ton;
                 c.stroke();
                 // Büyük dairelerin ortasındaki nokta merkez üssüdür.
                 if (r > 9) {
@@ -632,8 +636,8 @@ export class Harita {
             c.beginPath();
             c.arc(a, b, yaricap(d.mag) * buyut + 34 * (1 - (1 - f) ** 3), 0, 7);
             c.globalAlpha = 1 - f;
-            c.lineWidth = 2;
-            c.strokeStyle = renk.yeni;
+            c.lineWidth = 2.5 - 1.5 * f;
+            c.strokeStyle = this.renkli ? renk.yeni : renk.ink;
             c.stroke();
             c.globalAlpha = 1;
         }

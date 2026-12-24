@@ -513,9 +513,11 @@ function listeYaz(a, s) {
         const l = illerAd.map((ad, no) => ({ ad, no, n: a.ilSay[no] }))
             .filter((u) => u.ad.toLocaleLowerCase("tr").includes(aranan))
             .sort((x, y) => y.n - x.n || x.ad.localeCompare(y.ad, "tr"));
+        const enCok = Math.max(1, ...a.ilSay);
         $("liste").replaceChildren(...l.map((u) => {
             const b = el("button", { type: "button", className: "ilSatir", onclick: () => ilAc(u.no) }, el("span", { textContent: u.ad }), el("b", { textContent: adetB.format(u.n) }));
             b.dataset.id = `il${u.no}`;
+            b.style.setProperty("--oran", u.n / enCok);
             b.onpointerenter = () => harita.ilVurgula(u.no);
             b.onpointerleave = () => harita.ilVurgula(-1);
             return el("li", {}, b);
