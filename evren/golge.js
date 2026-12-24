@@ -238,7 +238,7 @@ uniform vec2 uAci, uBoyut, uKayma;
 uniform vec3 uKonum;       // kamera, kpc, galaksi merkezine göre
 uniform sampler3D uGurultu;
 uniform sampler2D uHarita, uToz;
-uniform float uAgirlik, uKare;
+uniform float uAgirlik, uKare, uPoz;   // uPoz: yakındaki bir cisme bakarken kısılır, disk gri pusa dönmesin
 uniform int uAdim;
 out vec4 o;
 const float PI = 3.14159265;
@@ -263,7 +263,7 @@ void yogunluk(vec3 p, float lod, out vec3 isik, out vec3 toz) {
   ince *= 1. - .5 * orta;
   kalin = mix(kalin, dot(kalin, vec3(.33)) * vec3(1.2, 1., .74), orta * .75);
   isik = vec3(1., .82, .6) * (exp(-cu * 2.4) * 1.2 + exp(-dot(p, p) * 7.) * 3.) + kalin * exp(-z / hk) / (2. * hk) + ince * exp(-z / hi) / (2. * hi);
-  float tz = exp(-z / .07) / .14 * smoothstep(19., 13., R);
+  float tz = exp(-z / .085) / .17 * smoothstep(19., 13., R);
   toz = vec3(.5, .8, 1.25) * tz * (t * 1.1 + .22 * smoothstep(13., 4., R) * (1. - orta)) * clamp(1. + 3.2 * n + 2.2 * m, .1, 3.);
 }
 void main() {
@@ -284,16 +284,21 @@ void main() {
   // Düzleme yakın yerde sık adım: parametre düzlemi delme noktasında yoğunlaşır
   float tm = clamp(-uKonum.z / dz, t0, t1), g = .25 / max(abs(d.z), .05);
   float a0 = asinh((t0 - tm) / g), a1 = asinh((t1 - tm) / g), da = (a1 - a0) / float(uAdim);
+  // Yandan bakınca kolların arasındaki toz üst üste biner, ortadan koyu bir şerit geçer
+  float serit = smoothstep(.26, .03, abs(d.z));
   for (int i = 0; i < uAdim; i++) {
     float x = a0 + (float(i) + gren) * da;
     float t = tm + g * sinh(x), dt = g * cosh(x) * da;
     vec3 is, tz;
     yogunluk(uKonum + d * t, clamp(log2(piksel * t * 64.), 0., 9.), is, tz);
-    vec3 k = exp(-tz * dt);
+    vec3 k = exp(-tz * dt * (1. + 5. * serit));
+    vec3 p = uKonum + d * t;
+    float e = p.z / (.13 + .07 * textureLod(uGurultu, vec3(p.xy * .35, .3), 0.).g);
+    is *= 1. - .93 * serit * exp(-e * e) * smoothstep(18., 13., length(p.xy));
     renk += gec * is * dt;
     gec *= k;
   }
-  renk *= 2.4;
+  renk *= 2.4 * uPoz * (1. - .6 * serit);
   renk /= 1. + max(renk.r, renk.b) * .85;   // yandan ve içeriden bakınca orta patlamasın
   // Yıldızların sık olduğu yerde arkadaki galaksiler görünmez
   o = vec4(renk * uAgirlik, (1. - dot(gec, vec3(.333)) * exp(-4. * max(renk.r, renk.b))) * uAgirlik);
@@ -471,7 +476,7 @@ uniform mat3 uGovde;        // gövde eksenleri, kamera eksenlerinde
 uniform sampler2D uYuzey, uGece, uEgimler, uBulut;
 uniform float uEgim, uHava; // kabartı dosyasındaki en büyük eğim; kenardaki hava
 uniform vec3 uHavaRenk;
-uniform int uTip;           // 0 gezegen, 1 Dünya, 2 Güneş, 3 Satürn, 5 başka yıldız
+uniform int uTip;           // 0 gezegen, 1 Dünya, 2 Güneş, 3 Satürn, 5 başka yıldız, 6 Uranüs
 uniform float uPiksel, uParlak, uZaman;
 uniform float uKabarti;     // yıldız: 0 pürüzsüz sıcak yüzey, 1 dev kabarcıklar
 uniform sampler3D uGurultu;
@@ -552,8 +557,17 @@ vec3 gunesTaci(vec3 p, float h) {
   c += vec3(2., .5, .1) * exp(-y / .006) * .8;
   return c;
 }
+// Uranüs'ün halkaları: x yarıçap, y en (gezegenin yarıçapı birimiyle), z donukluk. Yerleri ölçülmüş, enleri ve parlaklıkları artırılmıştır.
+const vec3 INCE[10] = vec3[](vec3(1.6496, .0022, .34), vec3(1.6652, .0024, .34), vec3(1.6785, .0024, .34), vec3(1.7632, .0045, .5), vec3(1.8004, .0045, .5),
+  vec3(1.8601, .0028, .34), vec3(1.8779, .003, .42), vec3(1.9044, .0038, .46), vec3(1.9724, .0024, .22), vec3(2.0168, .0095, .8));
 // Satürn'ün halkaları: Cassini taramasından renk ve saydamlık (yarıçap 60268 km)
 vec4 halka(float r, float lod) {
+  if (uTip == 6) {
+    // Pikselden ince halka, kapladığı pay kadar görünür. lod burada bir pikselin yarıçaptaki boyudur.
+    float a = 0., w = max(lod, 1e-4);
+    for (int i = 0; i < 10; i++) a = max(a, INCE[i].z * clamp((INCE[i].y + w - abs(r - INCE[i].x) * 2.) / (2. * w), 0., 1.) * min(1., 2. * INCE[i].y / w));
+    return vec4(vec3(.5, .52, .54), a);
+  }
   float x = (r - 1.2) / 1.14;
   if (x < 0. || x > 1.) return vec4(0.);
   vec4 c = textureLod(uGece, vec2(x, .5), lod);
@@ -633,11 +647,11 @@ void main() {
     float hava = exp(-(h - 1.) / .012) * smoothstep(-.25, .35, dot(n, uIsik));
     renk.rgb += vec3(.22, .45, 1.) * hava * .8 * (1. - ort) * (b > 0. ? 1. : 0.);
   }
-  if (uTip == 3) {
+  if (uTip == 3 || uTip == 6) {
     float k = dot(uYer, uGovde[2]) / dot(e, uGovde[2]);
     vec3 p = e * k - uYer;
     float yr = length(p);
-    vec4 a = halka(yr, log2(max(fwidth(yr) * 4096. / 1.14, 1.)));
+    vec4 a = halka(yr, uTip == 6 ? fwidth(yr) * 1.4 : log2(max(fwidth(yr) * 4096. / 1.14, 1.)));
     if (k > 0. && a.a > 0.) {
       float golge = 1.;
       float q = dot(p, uIsik);

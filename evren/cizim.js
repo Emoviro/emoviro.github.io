@@ -196,6 +196,7 @@ export async function cizimKur(tuval) {
         gl.uniform2f(u("uBoyut"), bw, bh);
         gl.uniform3f(u("uKonum"), ...carp(sy, 1 / KPC));
         gl.uniform1f(u("uAgirlik"), syA * (0.12 + 0.88 * yumusak(Math.log10(Math.max(sd, 1)), 18.8, 20.6)));
+        gl.uniform1f(u("uPoz"), 10 ** (-2 * (1 - yumusak(zl, 19, 21))));
         gl.uniform1f(u("uKare"), kare % 64);
         gl.uniform1i(u("uAdim"), s.adim);
         bagla(0, gurultu, gl.TEXTURE_3D);
@@ -323,7 +324,8 @@ export async function cizimKur(tuval) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     if (syA > 0 && sd < 60 * MPC) {
-      const yil = !dokular.galaksi ? 0 : syA * yumusak(Math.log10(Math.max(sd, 1)), 19.9, 20.6) * (1 - yumusak(lg, 21.4, 22.2));
+      const yil = !dokular.galaksi ? 0 : syA * yumusak(Math.log10(Math.max(sd, 1)), 19.9, 20.6) * (1 - yumusak(lg, 21.4, 22.2))
+        * (1 - 0.9 * (1 - yumusak(Math.abs(sy[2]) / sd, 0.04, 0.28)) * yumusak(Math.log10(Math.max(sd, 1)), 20.6, 20.9));   // yandan bakınca tozun arkasında kalırlar
       if (yil > 0) {
         u = kur("nokta");
         gl.uniform3f(u("uKonum"), ...carp(sy, 1 / KPC));
@@ -432,7 +434,7 @@ export async function cizimKur(tuval) {
       if (kv[2] < -c.r * 3) continue;
       u = kur("cisim");
       gl.uniform3f(u("uYer"), ...carp(kv, 1 / c.r));
-      gl.uniform1f(u("uKutu"), c.tip === 3 ? 2.35 : c.tip === 2 || c.tip === 5 ? 2.9 : 1.12);
+      gl.uniform1f(u("uKutu"), c.tip === 3 || c.tip === 6 ? 2.35 : c.tip === 2 || c.tip === 5 ? 2.9 : 1.12);
       gl.uniform3f(u("uIsik"), ...eksen(birim(carp(c.yer, -1))));
       gl.uniformMatrix3fv(u("uGovde"), false, c.eksen.flatMap(eksen));
       gl.uniform1i(u("uTip"), c.tip);

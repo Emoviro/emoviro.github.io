@@ -78,3 +78,26 @@ elif is_ == "uranus":
     r = np.array([128, 178, 190]) + bas[:, None] * np.array([52, 30, 22]) - ek[:, None] * np.array([16, 8, 0])
     r = r - 9 * np.exp(-((en_ - 36) / 5) ** 2)[:, None] - 14 * y_(-30, -75)[:, None]
     yaz("uranus", np.repeat(r[:, None], 512, 1), 95)
+elif is_ == "neptun":
+    # Gözle görünen renk Uranüs'e yakın soluk mavidir (Irwin ve ark. 2024). Koyu leke ve buz bulutları
+    # Voyager 2'nin 1989 görüntülerindeki yerlerine göre, biçimleri temsilî.
+    H, W = 768, 1536
+    en_, boy_ = np.meshgrid(90 - (np.arange(H) + 0.5) / H * 180, (np.arange(W) + 0.5) / W * 360 - 180, indexing="ij")
+    rs = np.random.default_rng(8)
+    def gurultu(sy, sx):
+        n = nd.gaussian_filter(rs.standard_normal((H, W)), (sy, sx), mode=("nearest", "wrap"))
+        return n / n.std()
+    k = lambda e, w: np.exp(-((en_ - e) / w) ** 2)
+    kay = en_ + gurultu(14, 60) * 0.8
+    b = 0.05 * np.sin(np.radians(kay * 9)) + 0.03 * np.sin(np.radians(kay * 23 + 40)) + 0.012 * gurultu(2.5, 40)
+    b += -0.13 * k(-63, 7) + 0.06 * k(-82, 9) - 0.05 * k(8, 12) + 0.05 * k(38, 12)
+    leke = lambda e, l, a, c: np.sqrt(((en_ - e) / a) ** 2 + ((boy_ - l) * np.cos(np.radians(e)) / c) ** 2)
+    yu = lambda d, a, c: np.clip((a - d) / (a - c), 0, 1) ** 2 * (3 - 2 * np.clip((a - d) / (a - c), 0, 1))
+    b -= 0.24 * yu(leke(-20, -20, 6.5, 15), 1.25, 0.6) + 0.2 * yu(leke(-54, 62, 3, 5.5), 1.3, 0.5)
+    renk = np.array([84, 138, 176]) * (1 + b[..., None] * np.array([1.5, 1.1, 0.75]))
+    # Buz bulutları: enlem boyunca uzayan ince lifler
+    lif = np.clip(gurultu(1.6, 26) * 0.6 + gurultu(4, 60) * 0.7 - 0.9, 0, 1.6)
+    yer = 0.75 * k(-29, 3.2) * yu(leke(-29, -18, 6, 26), 1.6, 0.3) + 0.5 * k(-42, 3) * (gurultu(12, 90) > 0.2) + 0.38 * k(27, 4) * (gurultu(12, 90) > 0) + 0.3 * k(-71, 2)
+    yer = nd.gaussian_filter(yer, (2, 12), mode=("nearest", "wrap"))
+    bl = np.clip(lif * yer * 1.5 + 0.5 * yu(leke(-28.5, -18, 1.3, 13), 1.6, 0.1) * (0.6 + 0.4 * np.tanh(gurultu(1.2, 14))) + 0.35 * yu(leke(-54, 62, 0.9, 2), 1.5, 0.1), 0, 0.85)[..., None]
+    yaz("neptun", renk * (1 - bl) + np.array([214, 230, 240]) * bl, 92)

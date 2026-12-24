@@ -45,8 +45,10 @@ arka-plan.webp             WMAP 9 yıllık ILC haritası, NASA / WMAP Science Te
 
   dunya: NASA Blue Marble (R. Stöckli). gece: NASA Black Marble.
   uranus: yuzey-yap.py; enleme bağlı renk, kutup başlığı Hubble'ın 2022 görüntülerine göre, temsilî.
-  gunes, saturn, neptun: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
-  neptun: rengi açıldı; gözle Uranüs'e yakın soluk mavi görünür (Irwin ve ark. 2024, MNRAS 527, 11521).
+  gunes, saturn: Solar System Scope, CC BY 4.0 (küçültüldü). https://www.solarsystemscope.com/textures/
+  neptun: yuzey-yap.py; koyu leke ve bulutlar Voyager 2'nin 1989 görüntülerindeki enlemlerde, biçimleri temsilî. Rengi gözle
+    görünenden (Irwin ve ark. 2024, MNRAS 527, 11521) biraz koyudur.
+  Uranüs'ün halkaları: golge.js içindeki yarıçaplar PDS halka tablosundan (pds-rings.seti.org/uranus/uranus_rings_table.html), en ve parlaklık artırılmış.
 İçeriden Samanyolu: ../../kara-delik/gok/LISANS.txt
 
 Dışarıdan Samanyolu (galaksi, galaksi-toz; galaksi-yap.py): NASA/JPL-Caltech/R. Hurt (SSC/Caltech), PIA10748, ölçümlere dayanan çizim.

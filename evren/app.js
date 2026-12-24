@@ -153,7 +153,7 @@ addEventListener("message", (e) => {
 const GOVDE = {
   gunes: { doku: "gunes", tip: 2, renk: [1, 0.86, 0.66] }, merkur: { doku: "merkur", egim: 0.24, renk: [0.75, 0.68, 0.6] }, venus: { doku: "venus", hava: [0.03, [0.6, 0.35, 0.12]], renk: [0.86, 0.74, 0.5] },
   dunya: { doku: "dunya", tip: 1, egim: 0.05, renk: [0.45, 0.65, 1] }, ay: { doku: "ay", egim: 0.35, renk: [0.7, 0.7, 0.7] }, mars: { doku: "mars", egim: 0.3, hava: [0.022, [0.75, 0.42, 0.24]], renk: [1, 0.5, 0.3] },
-  jupiter: { doku: "jupiter", hava: [0.012, [0.5, 0.4, 0.3]], renk: [0.95, 0.8, 0.62] }, saturn: { doku: "saturn", tip: 3, hava: [0.012, [0.5, 0.42, 0.3]], renk: [0.95, 0.84, 0.6] }, uranus: { doku: "uranus", hava: [0.03, [0.3, 0.55, 0.65]], renk: [0.6, 0.85, 0.92] },
+  jupiter: { doku: "jupiter", hava: [0.012, [0.5, 0.4, 0.3]], renk: [0.95, 0.8, 0.62] }, saturn: { doku: "saturn", tip: 3, hava: [0.012, [0.5, 0.42, 0.3]], renk: [0.95, 0.84, 0.6] }, uranus: { doku: "uranus", tip: 6, hava: [0.03, [0.3, 0.55, 0.65]], renk: [0.6, 0.85, 0.92] },
   neptun: { doku: "neptun", hava: [0.035, [0.15, 0.3, 0.8]], renk: [0.4, 0.58, 1] },
 };
 let cizgiler = null, cizgiZamani = 0;

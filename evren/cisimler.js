@@ -93,7 +93,7 @@ export function cisimleriKur(veri) {
     g("mars", "Mars", 3.3895e6, [6, 12.4], "Olympus Mons yanardağı 21 kilometreden yüksek."),
     g("jupiter", "Jüpiter", 6.9911e7, [7, 13.1], "Kütlesi öbür gezegenlerin toplamının 2,5 katı.", { onem: 7 }),
     g("saturn", "Satürn", 5.8232e7, [7, 13.2], "Halkaları buz ve kaya; kalınlığı çoğu yerde birkaç on metre.", { onem: 7, boyL: 8.65 }),
-    g("uranus", "Uranüs", 2.5362e7, [7, 13.4], "Dönme ekseni 98 derece yatık. Bir yılı 84 Dünya yılı."),
+    g("uranus", "Uranüs", 2.5362e7, [7, 13.4], "Dönme ekseni 98 derece yatık. Bir yılı 84 Dünya yılı.", { boyL: 8.24 }),
     g("neptun", "Neptün", 2.4622e7, [7, 13.6], "Bir yılı 165 Dünya yılı."),
 
     y(70890, "Proxima Centauri", "Güneş'ten sonra en yakın yıldız. Çıplak gözle görünmez.", 8, 0.154, KIRMIZI, 0.45),
