@@ -50,7 +50,7 @@ export const SEKILLER = {
     teker: [[-1.38, 0.34, 0.34], [1.4, 0.34, 0.34]],
   },
   kamyon: {
-    ad: "Kamyon", yer: true, kasa: true, kutu: [-2.6, 0, 5.2, 2.55],
+    ad: "Kamyon", yer: true, kasa: true, emis: -6, kutu: [-2.6, 0, 5.2, 2.55],
     yol: "M-2.45.34L-2.45 1.02C-2.4 1.2-2.24 1.7-2.12 1.84C-2.06 1.9-2 1.92-1.92 1.92L-1.22 1.92L-1.22.62L-1.08.62L-1.08 2.5L2.5 2.5L2.5.5L2.3.34Z",
     cam: "M-2.28 1.13L-2.06 1.72L-1.5 1.72L-1.5 1.13Z",
     cizgi: "M-1.44 1.86L-1.44.5M-2.2 1.02L-1.44 1.02M-.6 2.44L-.6.56M0 2.44L0 .56M.6 2.44L.6.56M1.2 2.44L1.2.56M1.8 2.44L1.8.56M-1.06.7L2.48.7",
@@ -63,17 +63,111 @@ export const SEKILLER = {
     teker: [[-1.72, 0.4, 0.4], [1.2, 0.4, 0.4]],
   },
   // Kuvveti ölçülen araba, kamyon yalnızca önünde gider.
-  arkasi: { ad: "Kamyon arkası", yer: true, kutu: [-8.4, 0, 10.6, 2.55], genis: 13.5, merkez: 9.2 },
-  kanat: { ad: "Kanat", kutu: [-1.35, -0.5, 3.4, 1.1], yol: naca(0.04, 0.4, 0.12, 3.2), aci: 6 },
-  top: { ad: "Top", kure: true, kutu: [-0.8, -0.8, 1.6, 1.6], yol: daire(0, 0, 0.75) },
-  damla: { ad: "Damla", kutu: [-1.75, -0.8, 4.4, 1.6], yol: naca(0, 0.4, 0.3576, 4.2) },
-  kutu: { ad: "Kutu", kutu: [-0.8, -0.8, 1.6, 1.6], yol: "M-.75-.75L.75-.75L.75.75L-.75.75Z" },
+  arkasi: { ad: "Kamyon arkası", yer: true, emis: -6, kutu: [-8.4, 0, 10.6, 2.55], genis: 13.5, merkez: 9.2 },
+  kanat: { ad: "Kanat", doku: kanatSaci, kutu: [-1.35, -0.5, 3.4, 1.1], yol: naca(0.04, 0.4, 0.12, 3.2), aci: 6 },
+  top: { ad: "Top", kure: true, doku: futbolTopu, emis: -4.5, kutu: [-0.8, -0.8, 1.6, 1.6], yol: daire(0, 0, 0.75) },
+  damla: { ad: "Damla", doku: suDamlasi, kutu: [-1.75, -0.8, 4.4, 1.6], yol: naca(0, 0.4, 0.3576, 4.2) },
+  kutu: { ad: "Kutu", doku: sandik, emis: -4.5, kutu: [-0.8, -0.8, 1.6, 1.6], yol: "M-.75-.75L.75-.75L.75.75L-.75.75Z" },
   bos: { ad: "Kendin çiz", kutu: [-1, -0.7, 2, 1.4], yol: "" },
 };
 
 {
   const { yol, cam, cizgi, lamba, parca, teker, kutu } = SEKILLER.araba;
   Object.assign(SEKILLER.arkasi, { yol, cam, cizgi, lamba, parca, teker, renkKutu: kutu, onde: { sekil: SEKILLER.kamyon, x: -5.9 } });
+}
+
+// --- Yüzey dokuları: gövdeye kırpılmış tuvale çizilir, yalnızca ekranda görünür ---
+// Kesik ikosahedron: 12 siyah beşgen ve aralarındaki dikişler.
+function futbolTopu(ctx) {
+  const R = 0.75, f = (1 + Math.sqrt(5)) / 2, uc = [];
+  for (const a of [-1, 1]) for (const b of [-f, f]) uc.push([0, a, b], [a, b, 0], [b, 0, a]);
+  const cevir = ([x, y, z]) => {
+    [x, z] = [x * 0.94 - z * 0.34, x * 0.34 + z * 0.94];
+    [y, z] = [y * 0.91 - z * 0.41, y * 0.41 + z * 0.91];
+    return [x, y, z];
+  };
+  const V = uc.map(cevir), nokta = (p, q, t) => {
+    const n = p.map((v, i) => v + (q[i] - v) * t), l = Math.hypot(...n);
+    return n.map((v) => v / l);
+  };
+  const g = ctx.createRadialGradient(-0.25, 0.32, 0.03, 0, 0, 0.8);
+  g.addColorStop(0, "#fff"); g.addColorStop(0.45, "#dfe4e9"); g.addColorStop(0.8, "#97a1ac"); g.addColorStop(1, "#4b545e");
+  ctx.fillStyle = g; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+  // Arkaya geçen noktalar kenara yapışır, beşgen kenarda düzgün kapanır.
+  const yaz = ([x, y, z], ilk) => { const l = z < 0 ? Math.hypot(x, y) : 1; ctx[ilk ? "moveTo" : "lineTo"]((x / l) * R, (y / l) * R); };
+  ctx.strokeStyle = "#59636e"; ctx.lineWidth = 0.014;
+  ctx.fillStyle = "#1b1f25";
+  for (const v of V) {
+    const komsu = V.filter((w) => w !== v && Math.hypot(...w.map((q, i) => q - v[i])) < 2.1);
+    for (const w of komsu) {
+      if (V.indexOf(w) < V.indexOf(v)) continue;
+      const d = Array.from({ length: 9 }, (_, i) => nokta(v, w, (1 + i / 8) / 3));
+      if (d.some((n) => n[2] < 0)) continue;
+      ctx.beginPath(); d.forEach((n, i) => yaz(n, !i)); ctx.stroke();
+    }
+    if (v[2] < -0.6) continue;
+    // Köşeler merkezin çevresinde açıya göre dizilir.
+    const m = nokta(v, v, 0), e = nokta(komsu[0].map((q, i) => q - m[i] * komsu[0].reduce((t, r, j) => t + r * m[j], 0)), [0, 0, 0], 0);
+    const y = [m[1] * e[2] - m[2] * e[1], m[2] * e[0] - m[0] * e[2], m[0] * e[1] - m[1] * e[0]];
+    const ic = (p, q) => p.reduce((t, r, i) => t + r * q[i], 0);
+    const kose = komsu.map((w) => nokta(v, w, 1 / 3)).sort((p, q) => Math.atan2(ic(p, y), ic(p, e)) - Math.atan2(ic(q, y), ic(q, e)));
+    ctx.beginPath();
+    kose.forEach((n, i) => { for (let t = 0; t < 1; t += 0.25) yaz(nokta(n, kose[(i + 1) % 5], t), !i && !t); });
+    ctx.closePath(); ctx.fill();
+  }
+  const golge = ctx.createRadialGradient(-0.18, 0.24, 0.1, 0, 0, 0.78);
+  golge.addColorStop(0, "rgb(255 255 255 / .3)"); golge.addColorStop(0.4, "rgb(255 255 255 / 0)"); golge.addColorStop(0.7, "rgb(6 10 16 / .12)"); golge.addColorStop(1, "rgb(6 10 16 / .7)");
+  ctx.fillStyle = golge; ctx.fillRect(-R, -R, 2 * R, 2 * R);
+}
+
+function sandik(ctx) {
+  const tahta = (x, y, w, h, dik, i) => {
+    const g = dik ? ctx.createLinearGradient(x, 0, x + w, 0) : ctx.createLinearGradient(0, y + h, 0, y), t = [0, 7, -6, 4, -3][i % 5];
+    const renk = (a) => `rgb(${a + 22 + t} ${a - 8 + t} ${a - 42 + t})`;
+    g.addColorStop(0, renk(176)); g.addColorStop(0.12, renk(150)); g.addColorStop(0.88, renk(126)); g.addColorStop(1, renk(70));
+    ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgb(40 24 10 / .22)"; ctx.lineWidth = 0.006;
+    for (let j = 1; j < 4; j++) {
+      const s = (j + 0.3 * Math.sin(i * 5 + j * 3)) / 4;
+      ctx.beginPath();
+      if (dik) { ctx.moveTo(x + w * s, y); ctx.bezierCurveTo(x + w * (s + 0.1), y + h * 0.3, x + w * (s - 0.1), y + h * 0.7, x + w * s, y + h); }
+      else { ctx.moveTo(x, y + h * s); ctx.bezierCurveTo(x + w * 0.3, y + h * (s + 0.12), x + w * 0.7, y + h * (s - 0.12), x + w, y + h * s); }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgb(20 12 6 / .8)"; ctx.lineWidth = 0.012; ctx.strokeRect(x, y, w, h);
+  };
+  for (let i = 0; i < 5; i++) tahta(-0.75, -0.75 + i * 0.3, 1.5, 0.3, false, i);
+  ctx.save(); ctx.rotate(Math.PI / 4); tahta(-0.95, -0.08, 1.9, 0.16, false, 2); ctx.restore();
+  tahta(-0.75, 0.57, 1.5, 0.18, false, 1); tahta(-0.75, -0.75, 1.5, 0.18, false, 3);
+  tahta(-0.75, -0.75, 0.18, 1.5, true, 0); tahta(0.57, -0.75, 0.18, 1.5, true, 4);
+  ctx.fillStyle = "#2a2118";
+  for (const x of [-0.66, 0.66]) for (const y of [-0.66, -0.55, 0.55, 0.66]) ctx.fill(new Path2D(daire(x, y, 0.016)));
+}
+
+function kanatSaci(ctx) {
+  // Hücum kenarı, kanatçık ve sac ekleri; ekler boyunca perçin.
+  ctx.fillStyle = "rgb(255 255 255 / .35)"; ctx.fillRect(-1.3, -0.5, 0.22, 1);
+  ctx.fillStyle = "rgb(20 28 38 / .3)"; ctx.fillRect(1.02, -0.5, 1, 1);
+  for (const x of [-1.08, -0.62, -0.1, 0.42, 1.02]) {
+    ctx.strokeStyle = "rgb(10 14 19 / .7)"; ctx.lineWidth = x > 1 ? 0.022 : 0.01;
+    ctx.beginPath(); ctx.moveTo(x, -0.5); ctx.lineTo(x, 0.5); ctx.stroke();
+    ctx.fillStyle = "rgb(20 26 33 / .6)";
+    for (let y = -0.2; y < 0.4; y += 0.045) ctx.fill(new Path2D(daire(x + 0.035, y, 0.007)));
+  }
+}
+
+function suDamlasi(ctx) {
+  const g = ctx.createLinearGradient(0, 0.75, 0, -0.75);
+  g.addColorStop(0, "#d9f0ff"); g.addColorStop(0.22, "#6fa9d6"); g.addColorStop(0.55, "#1f4f7c"); g.addColorStop(0.85, "#2f78b0"); g.addColorStop(1, "#a5d8f7");
+  ctx.fillStyle = g; ctx.fillRect(-2, -1, 5, 2);
+  // Işık sudan geçip karşı kenarda toplanır; üstte pencere yansıması.
+  const alt = ctx.createRadialGradient(0.1, -0.5, 0.02, 0.1, -0.5, 1.1);
+  alt.addColorStop(0, "rgb(190 235 255 / .6)"); alt.addColorStop(1, "rgb(190 235 255 / 0)");
+  ctx.fillStyle = alt; ctx.fillRect(-2, -1, 5, 2);
+  ctx.fillStyle = "rgb(255 255 255 / .8)";
+  ctx.beginPath(); ctx.ellipse(-0.85, 0.36, 0.34, 0.1, 0.42, 0, 7); ctx.fill();
+  ctx.fillStyle = "rgb(255 255 255 / .5)";
+  ctx.beginPath(); ctx.ellipse(-0.36, 0.53, 0.09, 0.045, 0.2, 0, 7); ctx.fill();
 }
 
 export const FIRCA = 0.16;
@@ -132,8 +226,9 @@ function ayrintiBoya(ctx, s) {
   const [x, , w, h] = s.renkKutu || s.kutu, govde = new Path2D(s.yol);
   ctx.save();
   ctx.clip(govde);
+  s.doku?.(ctx);
   // Gövdenin iki ucu ışıktan uzaklaşır.
-  if (!s.kure) {
+  if (!s.doku) {
     const kisa = s.kasa ? 0.05 : 0.17, uc = ctx.createLinearGradient(x, 0, x + w, 0);
     uc.addColorStop(0, "rgb(8 12 18 / .5)"); uc.addColorStop(kisa, "rgb(8 12 18 / 0)"); uc.addColorStop(1 - kisa, "rgb(8 12 18 / 0)"); uc.addColorStop(1, "rgb(8 12 18 / .5)");
     ctx.fillStyle = uc;
@@ -194,15 +289,26 @@ export function boya(ctx, sekil, isler, ayrinti) {
   if (sekil.yol) ctx.fill(new Path2D(sekil.yol));
   if (ayrinti && sekil.yol) ayrintiBoya(ctx, sekil);
   ctx.lineCap = "round";
-  ctx.fillStyle = ctx.strokeStyle = renk;
   for (const is of isler) {
     ctx.globalCompositeOperation = is.sil ? "destination-out" : "source-over";
-    ctx.lineWidth = is.sil ? FIRCA * 2 : FIRCA;
-    ctx.beginPath();
-    is.nokta.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
-    if (is.nokta.length === 1) ctx.lineTo(is.nokta[0][0] + 0.001, is.nokta[0][1]);
-    if (is.dolu) { ctx.closePath(); ctx.fill(); }
-    ctx.stroke();
+    const yol = new Path2D();
+    is.nokta.forEach(([x, y], i) => (i ? yol.lineTo(x, y) : yol.moveTo(x, y)));
+    if (is.nokta.length === 1) yol.lineTo(is.nokta[0][0] + 0.001, is.nokta[0][1]);
+    if (is.dolu) yol.closePath();
+    const cek = (kalin, renk) => { ctx.lineWidth = kalin; ctx.strokeStyle = renk; ctx.stroke(yol); };
+    const Y = is.nokta.map((n) => n[1]), ust = Math.max(...Y) + FIRCA / 2, alt = Math.min(...Y) - FIRCA / 2;
+    const govde = ayrinti && !is.sil && is.dolu ? gecis(ctx, ust, alt, [0, "#eef2f5"], [0.4, "#a9b2bc"], [0.75, "#68727d"], [1, "#363e47"]) : "#8a949f";
+    if (is.dolu) { ctx.fillStyle = govde; ctx.fill(yol); }
+    cek(is.sil ? FIRCA * 2 : FIRCA, govde);
+    if (!ayrinti || is.sil) continue;
+    // Çubuk gibi yuvarlak görünsün: ışık üstten vurur.
+    ctx.save();
+    if (is.dolu) { ctx.translate(0, FIRCA * 0.2); cek(FIRCA * 0.3, gecis(ctx, ust, alt, [0, "rgb(255 255 255 / .75)"], [0.6, "rgb(255 255 255 / .12)"], [1, "rgb(255 255 255 / 0)"])); }
+    else {
+      cek(FIRCA, "#5b6570");
+      for (const [y, w, r] of [[0.08, 0.74, "#8b95a0"], [0.15, 0.5, "#b9c1ca"], [0.21, 0.24, "#f2f5f8"]]) { ctx.save(); ctx.translate(0, FIRCA * y); cek(FIRCA * w, r); ctx.restore(); }
+    }
+    ctx.restore();
   }
   ctx.globalCompositeOperation = "source-over";
 }

@@ -127,7 +127,7 @@ vec3 renk(float x){
     dot(v, vec4(.10667330, 12.64194608, -60.58204836, 110.36276771)) + dot(w, vec2(-89.90310912, 27.34824973))), 0., 1.);
 }`;
 export const HIZ_UST = 2.1;     // ölçeğin üst ucu, rüzgâr hızının katı
-export const CP = [-3, 1.5];    // basınç katsayısı ölçeğinin iki ucu
+export const CP = [-3, 1.5];    // basınç katsayısı ölçeğinin iki ucu; alt uç şekle göre değişebilir
 
 const PARCA = 3;         // her duman parçasındaki doğru sayısı
 
@@ -217,7 +217,7 @@ void main(){
 }`;
 
 const ZEMIN = `${BAS}
-uniform sampler2D uD; uniform vec2 uIsik;
+uniform sampler2D uD; uniform vec2 uIsik; uniform float uEmis;
 uniform vec4 uBak; uniform vec2 uEkran; uniform int uKip; uniform float uYol, uKay, uMetre; out vec4 o;
 ${RENK}
 void main(){
@@ -251,7 +251,7 @@ void main(){
   }
   else if (uKip == 2) {
     float cp = h.y / 1.5 / (U*U);
-    float g = min(cp > 0. ? cp / ${CP[1].toFixed(1)} : cp / ${CP[0].toFixed(1)}, 1.);
+    float g = min(cp > 0. ? cp / ${CP[1].toFixed(1)} : cp / uEmis, 1.);
     z = mix(z, cp > 0. ? vec3(.86,.18,.1) : vec3(.1,.36,.86), min(g*2., 1.));
     z = mix(z, cp > 0. ? vec3(1.,.72,.3) : vec3(.42,.84,1.), max(g*2. - 1., 0.));
     // Eş basınç eğrileri.
@@ -412,8 +412,8 @@ export class Akis {
   }
 
   // bak: görünen alan (hücre): sol, alt, en, boy. metre: bir metredeki hücre sayısı.
-  // isik: arkadaki ışığın yeri (hücre).
-  ciz(ekranEn, ekranBoy, bak, kip, kalin, metre, isik) {
+  // isik: arkadaki ışığın yeri (hücre). emis: basınç ölçeğinin alt ucu.
+  ciz(ekranEn, ekranBoy, bak, kip, kalin, metre, isik, emis) {
     const gl = this.gl;
     if (this.sahne?.en !== ekranEn || this.sahne.boy !== ekranBoy) {
       if (this.sahne) { gl.deleteTexture(this.sahne.d); gl.deleteFramebuffer(this.sahne.t); }
@@ -431,6 +431,7 @@ export class Akis {
     gl.uniform1f(p.uKay, this.kay % (metre * 1.6));
     gl.uniform1f(p.uMetre, metre);
     gl.uniform2f(p.uIsik, ...isik);
+    gl.uniform1f(p.uEmis, emis);
     this.#bagla(p.uD, 4, this.pus[0].d);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 

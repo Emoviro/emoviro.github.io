@@ -326,7 +326,7 @@ function olcekYaz() {
   const [renk, yazi] = [
     [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} ${cev("km/sa")}`, sayi((hiz * HIZ_UST) / 2), "0"]],
     [GOKKUSAGI, [`${sayi(hiz * HIZ_UST)} ${cev("km/sa")}`, sayi((hiz * HIZ_UST) / 2), "0"]],
-    ["#6bd6ff,#1a5cdb,#06070a,#db2e1a,#ffb84d", [`+${sayi(CP[1] * pa)} Pa`, "0", sayi(CP[0] * pa)]],
+    ["#6bd6ff,#1a5cdb,#06070a,#db2e1a,#ffb84d", [`+${sayi(CP[1] * pa)} Pa`, "0", sayi((sekil().emis || CP[0]) * pa)]],
     ["#338fff,#06070a,#ff4d33", [cev("Sola dönen"), "", cev("Sağa dönen")]],
   ][kip];
   $("#olcek i").style.background = `linear-gradient(0deg, ${renk})`;
@@ -340,6 +340,8 @@ function sekilSec(yeni) {
   aci = sekil().aci || 0;
   $("#aci").value = aci; $("#aci").disabled = !!sekil().yer;
   [...$("#sekiller").children].forEach((b) => b.setAttribute("aria-pressed", b.dataset.ad === ad));
+  const kap = $("#sekiller"), secili = kap.querySelector("[aria-pressed=true]");
+  kap.scrollLeft = secili.offsetLeft - kap.offsetLeft - (kap.clientWidth - secili.offsetWidth) / 2;
   if (ad === "bos") { silgi = false; sec($("#kalem"), 0); }
   ipucu(ad === "bos" ? cev("Bir şekil çiz") : "");
   ayarYaz(); yumusak = null; gecmis = [];
@@ -455,7 +457,7 @@ function don(t) {
     sure += dt;
     if (++kare === 45) { ayarla(sure / kare); sure = kare = 0; }
   }
-  akis.ciz(hava.width, hava.height, [GIZLI * hm, alt * hm, (en / pxm) * hm, (boy / pxm) * hm], kip, 1.3 * dpr, hm, [(ox + GIZLI) * hm, (oy + alt + (sekil().yer ? 1.1 : 0)) * hm]);
+  akis.ciz(hava.width, hava.height, [GIZLI * hm, alt * hm, (en / pxm) * hm, (boy / pxm) * hm], kip, 1.3 * dpr, hm, [(ox + GIZLI) * hm, (oy + alt + (sekil().yer ? 1.1 : 0)) * hm], sekil().emis || CP[0]);
   for (const j of $("#jant").children) j.firstElementChild.setAttribute("transform", `rotate(${(((-akis.kay / hm / j.dataset.r) * 180) / Math.PI) % 360})`);
   yaz(t);
 }
