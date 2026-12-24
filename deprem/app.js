@@ -1444,6 +1444,9 @@ let hafta = false;
     araAl().then((l) => { ara = l.map(([id, t, lat, lon, mag, der]) => kur({ id, t, lat, lon, mag, der })).filter((d) => d.bolge !== YURT_DISI); yenile(); }, console.warn)
 ]);
 await adresOku();
+// Kabartma en son iner; veri tasarrufu açıksa hiç inmez.
+harita.kabartma = !navigator.connection?.saveData;
+harita.ciz();
 emscAkis((o, islem) => {
     if (islem === "delete") kayitlar.delete(o.id);
     else kayitlar.set(o.id, { ...o, akis: Date.now() });

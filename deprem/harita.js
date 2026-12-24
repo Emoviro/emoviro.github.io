@@ -1,6 +1,7 @@
 // Türkiye ve çevresi: karo sunucusu kullanmayan, tuvale çizilen harita.
 import { ROMA } from "./sarsinti.js";
 import { uyduCiz } from "./uydu.js";
+import { kabartmaCiz } from "./kabartma.js";
 
 const RAD = Math.PI / 180;
 const px = (lon) => lon;
@@ -392,6 +393,7 @@ export class Harita {
         c.setTransform(1, 0, 0, 1, 0, 0);
         const goruntu = uyduCiz(c, this.x - this.w / 2 / k, this.y - this.h / 2 / k, this.tuval.width, this.tuval.height, s, () => this.ciz());
         if (goruntu) {
+            if (this.kabartma) kabartmaCiz(c, this.x - this.w / 2 / k, this.y - this.h / 2 / k, this.tuval.width, this.tuval.height, s, () => this.ciz());
             c.fillStyle = renk.perde;
             c.fillRect(0, 0, this.tuval.width, this.tuval.height);
         }

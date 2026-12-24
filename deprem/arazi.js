@@ -16,7 +16,7 @@ export function karoCoz(b) {
 }
 
 const karolar = new Map();
-function karo(ad) {
+export function karo(ad) {
     if (!karolar.has(ad)) {
         karolar.set(ad, (async () => {
             const y = await fetch(`arazi/${ad}.gz`);
