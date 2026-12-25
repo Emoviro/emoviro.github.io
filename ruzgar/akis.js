@@ -146,6 +146,9 @@ void main(){
   // Parça, komşularından da geçen bir eğridir: gerilen çizgi girdapta köşe yapmaz, ek yerinde çatlamaz.
   vec4 o = texelFetch(uP, ivec2((uBas - max(yas - 1, 0) + uBoy) % uBoy, sat), 0);
   vec4 c = texelFetch(uP, ivec2((uBas - min(yas + 2, n) + uBoy*2) % uBoy, sat), 0);
+  // Komşusu kopmuş uç sönerek biter; iki yanı da kopuk parça hiç çizilmez, yoksa saman çöpü gibi durur.
+  float bagO = yas == 0 ? 1. : o.z * smoothstep(20., 8., distance(o.xy, a.xy));
+  float bagC = yas + 2 > n ? 1. : c.z * smoothstep(20., 8., distance(c.xy, b.xy));
   if (yas == 0 || o.z < .5 || distance(o.xy, a.xy) > 24.) o = 2.*a - b;
   if (yas + 2 > n || c.z < .5 || distance(c.xy, b.xy) > 24.) c = 2.*b - a;
   vec2 olc = uEkran / uBak.zw, d1 = (b.xy - o.xy)*.5, d2 = (c.xy - a.xy)*.5;
@@ -154,6 +157,7 @@ void main(){
   float s = float(gl_VertexID & 1)*2. - 1., t = float(gl_VertexID >> 1) / ${PARCA}., t2 = t*t, t3 = t2*t;
   vec2 yer = (2.*t3 - 3.*t2 + 1.)*a.xy + (t3 - 2.*t2 + t)*d1 + (3.*t2 - 2.*t3)*b.xy + (t3 - t2)*d2;
   vec2 d = (6.*t2 - 6.*t)*(a.xy - b.xy) + (3.*t2 - 4.*t + 1.)*d1 + (3.*t2 - 2.*t)*d2;
+  vAlfa *= mix(bagO, bagC, t);
   d = normalize(d * olc + 1e-5);
   float g = uKalin*0.5 + 0.75;
   vec2 r = (yer - uBak.xy) * olc + vec2(-d.y, d.x)*s*g;
