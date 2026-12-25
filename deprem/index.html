@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Deprem haritası</title>
+<meta name="description" content="Türkiye'deki depremler il il, son dakikadan geçmiş yıllara. AFAD, Kandilli ve EMSC kayıtları tek haritada.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) {}
+  if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
+<link rel="canonical" href="https://emircanbaz.dev/deprem/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Deprem haritası">
+<meta property="og:description" content="Türkiye'deki depremler il il, son dakikadan 1904'e.">
+<meta property="og:url" content="https://emircanbaz.dev/deprem/">
+<meta property="og:image" content="https://emircanbaz.dev/deprem/kapak.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317262c'/%3E%3Cpath d='M4 16h6l3-9 5 18 3-9h7' fill='none' stroke='%23ffe36b' stroke-width='2.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="yazi/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="yazi/archivo-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header>
+  <h1>Deprem haritası</h1>
+  <div class="secenek" id="donem" role="group" aria-label="Dönem">
+    <button type="button" data-d="24s">24 saat</button>
+    <button type="button" data-d="7g">7 gün</button>
+    <button type="button" data-d="30g">30 gün</button>
+    <button type="button" data-d="tum">Tüm yıllar</button>
+  </div>
+  <button id="filtreAc" type="button" aria-expanded="false" aria-controls="filtreler"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 6h7M15 6h3M2 14h3M11 14h7"/><circle cx="12" cy="6" r="2.5"/><circle cx="8" cy="14" r="2.5"/></svg>Filtreler</button>
+  <div id="etkinler" role="group" aria-label="Açık filtreler" hidden></div>
+  <form id="filtreler" aria-label="Filtreler">
+    <div class="sayfaUst"><h2>Filtreler</h2><button id="filtreKapat" type="button" aria-label="Filtreleri kapat">×</button></div>
+    <div class="ic genis" role="group" aria-labelledby="fYil">
+      <h3 id="fYil">Yıl</h3>
+      <div class="kay" id="kayYil">
+        <output></output>
+        <div class="ray"><input type="range" min="0" aria-label="İlk yıl"><input type="range" min="0" aria-label="Son yıl"></div>
+      </div>
+      <div class="cift">
+        <label>Başlangıç <input id="tarihBas" type="date"></label>
+        <label>Bitiş <input id="tarihSon" type="date"></label>
+      </div>
+    </div>
+    <div class="ic" role="group" aria-labelledby="fMag">
+      <h3 id="fMag">Büyüklük</h3>
+      <div class="kay" id="kayMag">
+        <output></output>
+        <div class="ray"><input type="range" min="0" aria-label="En az büyüklük"><input type="range" min="0" aria-label="En çok büyüklük"></div>
+      </div>
+    </div>
+    <div class="ic" role="group" aria-labelledby="fDer">
+      <h3 id="fDer">Derinlik</h3>
+      <div class="kay" id="kayDer">
+        <output></output>
+        <div class="ray"><input type="range" min="0" aria-label="En az derinlik"><input type="range" min="0" aria-label="En çok derinlik"></div>
+      </div>
+    </div>
+    <div class="ic" role="group" aria-labelledby="fArtci">
+      <h3 id="fArtci">Olası artçılar</h3>
+      <div class="secenek" data-f="artci">
+        <button type="button" data-v="">Göster</button>
+        <button type="button" data-v="gizle">Gizle</button>
+      </div>
+      <label class="kutu"><input id="artcili" type="checkbox"> Yalnızca artçısı olan depremler</label>
+    </div>
+    <div class="ic" role="group" aria-labelledby="fYer">
+      <h3 id="fYer">Yer</h3>
+      <div class="secenek" data-f="yer">
+        <button type="button" data-v="">Tümü</button>
+        <button type="button" data-v="kara">Karada</button>
+        <button type="button" data-v="deniz">Denizde</button>
+      </div>
+    </div>
+    <div class="ic genis fay" role="group" aria-labelledby="fFay">
+      <h3 id="fFay">Fay hatları</h3>
+      <div class="secenek" data-f="fay">
+        <button type="button" data-v="">Kapalı</button>
+        <button type="button" data-v="buyuk">Büyük faylar</button>
+        <button type="button" data-v="tumu">Tümü</button>
+      </div>
+      <div class="secenek" data-f="fayTur" role="group" aria-label="Fay türü">
+        <button type="button" data-v="">Her tür</button>
+        <button type="button" data-v="yanal">Yanal</button>
+        <button type="button" data-v="normal">Normal</button>
+        <button type="button" data-v="ters">Ters</button>
+      </div>
+    </div>
+    <div class="bitir">
+      <button id="temizle" type="button">Temizle</button>
+      <button id="uygula" type="button"></button>
+    </div>
+  </form>
+  <button id="tema" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 2.5a7.5 7.5 0 0 1 0 15z" fill="currentColor"/></svg></button>
+</header>
+<main>
+  <section class="harita" aria-label="Harita">
+    <canvas id="tuval" role="img" aria-label="Türkiye'deki depremlerin haritası. Aynı depremler ve iller listede de var."></canvas>
+    <canvas id="derinAlt" aria-hidden="true" hidden></canvas>
+    <canvas id="derin" tabindex="0" role="img" aria-label="Depremin yer altındaki konumu, üç boyutlu. Ok tuşlarıyla döner." hidden></canvas>
+    <div class="solUst">
+      <div class="yonerge" id="yonerge" hidden>
+        <p id="yonergeYazi" role="status"></p>
+        <button id="yonergeKisa" type="button"></button>
+        <button id="yonergeKapat" type="button">Vazgeç</button>
+      </div>
+    </div>
+    <div class="yakin">
+      <button id="arti" type="button" aria-label="Yakınlaştır">+</button>
+      <button id="eksi" type="button" aria-label="Uzaklaştır">−</button>
+      <button id="konumum" type="button" aria-label="Bana en yakın depremler" title="Bana en yakın depremler" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5.5"/><path d="M10 1v3.5M10 15.5V19M1 10h3.5M15.5 10H19"/></svg></button>
+      <button id="tum" type="button" aria-label="Görünümü ortala" title="Görünümü ortala"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
+    </div>
+    <div id="derinNot" hidden><button id="derinKapat" type="button">Haritaya dön</button><p></p></div>
+    <p id="bildirim" role="status" hidden></p>
+    <div id="ipucu" aria-hidden="true" hidden></div>
+    <div id="kart" class="kart" hidden></div>
+    <div id="anlati" class="kart" role="group" aria-label="Adım adım anlatım" hidden>
+      <h2 id="anlatiAd"></h2>
+      <div aria-live="polite"><h3 id="adimAd"></h3><p id="adimYazi"></p></div>
+      <div class="adimlar"><button id="adimGeri" type="button">Önceki</button><button id="adimIleri" type="button">Sonraki</button><span id="adimNo"></span></div>
+      <button class="kapat" id="anlatiKapat" type="button" aria-label="Anlatımı kapat">×</button>
+    </div>
+  </section>
+  <section class="zaman" aria-label="Zaman çubuğu">
+    <button id="oynat" type="button" aria-label="Oynat" title="Oynat"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path/></svg></button>
+    <div class="sure" role="group" aria-label="Depremden sonraki süre" id="sure" hidden>
+      <button type="button" data-s="1">1 saat</button>
+      <button type="button" data-s="24">24 saat</button>
+      <button type="button" data-s="168">7 gün</button>
+      <button type="button" data-s="0">Tümü</button>
+    </div>
+    <div class="serit">
+      <canvas id="serit" aria-hidden="true"></canvas>
+      <input id="an" type="range" aria-label="Zaman">
+    </div>
+    <div class="anlik"><output id="anYazi" for="an"></output><button id="sonaDon" type="button" hidden>Sona dön</button></div>
+  </section>
+  <section class="liste" aria-labelledby="baslik">
+    <div class="ust">
+      <button id="geri" type="button" hidden>Türkiye</button>
+      <div class="ad">
+        <h2 id="baslik">Türkiye</h2>
+        <p><span id="sayi" role="status">Yükleniyor</span><button id="kalabalik" type="button" hidden></button></p>
+      </div>
+      <div class="sirala">
+        <div class="sekme" id="sekme" role="group" aria-label="Liste">
+          <button type="button" data-s="deprem" aria-pressed="true">Depremler</button>
+          <button type="button" data-s="il" aria-pressed="false">İller</button>
+          <button type="button" data-s="gecmis" aria-pressed="false">Geçmiş</button>
+        </div>
+        <select id="sira" aria-label="Sıralama">
+          <option value="yeni">En yeni</option>
+          <option value="eski">En eski</option>
+          <option value="buyuk">En büyük</option>
+          <option value="yakin">En yakın</option>
+        </select>
+        <input id="ilAra" type="search" placeholder="İl ara" aria-label="İl ara" autocomplete="off" hidden>
+      </div>
+    </div>
+    <ol id="liste"></ol>
+  </section>
+</main>
+<footer>
+  <p>Resmî uyarı kaynağı değildir, resmî bilgi: <a href="https://deprem.afad.gov.tr">AFAD</a></p>
+  <button id="bilgiAc" type="button">Kaynaklar ve yöntem</button>
+  <p id="durum" role="status">Yükleniyor</p>
+</footer>
+<dialog id="bilgi" aria-labelledby="bilgiAd">
+  <h2 id="bilgiAd">Kaynaklar ve yöntem</h2>
+  <p>Bu kişisel bir projedir, hiçbir kurumla bağı yoktur ve resmî uyarı kaynağı değildir. Resmî bilgi için <a href="https://deprem.afad.gov.tr">AFAD</a>'a bakın. İlk ölçümler sonradan değişebilir.</p>
+  <h3>Renkler</h3>
+  <p>Son 1 saat kırmızı, 1-6 saat turuncu, 6-24 saat sarı, daha eskisi gri. Geçmiş dönemlerde depremler mordur ve büyüklük arttıkça belirginleşir.</p>
+  <h3>Yöntem</h3>
+  <p>Saatler Türkiye saatidir. Aynı depremin farklı kurumlardaki kayıtları birleştirilir, her kurumun ölçümü depremin kartında ayrı durur. Olası artçılar uzaklık ve süreye göre seçilir (Gardner-Knopoff, 1974), kesin değildir. Kıyıya 50 km'den yakın deniz depremleri en yakın ilde sayılır. Eski yıllarda küçük depremler eksiktir. Üç boyutlu görünümde aynı hizada dizilen depremlerin derinliği çoğunlukla ölçülmemiştir: kataloglara 5, 7 ya da 10 km gibi varsayılan bir değer yazılır.</p>
+  <h3>Kaynaklar</h3>
+  <ul>
+    <li><a href="https://deprem.afad.gov.tr">T.C. İçişleri Bakanlığı Afet ve Acil Durum Yönetimi Başkanlığı Deprem Dairesi Başkanlığı</a></li>
+    <li><a href="http://www.koeri.boun.edu.tr/scripts/lst0.asp">Boğaziçi Üniversitesi Kandilli Rasathanesi ve Deprem Araştırma Enstitüsü Bölgesel Deprem-Tsunami İzleme ve Değerlendirme Merkezi</a>. Ticari amaçla kullanılamaz.</li>
+    <li><a href="https://www.seismicportal.eu">EMSC-CSEM SeismicPortal</a>, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>. Türkiye için süzüldü, diğer kaynaklarla birleştirildi.</li>
+    <li><a href="https://earthquake.usgs.gov/earthquakes/search/">U.S. Geological Survey</a>, geçmiş yıllar.</li>
+    <li>Fay hatları: <a href="https://github.com/GEMScienceTools/gem-global-active-faults">GEM Global Active Faults</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>. Sadeleştirildi, fay adları elle eklendi ve MTA haritasıyla doğrulanmadı. <a href="fay.json">Bu sürüm</a> de aynı lisansla kullanılabilir.</li>
+    <li>Uydu görüntüsü: © <a href="https://esa-worldcover.org">ESA WorldCover</a> projesi 2021, <a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>. ESA WorldCover konsorsiyumunun işlediği, değiştirilmiş Copernicus Sentinel (2021) verisini içerir. Küçültüldü, renkleri ayarlandı; açık deniz, derinlik verisiyle renklendirildi.</li>
+    <li>Sınırlar: <a href="https://www.naturalearthdata.com">Natural Earth</a>. Yaklaşıktır.</li>
+    <li>Üç boyutlu görünümde yer şekilleri: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a> (Mapzen). SRTM ve GMTED2010 arazi verisi U.S. Geological Survey, ETOPO1 deniz tabanı U.S. National Oceanic and Atmospheric Administration, Avrupa arazisi Copernicus verisi ve Avrupa Birliği finansmanıyla üretilen EU-DEM. Seyreltildi, yükseklikler 10 metreye yuvarlandı.</li>
+    <li>Yüzeydeki kayaçlar: <a href="https://doi.org/10.25928/igme-5000">IGME5000</a>, © BGR, Hannover, 2005 (<a href="https://sg.geodatenzentrum.de/web_public/gdz/lizenz/geonutzv.pdf">GeoNutzV</a>). 1:5.000.000 ölçekli haritadan 1 kilometrelik gözlere çevrildi, kayaç adları Türkçeleştirildi ve gruplandı.</li>
+    <li>Yer kabuğu katmanları: <a href="https://igppweb.ucsd.edu/~gabi/crust1.html">CRUST1.0</a> (Laske, Masters, Ma ve Pasyanos, 2013). Bir derecelik (yaklaşık 100 km) gözlerdeki kalınlıkların arası doğrusal dolduruldu. Yerel ayrıntı göstermez; kayaçların renk ve dokusu temsilîdir. Yüzey biriminin ne kadar derine indiği bilinmediği için birim ince bir şerit olarak çizilir.</li>
+    <li>Sarsıntı şiddeti: <a href="https://earthquake.usgs.gov/data/shakemap/">USGS ShakeMap</a>. 5,5 ve üzeri depremler için hesaplanmış tahmindir, eski depremlerde belirsizlik yüksektir. Yerel zemin bir mahallede şiddeti artırabilir ya da azaltabilir.</li>
+    <li>Yazı tipi: Archivo, <a href="yazi/OFL.txt">SIL Open Font License</a>.</li>
+  </ul>
+  <h3>Gizlilik</h3>
+  <p>Çerez ve ziyaretçi takibi yoktur. Konumunuz yalnızca siz isterseniz alınır ve tarayıcınızdan çıkmaz; adres çubuğuna da yazılmaz. Tema seçiminiz tarayıcınızda saklanır. Canlı veri için tarayıcınız EMSC'ye doğrudan bağlanır, site Cloudflare üzerinden sunulur; ikisi de IP adresinizi görür.</p>
+  <form method="dialog"><button>Kapat</button></form>
+</dialog>
+<p id="duyuru" class="gizli" aria-live="polite"></p>
+</body>
+</html>
