@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Rüzgâr tüneli</title>
+<meta name="description" content="Araba, kanat ya da çizilen bir şekil etrafında canlı hava akışı, sürtünme ve kaldırma ölçümü.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<link rel="canonical" href="https://emircanbaz.dev/ruzgar/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307090d'/%3E%3Cpath d='M3 11c7 0 7-5 13-5s7 5 13 5M3 21c7 0 7 5 13 5s7-5 13-5' fill='none' stroke='%2329c8de' stroke-width='2.4' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23fe922a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main id="tunel">
+  <canvas id="hava"></canvas>
+  <canvas id="cisim" role="img" aria-label="Tüneldeki şekil. Üstüne parmakla ya da fareyle çizilebilir."></canvas>
+  <svg id="oklar" aria-hidden="true">
+    <defs>
+      <linearGradient id="okSRenk" gradientUnits="userSpaceOnUse" x1="0" x2="100"><stop stop-color="#ff4fb8" stop-opacity=".1"/><stop offset=".55" stop-color="#ff4fb8"/><stop offset="1" stop-color="#ff8fd2"/></linearGradient>
+      <linearGradient id="okKRenk" gradientUnits="userSpaceOnUse" x1="0" x2="100"><stop stop-color="#ffe14a" stop-opacity=".1"/><stop offset=".55" stop-color="#ffe14a"/><stop offset="1" stop-color="#fff3a8"/></linearGradient>
+    </defs>
+    <g id="jant"></g><path id="iten"/><path id="emen"/>
+    <g id="okS"><path/></g>
+    <g id="okK"><path/></g>
+  </svg>
+  <h1>Rüzgâr tüneli</h1>
+  <div class="dizi" id="kip" role="group" aria-label="Görünüm">
+    <button type="button" aria-pressed="true">Akış</button>
+    <button type="button" aria-pressed="false">Hız</button>
+    <button type="button" aria-pressed="false">Basınç</button>
+    <button type="button" aria-pressed="false">Girdap</button>
+  </div>
+  <div id="olcek"><div></div><i></i></div>
+  <p id="ipucu"></p>
+  <div id="arac">
+    <div class="dizi" id="kalem" role="group" aria-label="Çizim aracı">
+      <button type="button" aria-pressed="true">Çiz</button>
+      <button type="button" aria-pressed="false">Sil</button>
+    </div>
+    <button type="button" id="geri" disabled>Geri al</button>
+    <canvas id="grafik" aria-hidden="true"></canvas>
+    <button type="button" id="paylas">Paylaş</button>
+    <button type="button" id="dur">Durdur</button>
+  </div>
+  <p id="hata" role="alert" hidden></p>
+</main>
+
+<section id="masa" aria-label="Ölçüm ve ayarlar">
+  <div id="olcum">
+    <p class="buyuk"><span class="sur"><svg class="im" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M9 3L14 8L9 13"/></svg>Sürtünme</span> <b id="surtunme">0 N</b></p>
+    <p><span class="kal"><svg class="im" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14V2M3 7L8 2L13 7"/></svg>Kaldırma</span> <b id="kaldirma">0 N</b></p>
+    <p id="durum" role="status"></p>
+  </div>
+  <div id="sekiller" role="group" aria-label="Şekil"></div>
+  <div id="ayar">
+    <label for="hiz">Rüzgâr <output id="hizO"></output></label>
+    <input id="hiz" type="range" min="40" max="160" step="5" value="120">
+    <label for="aci">Eğim <output id="aciO"></output></label>
+    <input id="aci" type="range" min="-20" max="40" step="1" value="0">
+  </div>
+  <details>
+    <summary>Hesap</summary>
+    <p>2B kesit, Lattice Boltzmann yöntemi. Kuvvetler 1 metre genişlik içindir. Hava gerçeğinden ağdalı alınır: değerler şekilleri karşılaştırır, gerçek aracın değeri değildir.</p>
+  </details>
+</section>
+</body>
+</html>
