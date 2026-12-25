@@ -16,8 +16,8 @@ const ONCE = ["İstanbul", "Ankara", "İzmir", "Antalya", "Adana", "Diyarbakır"
 const SAAT = 3600e3;
 // 0: son 1 saat, 1: 1-6 saat, 2: 6-24 saat, 3: daha eski
 export const yasi = (t, an) => (an - t < SAAT ? 0 : an - t < 6 * SAAT ? 1 : an - t < 24 * SAAT ? 2 : 3);
-// Geçmişe bakarken renk büyüklüğü gösterir. 0: 3'ten küçük, 1: 3-4, 2: 4-5, 3: 5 ve üzeri
-export const sinifi = (mag) => (mag < 3 ? 0 : mag < 4 ? 1 : mag < 5 ? 2 : 3);
+// Geçmişe bakarken renk büyüklüğü gösterir. 0: 4'ten küçük, 1: 4-5, 2: 5-6, 3: 6 ve üzeri
+export const sinifi = (mag) => (mag < 4 ? 0 : mag < 5 ? 1 : mag < 6 ? 2 : 3);
 export const konum = (d) => { d.x = px(d.lon); d.y = py(d.lat); return d; };
 
 // 5'ten sonra daha yavaş büyür, yoksa 7'lik bir deprem bütün ili kapatır.
@@ -558,11 +558,17 @@ export class Harita {
         return [(d.x - this.x) * this.k + this.w / 2, (d.y - this.y) * this.k + this.h / 2];
     }
 
+    // Binlerce geçmiş deprem birlikteyken küçükler daha küçük, büyükler daha büyük çizilir.
+    boyu(mag) {
+        return yaricap(mag) * this.kat * (this.ayrik ? Math.max(0.62, Math.min(1.5, 0.62 + (mag - 5) * 0.4)) : 1);
+    }
+
     depremler() {
         const { c, renk, an } = this;
         const n = this.noktalar.length;
-        const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w < 560 ? 0.8 : 1) * (n > 20000 || this.noktalar[2000]?.mag >= 4 ? 0.35 : n > 4000 ? 0.55 : n > 500 ? 0.75 : 1);
+        const buyut = Math.min(1.5, (this.k / this.enAz) ** 0.2) * (this.w >= 560 ? 1 : this.renkli || n <= 1500 ? 0.8 : 0.6) * (n > 20000 || this.noktalar[2000]?.mag >= 4 ? 0.35 : n > 4000 ? 0.55 : n > 500 ? 0.75 : 1);
         this.kat = buyut;
+        this.ayrik = !this.renkli && n > 1500;
         let secili = null;
         const simdi = performance.now();
         // Yaş renginde eskiler, büyüklük renginde küçükler altta kalır. Ana deprem hepsinin altındadır.
@@ -579,7 +585,7 @@ export class Harita {
         for (const d of this.noktalar) {
             if (d.t > an || (this.sarsinti && d !== this.sarsinti.deprem)) continue;
             const [a, b] = this.yeri(d);
-            const r = this.sarsinti ? 6 : yaricap(d.mag) * buyut;
+            const r = this.sarsinti ? 6 : this.boyu(d.mag);
             if (a < -r || b < -r || a > this.w + r || b > this.h + r) continue;
             const kat = this.renkli ? 3 - yasi(d.t, an) : sinifi(d.mag);
             // Kalabalıkta aynı renkten, aynı 2 piksellik göze düşenlerin ilki, yani en büyüğü çizilir.
@@ -613,14 +619,15 @@ export class Harita {
                 }
                 c.beginPath();
                 c.arc(a, b, r, 0, 7);
-                c.globalAlpha = anaMi ? 0.22 : Math.max(0.4, Math.min(0.92, 1.15 - r * (sik ? 0.13 : 0.055)));
+                c.globalAlpha = anaMi ? 0.22 : sik && kat < 2 ? 0.5 : Math.max(0.4, Math.min(0.92, 1.15 - r * (sik ? 0.13 : 0.055)));
                 c.fillStyle = ton;
                 c.fill();
-                c.globalAlpha = 1;
+                c.globalAlpha = sik && kat < 2 ? 0.45 : 1;
                 c.lineWidth = 1.2;
                 // Açık temanın koyu mor daireleri birbirine karışmasın diye açık kenarlıdır; koyu temada kenar yoktur.
                 c.strokeStyle = (!this.renkli && kat > 1 && renk.kenar) || ton;
                 c.stroke();
+                c.globalAlpha = 1;
                 // Büyük dairelerin ortasındaki nokta merkez üssüdür.
                 if (r > 9) {
                     c.beginPath();
@@ -637,7 +644,7 @@ export class Harita {
             const sure = buyuk ? 3400 : 2200;
             if (simdi - t0 >= sure) { this.halkalar.delete(d); continue; }
             const [a, b] = this.yeri(d);
-            const r = yaricap(d.mag) * buyut;
+            const r = this.boyu(d.mag);
             const uzak = buyuk ? (70 + (d.mag - 5.5) * 80) * (this.w < 560 ? 0.6 : 1) : 34;
             c.strokeStyle = this.renkli ? renk.yeni : renk.ink;
             for (let i = 0; i < (buyuk ? 3 : 1); i++) {
@@ -684,7 +691,7 @@ export class Harita {
             if (d.t > this.an) continue;
             const [a, b] = this.yeri(d);
             const m = Math.hypot(a - ex, b - ey);
-            if (m <= yaricap(d.mag) * this.kat + pay && m < enD) { en = d; enD = m; }
+            if (m <= this.boyu(d.mag) + pay && m < enD) { en = d; enD = m; }
         }
         return en;
     }
