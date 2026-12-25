@@ -507,6 +507,20 @@ function binekle(t) {
     if (!binek || !seciliYor?.konum(t, bKonum)) return;
     binek.p = [0, 1, 2].map((i) => bKonum[i] / YARICAP);
     binek.v = [3, 4, 5].map((i) => bKonum[i] / YARICAP);
+    if (Math.abs(t - binek.yolT) < 500 * hiz) return;
+    // Yerde, uydunun birazdan üstünden geçeceği yol. Bu sırada Dünya da döndüğü için her nokta o kadar geri alınır.
+    // Alçaktakilerde her çizgi ve her boşluk yarım dakikadır; çizgiler yere göre sabit durur, uydu üstlerinden geçer.
+    const tur = 2 * Math.PI / seciliYor.n * 60e3, sure = tur * 0.4, adim = tur < 128 * 60e3 ? 30e3 : tur / 200, bas = Math.floor(t / adim), N = Math.ceil(sure / adim);
+    const g = yildizZamani(t), y = new Float32Array((N + 1) * 4), k = new Float64Array(6);
+    for (let i = 0; i <= N; i++) {
+        const z = (bas + N - i) * adim;
+        if (!seciliYor.konum(z, k)) return;
+        const r = Math.hypot(k[0], k[1], k[2]) / 1.001, d = g - yildizZamani(z), c = Math.cos(d), s = Math.sin(d);
+        y.set([(k[0] * c - k[1] * s) / r, (k[0] * s + k[1] * c) / r, k[2] / r, Math.min(0, (t - z) / sure * 0.8)], i * 4);
+    }
+    binek.yol = y;
+    binek.kesik = 1 + (bas + N) % 2;
+    binek.yolT = t;
 }
 // Dünya'nın tamamı görünürken kuzey yukarıda dursun
 function kuzey({ p, v }) {
@@ -518,7 +532,7 @@ function bin() {
     // Alçaktan bakınca ufuk ekranın üst kısmında durur, uzaktan bakınca Dünya'nın tamamı kadraja girer.
     const r = Math.hypot(bKonum[0], bKonum[1], bKonum[2]) / YARICAP, yari = Math.asin(1 / r), dip = Math.PI / 2 - yari;
     const tam = yari < 0.4, aci = Math.max(0.35, Math.min(1, yari * 3));
-    binek = { yon: 0, egim: tam ? -Math.PI / 2 : -dip - aci / 4, aci, enAlt: -Math.PI / 2, enUst: -dip + aci * 0.3 };
+    binek = { yolT: -Infinity, yon: 0, egim: tam ? -Math.PI / 2 : -dip - aci / 4, aci, enAlt: -Math.PI / 2, enUst: -dip + aci * 0.3 };
     binekle(simdi());
     if (tam) binek.yon = kuzey(binek);
     sahne.binek = binek;

@@ -48,9 +48,9 @@ gl_PointSize=boy*1.5*clamp(3.2/distance(goz,q),.6,2.1)*mix(.82,1.,isik)*(.75+.5*
 };
 // Yörünge: her parça ekranda sabit kalınlıkta bir şerit. Uydunun hemen ardı parlak, geriye doğru söner.
 const cizgi = {
-    v: `layout(location=0)in vec4 a;layout(location=1)in vec4 b;uniform mat4 u;uniform vec2 ekran;uniform float kalin,simdi;out float yan,iz;
+    v: `layout(location=0)in vec4 a;layout(location=1)in vec4 b;uniform mat4 u;uniform vec2 ekran;uniform float kalin,simdi;uniform int kesik;out float yan,iz;
 void main(){vec4 p=u*vec4(a.xyz,1.),q=u*vec4(b.xyz,1.);float s=float(gl_VertexID/2);yan=float(gl_VertexID%2)*2.-1.;
-if(p.w<.01||q.w<.01||b.w<a.w){gl_Position=vec4(2.,2.,2.,1.);return;}
+if(p.w<.01||q.w<.01||b.w<a.w||kesik>0&&(gl_InstanceID+kesik)%2==0){gl_Position=vec4(2.,2.,2.,1.);return;}
 vec2 y=normalize((q.xy/q.w-p.xy/p.w)*ekran+1e-6);vec4 o=mix(p,q,s);o.xy+=vec2(-y.y,y.x)*yan*(kalin+1.)/ekran*o.w;gl_Position=o;
 float x=mix(a.w,b.w,.5);iz=fract(simdi-x);yan*=kalin+1.;}`,
     f: `in float yan,iz;uniform float kalin,taban;uniform vec4 renk;out vec4 c;
@@ -360,9 +360,19 @@ export class Sahne {
         }
         this.karoCiz();
         gl.disable(gl.CULL_FACE);
-        if (this.binek) { this.cizilen = []; return; }
-        gl.depthMask(false);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        if (this.binek) {
+            this.cizilen = [];
+            const { yol } = this.binek;
+            if (!yol) return;
+            gl.depthMask(false);
+            gl.bindBuffer(gl.ARRAY_BUFFER, this.bIz);
+            gl.bufferData(gl.ARRAY_BUFFER, yol, gl.DYNAMIC_DRAW);
+            this.seritCiz(this.vIz, yol.length / 4 - 1, [...secili.renk.slice(0, 3), 0.75], 1.5, 0.12, 0, this.binek.kesik);
+            gl.depthMask(true);
+            return;
+        }
+        gl.depthMask(false);
 
         this.izle(t, secili.k);
         if (this.cizgiN) {
@@ -385,7 +395,8 @@ export class Sahne {
         if (this.c && this.anahtar) this.modelle(t, g, secili.k);
     }
 
-    seritCiz(dizi, n, renk, kalin, taban, simdi) {
+    // kesik: 0 düz çizgi, 1 ya da 2 kesik çizgi (çizilen ilk parça)
+    seritCiz(dizi, n, renk, kalin, taban, simdi, kesik = 0) {
         const gl = this.gl, u = this.cizgi.u;
         gl.useProgram(this.cizgi.p);
         gl.bindVertexArray(dizi);
@@ -395,6 +406,7 @@ export class Sahne {
         gl.uniform1f(u.kalin, kalin * this.oran);
         gl.uniform1f(u.taban, taban);
         gl.uniform1f(u.simdi, simdi);
+        gl.uniform1i(u.kesik, kesik);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n);
     }
 
