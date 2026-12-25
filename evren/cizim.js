@@ -3,9 +3,8 @@
 import { YILDIZ, NOKTA, KURE, GALAKSI, AG, FON, SAMANYOLU, BULUTSU, FOTO, CISIM, CIZGI } from "./golge.js";
 import { GURULTU } from "../ortak/golge.js";
 import { glAc, programlar, doku, gurultuYap, hdrHatti, biriktirici, kayma } from "../ortak/gl.js";
-import { AB, PC, KPC, MPC, topla, carp, nokta, capraz, boy, birim, yumusak, sinirla, tutulumdan, gezegen } from "./konum.js";
+import { AB, PC, KPC, MPC, topla, carp, nokta, capraz, boy, birim, yumusak, sinirla, tutulumdan, gezegen, diskArdi, GM } from "./konum.js";
 
-const GM = [8.178 * KPC, 0, -0.02 * KPC]; // galaksi merkezi
 const TUTULUM = [tutulumdan([1, 0, 0]), tutulumdan([0, 1, 0]), tutulumdan([0, 0, 1])];
 
 export async function cizimKur(tuval) {
@@ -50,6 +49,7 @@ export async function cizimKur(tuval) {
     ulker: [16, [0, 3, gl.FLOAT, false, 0], [1, 4, gl.UNSIGNED_BYTE, true, 12]],
     kure: [16, [0, 3, gl.FLOAT, false, 0], [1, 4, gl.UNSIGNED_BYTE, true, 12]],
     kusak: [12, [0, 3, gl.FLOAT, false, 0]],
+    oort: [12, [0, 3, gl.FLOAT, false, 0]],
     kuiper: [12, [0, 3, gl.FLOAT, false, 0]],
     disk: [12, [0, 3, gl.FLOAT, false, 0]],
   };
@@ -148,7 +148,17 @@ export async function cizimKur(tuval) {
     });
     return v;
   }
-  const kumeler = { kusak: [], kuiper: [], yildiz: [], galaksi: [], ag: [], kume: [], kure: [], ulker: [], kol: [], disk: [] };
+  // Oort Bulutu: 2 bin ile 100 bin AB arası. İçi basık, dışı küre. Hiç gözlenmedi; cisimlerin tümü temsilî.
+  function oort(n) {
+    let t = 31;
+    const r = () => (t = (t * 48271) % 2147483647) / 2147483647, v = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const R = 2000 * 50 ** (r() ** 0.36), kure = yumusak(Math.log10(R), 3.8, 4.4), z = (2 * r() - 1) * (0.3 + 0.7 * kure), h = 2 * Math.PI * r(), q = Math.sqrt(1 - z * z);
+      v.set(topla(topla(carp(TUTULUM[0], R * q * Math.cos(h)), TUTULUM[1], R * q * Math.sin(h)), TUTULUM[2], R * z), i * 3);
+    }
+    return v;
+  }
+  const kumeler = { oort: [], kusak: [], kuiper: [], yildiz: [], galaksi: [], ag: [], kume: [], kure: [], ulker: [], kol: [], disk: [] };
   function noktaYukle(tur, veri) {
     const [adim, ...alan] = BICIM[tur], vao = gl.createVertexArray();
     gl.bindVertexArray(vao);
@@ -166,6 +176,7 @@ export async function cizimKur(tuval) {
   noktaYukle("disk", kolYildizlari(40000));
   noktaYukle("kusak", kusak(16000, false));
   noktaYukle("kuiper", kusak(14000, true));
+  noktaYukle("oort", oort(22000));
 
   const cizgiVao = gl.createVertexArray(), cizgiB = gl.createBuffer();
   gl.bindVertexArray(cizgiVao);
@@ -229,7 +240,7 @@ export async function cizimKur(tuval) {
         gl.uniform2f(u("uBoyut"), bw, bh);
         gl.uniform3f(u("uKonum"), ...carp(sy, 1 / KPC));
         gl.uniform1f(u("uAgirlik"), syA * (0.12 + 0.88 * yumusak(Math.log10(Math.max(sd, 1)), 18.8, 20.6)));
-        gl.uniform1f(u("uPoz"), 10 ** (-2 * (1 - yumusak(zl, 19, 21))));
+        gl.uniform1f(u("uPoz"), 10 ** (-2 * (1 - yumusak(zl, 19.5, 21.05))));
         gl.uniform1f(u("uKare"), kare % 64);
         gl.uniform1i(u("uAdim"), s.adim);
         bagla(0, gurultu, gl.TEXTURE_3D);
@@ -285,7 +296,7 @@ export async function cizimKur(tuval) {
         bagla(1, dokular[q.doku]);
         gl.uniform1i(u("uFoto"), 1);
         // İçine girince soluklaşır
-        gl.uniform1f(u("uAgirlik"), (gal ? q.gor : yumusak((q.r / q.uz / aci[1]) * bh, 6, 30)) * yumusak(q.uz / q.r, 0.1, gal ? 0.7 : 1.2));
+        gl.uniform1f(u("uAgirlik"), (gal ? q.gor * (1 - 0.94 * syA * yumusak(zl, 19.8, 20.2) * diskArdi(k.yer, q.yer)) : yumusak((q.r / q.uz / aci[1]) * bh, 6, 30)) * yumusak(q.uz / q.r, 0.1, gal ? 0.7 : 1.2));
         if (gal) {
           gl.uniform3f(u("uDik"), ...q.dik);
           gl.uniform4f(u("uBicim"), ...q.bicim);
@@ -362,11 +373,13 @@ export async function cizimKur(tuval) {
       if (yil > 0) {
         u = kur("nokta");
         gl.uniform3f(u("uKonum"), ...carp(sy, 1 / KPC));
-        gl.uniform1f(u("uBoy"), 0.55);
+        // Yaklaştıkça tek tek yıldızlar seçilir
+        const yk = 1 - yumusak(zl, 20.3, 21.05), kat = 1 + 5 * yk;
+        gl.uniform1f(u("uBoy"), 0.55 + 0.3 * yk);
         gl.uniform1f(u("uCesit"), 1);
-        gl.uniform3f(u("uRenk"), 0.1 * yil, 0.13 * yil, 0.19 * yil);
+        gl.uniform3f(u("uRenk"), 0.1 * yil * kat, 0.13 * yil * kat, 0.19 * yil * kat);
         topluCiz("kol");
-        gl.uniform3f(u("uRenk"), 0.1 * yil, 0.078 * yil, 0.055 * yil);
+        gl.uniform3f(u("uRenk"), 0.1 * yil * kat, 0.078 * yil * kat, 0.055 * yil * kat);
         topluCiz("disk");
         gl.uniform1f(u("uCesit"), 0);
       }
@@ -442,6 +455,17 @@ export async function cizimKur(tuval) {
       topluCiz("kusak");
       gl.uniform3f(u("uRenk"), 0.2 * kuA, 0.28 * kuA, 0.42 * kuA);
       topluCiz("kuiper");
+      gl.uniform1f(u("uCesit"), 0);
+    }
+
+    const ooA = yumusak(zl, 14.4, 15.4) * (1 - yumusak(lg, 16.9, 17.4));
+    if (ooA > 0) {
+      u = kur("nokta");
+      gl.uniform3f(u("uKonum"), ...carp(k.yer, 1 / AB));
+      gl.uniform1f(u("uCesit"), 1);
+      gl.uniform1f(u("uBoy"), 0.5);
+      gl.uniform3f(u("uRenk"), 0.3 * ooA, 0.45 * ooA, 0.66 * ooA);
+      topluCiz("oort");
       gl.uniform1f(u("uCesit"), 0);
     }
 

@@ -8,6 +8,14 @@ export const topla = (u, v, k = 1) => [u[0] + v[0] * k, u[1] + v[1] * k, u[2] + 
 export const carp = (u, k) => [u[0] * k, u[1] * k, u[2] * k];
 export const nokta = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
 export const boy = (v) => Math.hypot(v[0], v[1], v[2]);
+// Galaksi merkezi ve q noktasının, kameradan bakınca Samanyolu diskinin arkasında kalıp kalmadığı (0 önde, 1 arkada)
+export const GM = [8.178 * KPC, 0, -0.02 * KPC];
+export function diskArdi(kamera, q) {
+  const a = kamera[2] - GM[2], b = q[2] - GM[2];
+  if (a * b >= 0) return 0;
+  const t = a / (a - b), R = Math.hypot(kamera[0] + (q[0] - kamera[0]) * t - GM[0], kamera[1] + (q[1] - kamera[1]) * t);
+  return 1 - yumusak(R / KPC, 13, 17);
+}
 export const birim = (v) => carp(v, 1 / boy(v));
 export const capraz = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
 export const sinirla = (v, a, b) => Math.min(b, Math.max(a, v));

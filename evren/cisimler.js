@@ -98,6 +98,9 @@ export function cisimleriKur(veri) {
     g("uranus", "Uranüs", 2.5362e7, [7, 13.4], "Dönme ekseni 98 derece yatık. Bir yılı 84 Dünya yılı.", { boyL: 8.24 }),
     g("neptun", "Neptün", 2.4622e7, [7, 13.6], "Bir yılı 165 Dünya yılı."),
 
+    { id: "oort", ad: "Oort Bulutu", tur: "Buzlu cisimler", boy: 0, L: 16.28, enYakin: 15.2, gor: [99, 99], onem: 4, grup: "Güneş Sistemi", yer: () => [0, 0, 0],
+      yazi: "Uzun dönemli kuyrukluyıldızların geldiği bölge: Güneş'ten yaklaşık 2 bin ile 100 bin astronomik birim arası. Doğrudan gözlenmedi, cisimler temsilî." },
+
     y(70890, "Proxima Centauri", "Güneş'ten sonra en yakın yıldız. Çıplak gözle görünmez.", 8, 0.154, KIRMIZI, 0.45),
     y(71683, "Alfa Centauri", "Güneş'e benzeyen iki yıldızlı sistemin parlak üyesi.", 6, 1.22, SARI, 0.25),
     y(87937, "Barnard Yıldızı", "Gökyüzünde yerini en hızlı değiştiren yıldız.", 4, 0.187, KIRMIZI, 0.45),

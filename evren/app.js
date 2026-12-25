@@ -2,7 +2,7 @@ import { cizimKur } from "./cizim.js";
 import { hizAyari, ekranOrani } from "../ortak/gl.js";
 import { cisimleriKur, EVRELER } from "./cisimler.js";
 import {
-  AB, PC, KPC, IY, GEZEGENLER, gezegen, ay, eksenler, yorungeCizgisi, tutulumdan, topla, carp, nokta, boy, birim, capraz, sinirla, yumusak, ucus, uzunluk,
+  AB, PC, KPC, IY, GEZEGENLER, gezegen, ay, eksenler, yorungeCizgisi, tutulumdan, topla, carp, nokta, boy, birim, capraz, sinirla, yumusak, ucus, uzunluk, diskArdi,
 } from "./konum.js";
 
 const $ = (id) => document.getElementById(id);
@@ -201,7 +201,7 @@ function etiketYaz(k, t) {
     let x, y;
     if (gor) {
       const v = topla(c.yer(t), k.yer, -1), z = nokta(v, k.ileri);
-      gor = z > 0 && boy(v) < 14 * k.d;
+      gor = z > 0 && boy(v) < 14 * k.d && !(c.foto && c.foto.tip === undefined && L > 20.2 && diskArdi(k.yer, c.yer(t)) > 0.5);
       if (gor) {
         const r = Math.min((c.boy / z / k.aci) * H / 2, H);
         x = ((nokta(v, k.sag) / z / ax + 1) * W) / 2;
@@ -243,8 +243,8 @@ function kartYaz() {
   const t = simdi(), d = odak.id === "arka" ? 45.2e9 * IY : boy(topla(odak.yer(t), cisimler.find((c) => c.id === "dunya").yer(t), -1));
   const satir = [["Tür", odak.tur]];
   if (odak.boy) satir.push(["Çap", uzunluk(odak.boy * 2)]);
-  if (!["dunya", "samanyolu"].includes(odak.id)) satir.push(["Uzaklık", uzunluk(d)]);
-  if (d < 1e14 && odak.id !== "dunya") {
+  if (!["dunya", "samanyolu", "oort"].includes(odak.id)) satir.push(["Uzaklık", uzunluk(d)]);
+  if (d < 1e14 && !["dunya", "oort"].includes(odak.id)) {
     const sn = d / 299792458;
     satir.push(["Işığının geliş süresi", sn < 90 ? `${sn.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} saniye` : sn < 5400 ? `${Math.round(sn / 60)} dakika` : `${(sn / 3600).toLocaleString("tr-TR", { maximumFractionDigits: 1 })} saat`]);
   }

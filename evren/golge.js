@@ -280,12 +280,21 @@ void yogunluk(vec3 p, float lod, out vec3 isik, out vec3 toz) {
   float hk = mix(.26, .5, orta), hi = mix(.09, .22, orta);
   // Yaygın yaşlı yıldızlar kalın, kollar ince katmanda
   vec3 kalin = min(y, g) * mix(.45, .9, orta), ince = max(g - kalin, 0.);
+  // Haritanın çözemediği yakınlıkta yıldız bulutları ve boşluklar: temsilî
+  float yakin = smoothstep(1.5, .1, lod);
+  if (yakin > 0.) {
+    float b1 = textureLod(uGurultu, p * vec3(1.9, 1.9, 3.) + 1.3, 0.).g - .47, b2 = textureLod(uGurultu, p * 5.3 + 4.1, 0.).b - .47;
+    ince *= mix(1., clamp(1. + 3.4 * b1 + 2.6 * b2, .12, 3.2), yakin);
+    kalin *= mix(1., clamp(1. + 1.6 * b1 + 1. * b2, .4, 2.), yakin);
+    m += (b1 * .8 + b2 * .8) * yakin;
+  }
   // Çekirdek: haritada düz sarı kalan ortaya ışığın merkeze doğru artışı
   float cu = length(vec3(q.x / 1.9, q.y / .85, p.z / .6));
   kalin *= 1. - .6 * orta;
   ince *= 1. - .5 * orta;
   kalin = mix(kalin, dot(kalin, vec3(.33)) * vec3(1.2, 1., .74), orta * .75);
   isik = vec3(1., .82, .6) * (exp(-cu * 2.4) * 1.2 + exp(-dot(p, p) * 7.) * 3.) + kalin * exp(-z / hk) / (2. * hk) + ince * exp(-z / hi) / (2. * hi);
+  t = pow(t, 1. + .5 * yakin);
   float tz = exp(-z / .085) / .17 * smoothstep(19., 13., R);
   toz = vec3(.5, .8, 1.25) * tz * (t * 1.1 + .22 * smoothstep(13., 4., R) * (1. - orta)) * clamp(1. + 3.2 * n + 2.2 * m, .1, 3.);
 }
