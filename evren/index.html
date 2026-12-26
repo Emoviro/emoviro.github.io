@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Evren haritası</title>
+<meta name="description" content="Dünya'dan görebildiğimiz evrenin sınırına kesintisiz uzaklaşan, gerçek verilerle çizilmiş harita.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:title" content="Evren haritası">
+<meta property="og:description" content="Dünya'dan evrenin sınırına, gerçek yıldızlar ve galaksilerle.">
+<meta property="og:url" content="https://emircanbaz.dev/evren/">
+<meta property="og:image" content="https://emircanbaz.dev/evren/kapak.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="veri/yildiz1.bin" as="fetch" crossorigin>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<canvas id="tuval" tabindex="0" role="application" aria-label="Evren haritası. Ok tuşlarıyla döndür, artı ve eksiyle yaklaş ya da uzaklaş."></canvas>
+<div id="etiketler"></div>
+
+<header>
+  <h1>Evren haritası</h1>
+  <p id="durum" role="status">Yükleniyor</p>
+</header>
+
+<div id="sag">
+  <button id="durakAc" type="button" aria-expanded="false" aria-controls="duraklar">Duraklar</button>
+  <button id="bilgiAc" type="button" aria-expanded="false" aria-controls="bilgi">Veriler</button>
+</div>
+
+<nav id="duraklar" class="panel" aria-label="Duraklar" hidden></nav>
+
+<section id="bilgi" class="panel" aria-label="Veriler" hidden>
+  <dl>
+    <dt>Ölçülmüş konumlar</dt>
+    <dd id="sayilar"></dd>
+    <dt>Temsilî</dt>
+    <dd>Samanyolu'nun kollarındaki ayrıntılar (kolların ve çubuğun yeri ölçülmüş), fotoğrafı olmayan galaksilerin deseni, bulutsuların derinliği, Omega Centauri'nin tek tek yıldızları (boyu ve sıklığı gerçeğe uygun), Ülker'in parlak yıldızlarının derinliği, Dünya'nın o anki bulutları, asteroit ve Kuiper kuşaklarındaki cisimler (dağılımları gerçeğe uygun), Oort Bulutu (hiç gözlenmedi, sınırları tahmin), Güneş'in lekeleri ve yıldızların yüzeyi. Galaksilerin boyu, eğimi ve türü katalogdandır.</dd>
+    <dt>Fotoğraftan çizilenler</dt>
+    <dd>Büyük ve Küçük Macellan (kızılötesi), Andromeda, Üçgen, M81, Girdap, Sombrero, Centaurus A, M87, NGC 1275, Ülker ve üç bulutsu. Bizim yönümüzden fotoğraftaki gibi görünürler. İlk altısı başka yönden bakınca diske açılır; Sombrero, Centaurus A, M87 ve NGC 1275 her yönden aynı görünür. Andromeda ile Üçgen'in fotoğrafta eksik köşeleri karşı yarıdan dolduruldu.</dd>
+    <dt>Büyütülenler</dt>
+    <dd>Milyonlarca ve yüz milyonlarca ışık yılı ölçeğinde galaksiler olduğundan 24 kata kadar büyük çizilir. Uzaklıkları gerçektir.</dd>
+    <dt>Satürn'ün halkaları</dt>
+    <dd>Cassini fotoğrafından. Saydamlıkları parlaklıktan kestirildi.</dd>
+    <dt>Uranüs'ün halkaları</dt>
+    <dd>Yarıçapları ölçülmüş. Gerçekte kömür kadar koyu ve çok incedirler; görünsünler diye kalınlaştırılıp parlatıldı.</dd>
+    <dt>Uranüs ve Neptün'ün yüzü</dt>
+    <dd>Uranüs'ün kutup başlığı Hubble'ın 2022, Neptün'ün koyu lekesi ve bulutları Voyager 2'nin 1989 görüntülerindeki yerlerinde; biçimleri temsilî. Neptün'ün mavisi biraz koyultuldu.</dd>
+    <dt>Yüzey kabartısı</dt>
+    <dd>Ay, Merkür, Mars ve Dünya'da ölçülmüş yükseklikten. Mars ve Dünya'da 2,5 kat, Merkür'de 1,5 kat abartılı.</dd>
+    <dt>Galaksi ağının renkleri</dt>
+    <dd>Galaksinin çevresi ne kadar kalabalık: mavi seyrek, pembe orta, sarı kalabalık.</dd>
+    <dt>Galaksi ağındaki boşluklar</dt>
+    <dd>DESI'nin taramadığı yönler.</dd>
+    <dt>Bize doğru uzanan çizgiler</dt>
+    <dd>Galaksi kümeleri. Uzaklık kırmızıya kaymadan ölçüldüğü için küme içindeki hızlar onları bakış yönünde uzatır.</dd>
+  </dl>
+  <p>Yıldızlar: <a href="https://www.cosmos.esa.int/gaia">ESA Gaia DR3</a> ve Hipparcos, <a href="https://stellarium.org">Stellarium</a> kataloğundan. Yakın galaksiler ve kümeler: Stellarium. Uzak galaksiler: <a href="https://data.desi.lbl.gov/doc/releases/dr1/">DESI DR1</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.tr">CC BY 4.0</a>). En dıştaki ışık: <a href="https://lambda.gsfc.nasa.gov/product/wmap/dr5/ilc_map_get.html">NASA WMAP</a>. Galaksi ve bulutsu fotoğrafları: <a href="https://science.nasa.gov/mission/hubble/">NASA, ESA, Hubble</a>; Centaurus A: NOAO/AURA/NSF; Ülker: <a href="https://science.nasa.gov/asset/hubble/hubble-refines-distance-to-the-pleiades-star-cluster/">NASA, ESA, AURA/Caltech</a>; Macellan Bulutları: <a href="https://science.nasa.gov/photojournal/our-chaotic-neighbor/">NASA/JPL-Caltech/STScI</a>. Jüpiter: <a href="https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/">NASA/JPL/Space Science Institute</a>. Ay, Merkür, Mars ve Venüs: <a href="https://astrogeology.usgs.gov">USGS Astrogeology</a>, NASA. Dünya ve bulutlar: NASA. Güneş ve Satürn: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0). Dışarıdan Samanyolu: <a href="https://science.nasa.gov/photojournal/our-milky-way-gets-a-makeover-artist-concept/">NASA/JPL-Caltech/R. Hurt</a>. Satürn'ün halkaları: <a href="https://science.nasa.gov/photojournal/a-full-sweep-of-saturns-rings/">NASA/JPL/Space Science Institute</a>. İçeriden Samanyolu: <a href="https://commons.wikimedia.org/wiki/File:Milky_Way_360_equirectangular_rendering_with_foreground_stars_removed.png">Kevinmloch</a>, ESA/Gaia/DPAC (<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.tr">CC BY-SA 4.0</a>).</p>
+</section>
+
+<section id="kart" aria-labelledby="kAd" hidden>
+  <button class="kapat" type="button" aria-label="Kapat">×</button>
+  <h2 id="kAd"></h2>
+  <p id="kYazi"></p>
+  <dl id="kBilgi"></dl>
+</section>
+
+<div id="cetvel">
+  <input id="zum" type="range" min="6.9" max="27.2" step="0.001" aria-label="Ekranın eni">
+  <div id="evreler" role="group" aria-label="Ölçek"></div>
+  <button id="oynat" type="button">Uzaklaş</button>
+</div>
+<div id="kara" hidden></div>
+</body>
+</html>
