@@ -214,7 +214,7 @@ export async function cizimKur(tuval) {
     };
 
     // Milyonlarca ışık yılı ölçeğinde galaksiler olduğundan büyük çizilir; yoksa birer noktadır
-    const zl = Math.log10(k.d), buyut = 1 + 9 * yumusak(zl, 21.8, 22.9) * (1 - yumusak(zl, 24, 24.8));
+    const zl = Math.log10(k.d), buyut = 1 + (9 * yumusak(zl, 21.8, 22.9) + 14 * yumusak(zl, 23.45, 24.1)) * (1 - yumusak(zl, 24.3, 24.95));
     // Samanyolu dışarıdan
     const syA = yumusak(lg, 18.6, 19.9), sy = carp(topla(k.yer, GM, -1), 1 / buyut), sd = boy(sy);
     let u, bulutlar = null;
@@ -300,7 +300,7 @@ export async function cizimKur(tuval) {
         if (gal) {
           gl.uniform3f(u("uDik"), ...q.dik);
           gl.uniform4f(u("uBicim"), ...q.bicim);
-          gl.uniform1f(u("uAyar"), q.ayar * (0.94 + buyut * 0.06) * (0.12 + 0.88 * yumusak(lg, 19.6, 20.9)));
+          gl.uniform1f(u("uAyar"), q.ayar * (0.94 + Math.min(buyut, 10) * 0.06) * (0.12 + 0.88 * yumusak(lg, 19.6, 20.9)));
           gl.uniform1f(u("uPiksel"), (1.5 * aci[1]) / H);
         } else {
           bagla(0, gurultu, gl.TEXTURE_3D);
@@ -350,8 +350,8 @@ export async function cizimKur(tuval) {
       // Galaksilere yakından bakarken de komşular görünür kalsın
       gl.uniform1f(u("uD"), sinirla(k.d / MPC, 1.5, 900));
       gl.uniform1f(u("uBuyut"), buyut);
-      gl.uniform1f(u("uAg"), yumusak(zl, 24.2, 24.9));
-      gl.uniform1f(u("uAgirlik"), (1 + buyut * 0.1) * galA * (1 - 0.93 * yumusak(lg, 24.2, 25.2)));
+      gl.uniform1f(u("uAg"), yumusak(zl, 23.7, 24.5));
+      gl.uniform1f(u("uAgirlik"), (1 + Math.min(buyut, 10) * 0.1) * galA * (1 - 0.93 * yumusak(lg, 24.2, 25.2)));
       const gizli = new Float32Array(64);
       gorunen.filter((q) => q.tip === undefined).flatMap((q) => q.ayni.map((y) => [...carp(y, 1 / MPC), q.gor])).slice(0, 16).forEach((q, i) => gizli.set(q, i * 4));
       gl.uniform4fv(u("uGizli"), gizli);
